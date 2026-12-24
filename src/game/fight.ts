@@ -99,6 +99,8 @@ export class Fight {
     if (o.resume) {
       this.b = o.resume.b;
       this.book = o.resume.book;
+      // the turn it was kept in is written down again as it goes on
+      if (this.book.at(-1)?.who === this.b.active && !this.book.at(-1)!.lines.length) this.book.pop();
     } else {
       const able = o.party.filter((p) => !p.lost && !this.def.without?.includes(p.id));
       const first = [...able.filter((p) => this.def.must?.includes(p.id)), ...able.filter((p) => !this.def.must?.includes(p.id))].slice(0, Math.min(this.def.max, tiles.length));
@@ -190,8 +192,11 @@ export class Fight {
         this.o.keep?.(b, this.book);
         await this.heroTurn(u);
       } else {
-        this.page(u);
-        if (u.side === 'hero') this.book.at(-1)!.snap = JSON.stringify(b);
+        const e = this.page(u);
+        if (u.side === 'hero') {
+          e.snap = JSON.stringify(b);
+          this.o.keep?.(b, this.book);
+        }
         await this.s.anim.wait(u.side === 'foe' ? 260 : 160);
         if (this.dead) return;
         const evs = autoTurn(b, this.def, this.o.party);

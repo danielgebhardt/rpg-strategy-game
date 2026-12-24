@@ -122,6 +122,10 @@ export const SIDES: Side[] = [
   { battle: 'roofs', after: 'rivergate', until: 'stagfield', before: 'c3_roofs', scene: 'c3_jackdaw' },
 ];
 
+/** Battles off the road that are won, but whose scene hasn't been played or whose newcomer hasn't come yet. */
+export const sidesOwed = (g: { done: Record<string, unknown>; flags: string[]; party: { id: string }[] }) =>
+  SIDES.filter((q) => g.done[q.battle] && ((q.scene && !(q.until && g.done[q.until]) && !g.flags.includes(`scene:${q.scene}`)) || (q.join && !g.party.some((p) => p.id === q.join))));
+
 /** Where things are on the map, in its own pixels (1200 × 700). */
 export interface Spot {
   x: number;

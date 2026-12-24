@@ -15,13 +15,14 @@ function comb(p: Painter, r: Ramp, m: Mask, lines: Line[], t = 1, a = 0.7, w = 1
   for (const l of lines) p.flat(p.stroke(l, (u) => w * (1.3 - Math.abs(u - 0.5) * 1.6)), r[t], a, m);
 }
 
-export type Cut = 'spiky' | 'tousled' | 'neat' | 'swept' | 'wing' | 'ponytail' | 'tail' | 'neartail' | 'bob' | 'childbob' | 'plaits' | 'bun' | 'bigbun' | 'long' | 'wavy' | 'mane' | 'bald' | 'crop';
+export type Cut = 'spiky' | 'tousled' | 'neat' | 'swept' | 'wing' | 'ponytail' | 'tail' | 'neartail' | 'bob' | 'childbob' | 'plaits' | 'bun' | 'bigbun' | 'long' | 'wavy' | 'mane' | 'bald' | 'crop' | 'crown';
 /** The plain cut that goes with a look on the map. */
 export function cutOf(b: Build): Cut {
   switch (b.hair) {
     case 'spiky': return 'spiky';
     case 'long': return 'long';
     case 'bun': return 'bun';
+    case 'crown': return 'crown';
     case 'pigtails': return 'plaits';
     case 'bald': return 'bald';
     case 'bob': return 'bob';
@@ -199,6 +200,21 @@ export function hairFront(p: Painter, cut: Cut, look: Look, skinRamp: Ramp, face
       comb(p, h, m, [[54, 17, 46, 12.6, 39, 13], [48, 19.6, 41, 17.4, 36, 17], [42, 23, 36, 22, 31, 24], [38, 28, 33, 29, 29, 33], [60, 19, 56, 12, 48, 9]], 1, 0.8, 1.2);
       comb(p, h, m, [[52, 14, 45, 11.6, 40, 11.6], [40, 21, 35, 20, 32, 22]], 5, 0.5, 1.6);
       locks(p, h, [[2.6, 3.6, 34.6, 36, 32.6, 43, 34.4, 51]]);
+      break;
+    }
+    case 'crown': {
+      // parted and drawn back, with a thick plait laid round the head
+      const m = top([62.4, 31, 59, 24, 52, 20.6, 45, 22, 39, 28, 35.4, 40]);
+      comb(p, h, m, [[52, 19, 44, 18.6, 36, 23, 31, 32], [47, 21, 39, 25, 34, 32, 31, 40], [58, 20, 62, 25, 63.4, 31]], 1, 0.8, 1.2);
+      const n = 13;
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI * (1.13 - (i / (n - 1)) * 1.12);
+        const [x, y] = [46.6 + Math.cos(a) * 19, 23 - Math.sin(a) * 14.6];
+        const turn = Math.atan2(Math.cos(a) * 14.6, Math.sin(a) * 19) + (i % 2 ? 0.7 : -0.7);
+        const knot = p.fill(p.oval(x, y, 5, 3.7, turn), h, { t: i % 2 ? 2.5 : 3.1, round: 2.4, edge: 0.85 });
+        p.flat(p.stroke([x - Math.cos(turn) * 3, y - Math.sin(turn) * 3 - 0.6, x + Math.cos(turn) * 2.6, y + Math.sin(turn) * 2.6 - 0.6], 1.1), h[5], 0.4, knot);
+      }
+      locks(p, h, [[2.8, 4, 36, 35, 34, 43, 36.4, 51], [2.8, 3.4, 60, 22, 62.6, 28, 62.6, 36]]);
       break;
     }
     case 'long':

@@ -1,6 +1,6 @@
 /** The first page: the name over a quiet river, and the choice that can only be made here. */
 import { GAME_NAME } from '../name';
-import { latest, newGame, read, type Game } from '../game/save';
+import { keptByHand, latest, newGame, read, type Game } from '../game/save';
 import { sfx } from '../audio';
 import { button, h, set } from './dom';
 import { openHelp, openSettings } from './pages';
@@ -25,7 +25,7 @@ export function titlePage(root: HTMLElement): Promise<Game> {
           const l = await chooseLosses();
           if (l === null) return;
           const auto = read('auto');
-          if (auto && ![read('1'), read('2'), read('3')].some((q) => q?.born === auto.born) && (await ask('Begin a new game?', 'The game you were playing is only saved by itself, and a new one takes its place. You can load it first and save it in a place of its own.', ['Begin anyway', 'Not yet'])) !== 0) return;
+          if (auto && !keptByHand(auto) && (await ask('Begin a new game?', 'Your latest progress is only in the autosave, and a new game will replace it. To keep it, choose Continue and save in one of the three slots at a camp.', ['Begin anyway', 'Not yet'])) !== 0) return;
           go(newGame(l));
         }, 'New Game'),
         last && button('tb', async () => {
