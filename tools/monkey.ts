@@ -19,7 +19,7 @@ await p.evaluate(() => { (window as any).__nb.app.scene.stage.render = () => {};
 const run = (ms: number) => p.evaluate(async (ms) => { const a = (window as any).__nb.app; for (let t = 0; t < ms; t += 50) { a.step(50); await new Promise((r) => setTimeout(r, 0)); } }, ms);
 await run(300); await p.click('text=Continue');
 const look = () => p.evaluate(() => { const n = (window as any).__nb; const f = n.app.fight; const g = n.story.g; return { step: g?.step ?? -1, talk: document.body.classList.contains('talking'), win: document.querySelector('.win')?.className ?? '', camp: !!document.querySelector('.camp'), mode: f?.state?.mode, busy: f?.state?.busy, over: f?.b?.over, turn: f?.b?.turn, round: f?.b?.round, active: f?.b?.active, strikes: f?.b?.strikes, kept: g?.fight ? 1 : 0 , title: !!document.querySelector('.tmenu')}; });
-const t0 = Date.now(); let last = '', still = 0; let n = 0; const log: string[] = []; let reloads = 0, ends = 0, strikes = 0;
+const t0 = Date.now(); let last = '', still = 0, lost = 0; let n = 0; const log: string[] = []; let reloads = 0, ends = 0, strikes = 0;
 const act = (a: string) => { log.push(a); if (log.length > 14) log.shift(); };
 while (Date.now() - t0 < Number(secs) * 1000) {
   if (s.errors.length) break;
@@ -29,6 +29,7 @@ while (Date.now() - t0 < Number(secs) * 1000) {
   else still = 0;
   last = key;
   if (q.step !== at && q.step >= 0 && !q.mode) { ends++; if (ends) { console.log('left battle', key); break; } }
+  if (q.step < 0 && !q.title) { if (!lost) lost = Date.now(); if (Date.now() - lost > 6000) { console.log('NOWHERE?', id, seed0, key, log.join(' '), await p.evaluate(() => document.getElementById('ui')!.innerHTML.slice(0, 300))); break; } } else lost = 0;
   if (q.title) { console.log('at title', log.join(' ')); break; }
   if (q.talk) { act('talk'); await p.keyboard.press(pick(['Enter', 'Escape', ' '])); await run(100); continue; }
   if (q.mode === 'deploy') { act('begin'); if (rnd() < 0.5) await p.mouse.click(300 + rnd() * 800, 200 + rnd() * 380); await p.keyboard.press('Enter'); await run(300); continue; }
@@ -50,5 +51,5 @@ while (Date.now() - t0 < Number(secs) * 1000) {
   } else { const b = pick(await p.$$('.cmds button, .tools button')); act('btn'); await b?.click({ timeout: 500 }).catch(() => {}); }
   await run(q.mode === 'watch' ? 700 : 200);
 }
-console.log(id, seed0, 'steps', n, 'reloads', reloads, 'strikes', strikes, JSON.stringify(await look().catch(() => 'gone')), s.errors.slice(0, 3).join('\n') || 'no errors');
+console.log(id, seed0, 'steps', n, 'reloads', reloads, 'strikes', strikes, log.slice(-4).join(' '), JSON.stringify(await look().catch(() => 'gone')), s.errors.slice(0, 3).join('\n') || 'no errors');
 await s.stop();

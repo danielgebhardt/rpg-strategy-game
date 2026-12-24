@@ -295,7 +295,6 @@ export class Playback {
         s.stage.shake(0.3, 620);
         for (const [x, y] of e.tiles) s.fx.emit(9, { x: x + 0.5, y: 1, z: y + 0.5 }, 0xb09068, { v: 1.8, up: 2.4, g: 7, life: 760, size: 0.17, glow: 1 });
         s.rebuild(true);
-        this.water();
         await anim.wait(340);
         sfx('splash');
         return anim.wait(260);
