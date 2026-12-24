@@ -327,7 +327,7 @@ function gainXp(b: Battle, u: Unit, n: number, ev: Ev[]) {
 }
 /** XP for touching someone: more for the stronger, less for the weaker, three times over for the last blow. */
 export const xpFor = (u: Unit, t: Unit, fell: boolean) => {
-  const base = Math.max(2, Math.min(24, 9 + 3 * (t.level - u.level)));
+  const base = Math.max(2, Math.min(30, 12 + 4 * (t.level - u.level)));
   return Math.round(base * (fell ? 3 : 1) * (t.boss ? 1.6 : 1));
 };
 

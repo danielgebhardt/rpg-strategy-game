@@ -57,7 +57,7 @@ export const BATTLES1: BattleDef[] = [
     },
     guests: [{ who: 'ingram', at: 'g', level: 2 }],
     foes: [
-      { foe: 'dodger', at: 'b', dir: 1 }, { foe: 'dodger', at: 'b', dir: 1 }, { foe: 'dodger', at: 'b', dir: 1 },
+      { foe: 'dodger', at: 'b', dir: 1 }, { foe: 'dodger', at: 'b', dir: 1 }, { foe: 'dodger', at: 'b', dir: 1 }, { foe: 'dodgerbow', at: 'a', dir: 1 },
       { foe: 'dodgerbow', at: 'a', dir: 1 }, { foe: 'dodgerboss', at: 'f', id: 'harl', dir: 1, lv: 1 },
     ],
     goals: [{ kind: 'rout' }], goalText: 'Defeat everyone who won’t pay.',
@@ -142,13 +142,13 @@ export const BATTLES1: BattleDef[] = [
         '43........33........44', '4..........43........4', '..........332.........', '.........332..........', '......................', '.......11.........1...', '......................', '.....................3', '....................33', '4..................333', '44.........32.....3334',
       ],
       m: [
-        '...........a........a.', '......................', '........c.............', '..............b....b..', 'd.d.............b.....', '.dgw...........b....ee', 'd.d...............b...', '........c..........b..', '..................a...', '......................', '.........r.r..........',
+        '...........a..........', '....................a.', '........c.............', '..............b....b..', 'd.d.............b.....', '.dgw...........b....ee', 'd.d...............b...', '........c..........b..', '..................a...', '......................', '.........r.r..........',
       ],
     },
     guests: [{ who: 'oswin', at: 'g', dir: 1, ai: 'healer' }],
     foes: [
       { foe: 'wagon', at: 'w', id: 'wagon', side: 'guest', dir: 1 },
-      { foe: 'eastscout', at: 'c' }, { foe: 'eastscout', at: 'c', dir: 0 }, { foe: 'eastbow', at: 'a' }, { foe: 'eastsword', at: 'b', dir: 3 }, { foe: 'eastwitch', at: 'b', dir: 3 }, { foe: 'eastscout', at: 'b', dir: 3 },
+      { foe: 'eastscout', at: 'c' }, { foe: 'eastscout', at: 'c', dir: 0 }, { foe: 'eastbow', at: 'a' }, { foe: 'eastsword', at: 'b', dir: 3 }, { foe: 'eastwitch', at: 'b', dir: 3 }, { foe: 'eastscout', at: 'b', dir: 3 }, { foe: 'eastlance', at: 'b', dir: 3 }, { foe: 'eastbow', at: 'a', dir: 2, lv: -1 },
     ],
     flee: 'e',
     goals: [{ kind: 'saved', n: 1 }], goalText: 'Bring the toll wagon to the east end of the road.', losses: [{ kind: 'dead', id: 'wagon' }], lossText: 'The wagon must not be destroyed. It moves by itself, wherever the way is clear.',
@@ -193,7 +193,7 @@ export const BATTLES1: BattleDef[] = [
     },
     guests: [{ who: 'ingram', at: 'g', level: 5, dir: 3 }],
     foes: [
-      { foe: 'corvin', at: 'k', id: 'corvin', dir: 1, lv: -1 },
+      { foe: 'corvin', at: 'k', id: 'corvin', dir: 1, lv: 1 },
       { foe: 'westshield', at: 'c', dir: 1 }, { foe: 'westshield', at: 'c', dir: 1 },
       { foe: 'westsword', at: 's', dir: 1 }, { foe: 'westsword', at: 's', dir: 1 }, { foe: 'westbow', at: 'p', dir: 2 }, { foe: 'westbow', at: 'p', dir: 1 },
       { foe: 'eastsword', at: 'v', id: 'guard1', side: 'guest', dir: 3, name: 'Envoy’s Guard' }, { foe: 'eastlance', at: 'v', id: 'guard2', side: 'guest', dir: 3, name: 'Envoy’s Lancer' },
@@ -241,7 +241,7 @@ export const BATTLES1: BattleDef[] = [
     },
     foes: [
       { foe: 'averilfoe', at: 'v', id: 'averilfoe', asleep: 5, lv: -1 },
-      { foe: 'eastbow', at: 'p' }, { foe: 'eastbow', at: 'p' }, { foe: 'eastbow', at: 'p' }, { foe: 'eastlance', at: 's' }, { foe: 'eastsword', at: 's' }, { foe: 'eastscout', at: 'c' }, { foe: 'eastscout', at: 'c' },
+      { foe: 'eastbow', at: 'p', lv: -1 }, { foe: 'eastbow', at: 'p', lv: -1 }, { foe: 'eastlance', at: 's', lv: -1 }, { foe: 'eastsword', at: 's', lv: -1, asleep: 5 }, { foe: 'eastscout', at: 'c' }, { foe: 'eastscout', at: 'c' },
     ],
     goals: [{ kind: 'kill', id: 'averilfoe' }], goalText: 'Reach the knight at the beacon and stop her.', losses: [{ kind: 'late', rounds: 12 }], lossText: 'The beacon is lit at the end of round 12.',
     deeds: [
@@ -250,7 +250,7 @@ export const BATTLES1: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'cureall' },
     ],
     beats: [
-      { id: 'knighted', when: { hp: 'averilfoe', below: 0.5 }, leave: ['averilfoe'], join: [{ who: 'averil', at: 'v' }], come: [{ foe: 'eastsword', at: 'r', id: 'coyle', name: 'Lieutenant Coyle', lv: 2 }, { foe: 'eastwitch', at: 'r' }],
+      { id: 'knighted', when: { hp: 'averilfoe', below: 0.5 }, leave: ['averilfoe'], join: [{ who: 'averil', at: 'v' }], come: [{ foe: 'eastsword', at: 'r', id: 'coyle', name: 'Lieutenant Coyle', lv: 1 }, { foe: 'eastwitch', at: 'r' }],
         goals: [{ kind: 'rout' }], goalText: 'Defeat Lieutenant Coyle and the rest.', losses: [],
         say: [
           { who: 'averil', text: 'Stop. Please. I have read my orders eleven times now, and they still say the same thing.' },
@@ -289,10 +289,10 @@ export const BATTLES1: BattleDef[] = [
         '......................', '......................', '......................', '..p................q..', '......................', 'ww....g...x.dd....eeee', 'www......ddd.d...eeeee', 'ww.....g.dd.x.x...eeee', '......................', '..p...............q...', '......................', '......................', '......................',
       ],
     },
-    guests: [{ who: 'ingram', at: 'g', level: 9, dir: 3 }],
+    guests: [{ who: 'ingram', at: 'g', level: 10, dir: 3 }],
     foes: [
-      { foe: 'westsword', at: 'w', dir: 1 }, { foe: 'westspear', at: 'w', dir: 1 }, { foe: 'westbow', at: 'p', dir: 1 },
-      { foe: 'eastsword', at: 'e', dir: 3 }, { foe: 'eastlance', at: 'e', dir: 3 }, { foe: 'eastbow', at: 'q', dir: 3 },
+      { foe: 'westsword', at: 'w', dir: 1 }, { foe: 'westspear', at: 'w', dir: 1 }, { foe: 'westsword', at: 'w', dir: 1 }, { foe: 'westbow', at: 'p', dir: 1 },
+      { foe: 'eastsword', at: 'e', dir: 3 }, { foe: 'eastlance', at: 'e', dir: 3 }, { foe: 'eastscout', at: 'e', dir: 3 }, { foe: 'eastbow', at: 'q', dir: 3 },
     ],
     goals: [{ kind: 'survive', rounds: 99 }], goalText: 'Hold the bridge against both armies.', losses: [{ kind: 'dead', id: 'ingram' }], lossText: 'Captain Ingram must not fall.',
     deeds: [
@@ -320,7 +320,7 @@ export const BATTLES1: BattleDef[] = [
   },
   // ------------------------------------------------------------------ off the road
   {
-    id: 'cellar', name: 'The Drowned Cellar', chapter: 1, level: 3, mood: 'cellar', music: 'tension', max: 4, must: ['joss'], dir: 0,
+    id: 'cellar', name: 'The Drowned Cellar', chapter: 1, level: 3, mood: 'cellar', music: 'sallow', max: 4, must: ['joss'], dir: 0,
     map: {
       t: [
         'WWWWWWWWWWWWWW',
@@ -344,7 +344,7 @@ export const BATTLES1: BattleDef[] = [
       ],
     },
     foes: [
-      { foe: 'coat', at: 'k', id: 'coat', lv: -1 }, { foe: 'sallowling', at: 's' }, { foe: 'sallowling', at: 's' }, { foe: 'sallowling', at: 'r' }, { foe: 'sallowchild', at: 'c' }, { foe: 'sallowchild', at: 'c', dir: 1 },
+      { foe: 'coat', at: 'k', id: 'coat', lv: 1 }, { foe: 'sallowtall', at: 's' }, { foe: 'sallowling', at: 's', lv: 1 }, { foe: 'sallowling', at: 'r', lv: 1 }, { foe: 'sallowchild', at: 'c' }, { foe: 'sallowchild', at: 'c', dir: 1 },
     ],
     goals: [{ kind: 'rout' }], goalText: 'Clear the cellar.', tide: { every: 2 },
     deeds: [
@@ -385,16 +385,16 @@ export const BATTLES1: BattleDef[] = [
       ],
     },
     foes: [
-      { foe: 'bettfoe', at: 'k', id: 'bettfoe', asleep: 6, lv: -1 }, { foe: 'poacher', at: 'p' }, { foe: 'poacher', at: 'p' }, { foe: 'poacher', at: 'p' }, { foe: 'boar', at: 'b' }, { foe: 'boar', at: 'b' },
+      { foe: 'bettfoe', at: 'k', id: 'bettfoe', asleep: 4 }, { foe: 'poacher', at: 'p', lv: -1 }, { foe: 'poacher', at: 'p', lv: -1 }, { foe: 'poacher', at: 'p', lv: -1, asleep: 7 }, { foe: 'boar', at: 'b', lv: -1 },
     ],
-    goals: [{ kind: 'kill', id: 'bettfoe' }], goalText: 'Beat Bett Crake.', losses: [{ kind: 'dead', id: 'petra' }], lossText: 'Petra must not fall. This is her quarrel.',
+    goals: [{ kind: 'rout' }], goalText: 'Beat Bett Crake and her gang.', losses: [{ kind: 'dead', id: 'petra' }], lossText: 'Petra must not fall. This is her quarrel.',
     deeds: [
       { id: 'debt', text: 'Petra strikes the last blow against Bett', ok: (b) => (b.tally['dead:bettfoe:petra'] ?? 0) > 0, item: 'snarewire' },
       { id: 'quick', text: 'Win by round 9', ok: (b) => b.round <= 9, gold: 120 },
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'draught' },
     ],
     beats: [
-      { id: 'wolves', when: { round: 3 }, come: [{ foe: 'alpha', at: 'r', dir: 1, lv: -1 }, { foe: 'wolf', at: 'r', dir: 1 }, { foe: 'wolf', at: 'r', dir: 3 }], say: [{ who: 'bettfoe', mood: 'happy', text: 'I should have mentioned the wolves. I feed them, and in return they don’t like you.' }] },
+      { id: 'wolves', when: { round: 3 }, come: [{ foe: 'alpha', at: 'r', dir: 1, lv: -2 }, { foe: 'wolf', at: 'r', dir: 3, lv: -1 }], say: [{ who: 'bettfoe', mood: 'happy', text: 'I should have mentioned the wolves. I feed them, and in return they don’t like you.' }] },
       { id: 'half', when: { hp: 'bettfoe', below: 0.5 }, say: [{ who: 'bettfoe', text: 'You’ve gotten better, Quill! Prison agrees with you!' }, { who: 'petra', mood: 'angry', text: 'It’s a bridge!' }] },
     ],
     gold: 220,

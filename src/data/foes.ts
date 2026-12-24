@@ -85,7 +85,8 @@ const LIST: Foe[] = [
   f({ id: 'alpha', name: 'Old Grey', look: 'mon:alpha', weapon: 'claw', hp: [46, 5], atk: [11, 1.15], def: [6, 0.8], spd: 11, move: 6, jump: 3, eva: 8, perks: ['packhunter', 'surefoot'], skills: ['f_howl', 'f_bite'], gold: 40, desc: 'The others look at him before they do anything.' }),
   f({ id: 'boar', name: 'Thornback Boar', look: 'mon:boar', weapon: 'claw', hp: [40, 5], atk: [11, 1.2], def: [7, 0.8], res: [3, 0.4], spd: 8.5, move: 5, perks: ['charge'], skills: ['f_charge'], eva: 0, gold: 12, desc: 'Runs in a straight line. The trick is not being on it.' }),
   f({ id: 'poacher', name: 'Poacher', look: 'poacher', weapon: 'bow', hp: [26, 3.2], atk: [10, 1.05], def: [5, 0.55], jump: 4, eva: 14, ai: 'archer', skills: ['pin', 'f_poison'], perks: ['surefoot'], gold: 18, desc: 'Used to work with Petra. Thinks she owes him.' }),
-  f({ id: 'bettfoe', name: 'Bett Crake', look: 'bett', portrait: 'bett', weapon: 'axe', hp: [66, 6], mp: 30, atk: [13, 1.2], def: [7, 0.75], spd: 10, move: 5, jump: 4, skills: ['hew', 'whirl', 'roar'], reaction: 'counter', boss: true, gold: 0, desc: 'Runs the wood, and everything that goes missing in it.' }),
+  f({ id: 'bettfoe', name: 'Bett Crake', look: 'bett', portrait: 'bett', weapon: 'axe', hp: [92, 7], mp: 30, atk: [13, 1.2], def: [7, 0.75], spd: 10, move: 5, jump: 4, skills: ['hew', 'whirl', 'roar'], reaction: 'counter', boss: true, gold: 0,
+    phases: [{ below: 0.5, text: 'Bett spits on her hands and rolls up what is left of her sleeves.', skills: ['whirl', 'hew', 'leapchop', 'roar'], perks: ['bloodrush'], spd: 1.2 }], desc: 'Runs the wood, and everything that goes missing in it.' }),
 
   // ------------------------------------------------------------------ out of the river
   f({ id: 'sallowling', name: 'Sallowling', look: 'mon:sallow', weapon: 'claw', hp: [26, 3.4], atk: [8, 0.9], mag: [9, 1], def: [5, 0.6], res: [6, 0.6], spd: 8.5, move: 4, eva: 0, perks: ['swim', 'surefoot'], skills: ['f_grasp'], aff: { light: 1.5, dark: 0.5, ice: 0.7 }, gold: 0, desc: 'Pale, cold and wet. It seems to be looking for someone.' }),
@@ -110,7 +111,7 @@ const LIST: Foe[] = [
     ], desc: 'Rings the hours for the Order. Wears four rings on one hand, and doesn’t remember why.' }),
 
   // ------------------------------------------------------------------ things that stand there and can be broken
-  f({ id: 'brace', name: 'Bridge Brace', look: 'thing:brace', weapon: 'claw', hp: [44, 3], mp: 0, atk: [0, 0], def: [6, 0.4], res: [4, 0.4], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Three hundred years old. It holds up more than it looks.' }),
+  f({ id: 'brace', name: 'Bridge Brace', look: 'thing:brace', weapon: 'claw', hp: [66, 5], mp: 0, atk: [0, 0], def: [6, 0.4], res: [4, 0.4], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Three hundred years old. It holds up more than it looks.' }),
   f({ id: 'ram', name: 'Siege Ram', look: 'thing:ram', weapon: 'hammer', hp: [80, 8], atk: [14, 1.3], def: [12, 1], res: [3, 0.3], spd: 6, move: 2, jump: 1, eva: 0, heavy: true, ai: 'goal', skills: ['ram'], perks: ['rooted', 'steady'], aff: { fire: 1.7 }, gold: 60, desc: 'Oak, wet hides and forty angry men. The hides are drying out.' }),
   f({ id: 'charge', name: 'Powder Keg', look: 'thing:keg', weapon: 'claw', hp: [10, 0], mp: 0, atk: [0, 0], def: [0, 0], res: [0, 0], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Wedged in under the arch. The fuse is short.' }),
   f({ id: 'chapel', name: 'Winch', look: 'thing:winch', weapon: 'claw', hp: [36, 3], mp: 0, atk: [0, 0], def: [5, 0.4], res: [4, 0.4], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Holds the gate shut.' }),
@@ -118,6 +119,6 @@ const LIST: Foe[] = [
   // ------------------------------------------------------------------ people to keep safe
   f({ id: 'miller', name: 'Miller Agnes', look: 'miller', portrait: 'miller', weapon: 'staff', hp: [36, 3], atk: [5, 0.5], def: [8, 0.5], res: [5, 0.5], spd: 8, move: 3, ai: 'runner', desc: 'Has told them twice already that the mill isn’t for sale.' }),
   f({ id: 'millhand', name: 'Mill Hand', look: 'millhand', weapon: 'staff', hp: [28, 2.6], atk: [5, 0.5], def: [6, 0.4], res: [4, 0.4], spd: 8.5, move: 3, ai: 'runner', desc: 'Is sixteen, and would like to be seventeen.' }),
-  f({ id: 'wagon', name: 'Toll Wagon', look: 'thing:wagon', weapon: 'claw', hp: [60, 5], mp: 0, atk: [0, 0], def: [8, 0.6], res: [6, 0.5], spd: 8, move: 2, jump: 1, eva: 0, heavy: true, thing: false, ai: 'runner', desc: 'A year of tolls, two barrels of salt fish and one friar.' }),
+  f({ id: 'wagon', name: 'Toll Wagon', look: 'thing:wagon', weapon: 'claw', hp: [88, 6], mp: 0, atk: [0, 0], def: [8, 0.6], res: [6, 0.5], spd: 8.5, move: 3, jump: 1, eva: 0, heavy: true, thing: false, ai: 'runner', desc: 'A year of tolls, two barrels of salt fish and one friar.' }),
 ];
 export const FOES: Record<string, Foe> = Object.fromEntries(LIST.map((e) => [e.id, e]));

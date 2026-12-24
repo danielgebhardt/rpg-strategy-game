@@ -1,15 +1,9 @@
-/**
- * Scenes: people walking about and talking on a map. A scene is written like a play, a line each:
- *   joss: What is said.            joss (angry): What is said, with a face.      ~ What the narrator says.
- *   > at petra 4,5 1               puts someone somewhere (0 north, 1 east, 2 south, 3 west)
- *   > walk petra 6,5               walks there; `walk&` doesn't wait for them
- *   > gone petra | face petra 2 | face petra joss | pose petra cheer | pose petra
- *   > look petra | look 5,5 | zoom 1.2 | turn 1 | wait 500 | shake | music tension | music - | sfx bell | black | clear | title The place | light night | flag name | fire 4,5
- */
+/** Plays the scenes that story/script.ts reads. */
 import { pathTo } from '../rules/grid';
 import { STEP, type Battle, type Dir, type Unit } from '../rules/types';
 import type { Line } from '../rules/setup';
-import { fieldOf, type MapDef } from '../data/fields';
+import { readScript, type SceneDef } from '../story/script';
+import { fieldOf } from '../data/fields';
 import type { Scene } from '../view/scene';
 import type { Talk } from '../ui/talk';
 import { lookOfVoice } from '../ui/portrait';
@@ -17,37 +11,6 @@ import { playMusic, sfx } from '../audio';
 import { h } from '../ui/dom';
 import type { Frame } from '../art/figure';
 import { FRAMES } from '../art/figure';
-
-export interface SceneDef {
-  id: string;
-  map: MapDef;
-  light: string;
-  zoom?: number;
-  /** starts in the dark, for a `title` first */
-  script: string;
-}
-export type Cue = { say: Line } | { do: string; a: string[] };
-const MOODS = new Set(['plain', 'happy', 'sad', 'angry', 'shock', 'shut']);
-
-export function readScript(s: string): Cue[] {
-  const out: Cue[] = [];
-  for (const raw of s.split('\n')) {
-    const l = raw.trim();
-    if (!l || l.startsWith('//')) continue;
-    if (l.startsWith('~')) out.push({ say: { who: '', text: l.slice(1).trim() } });
-    else if (l.startsWith('>')) {
-      const [d, ...a] = l.slice(1).trim().split(/\s+/);
-      out.push({ do: d, a });
-    } else {
-      const m = /^([a-z0-9]+)(?: \(([a-z]+)\))?(?: as ([^:]+))?: (.+)$/.exec(l);
-      if (!m) throw new Error(`can't read: ${l}`);
-      if (m[2] && !MOODS.has(m[2])) throw new Error(`no such face: ${l}`);
-      out.push({ say: { who: m[1], text: m[4], mood: (m[2] as Line['mood']) ?? 'plain', as: m[3] } });
-    }
-  }
-  return out;
-}
-export const DOES = new Set(['at', 'walk', 'walk&', 'gone', 'face', 'pose', 'look', 'zoom', 'turn', 'wait', 'shake', 'music', 'sfx', 'black', 'clear', 'title', 'light', 'flag', 'fire']);
 
 const curtain = h('div', 'curtain');
 export async function fade(on: boolean, ms = 420) {
@@ -68,7 +31,7 @@ export class Player {
   private us = new Map<string, Unit>();
   private quick = false;
   private walks: Promise<void>[] = [];
-  constructor(private s: Scene, private talk: Talk, private o: { look?: (who: string) => string; flag?: (f: string) => void } = {}) {}
+  constructor(private s: Scene, private talk: Talk, private o: { look?: (who: string) => string; flag?: (f: string) => void; give?: (id: string) => Promise<void> } = {}) {}
 
   async play(d: SceneDef) {
     const { s, talk } = this;
@@ -216,6 +179,8 @@ export class Player {
         return s.relight(a[0]);
       case 'flag':
         return this.o.flag?.(a[0]);
+      case 'give':
+        return this.o.give?.(a[0]);
       case 'fire': {
         const [x, y] = xy(a[0]);
         f.fx[y * f.w + x] = { id: 'fire', until: 1e9 };

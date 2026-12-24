@@ -5,7 +5,7 @@ import { ROUTE, SIDES, SPOTS, FALLEN, type Side, type Step } from '../story/rout
 import { SCENES } from '../story/scenes';
 import { newHero } from '../rules/party';
 import type { BattleDef } from '../rules/setup';
-import { GEARS } from '../data/items';
+import { GEARS, nameOf } from '../data/items';
 import { fieldOf } from '../data/fields';
 import type { App } from './app';
 import { Fight } from './fight';
@@ -17,10 +17,10 @@ import { openMap, type Node } from '../ui/worldmap';
 import { pending } from '../ui/saves';
 import { titlePage } from '../ui/title';
 import { chapterEnd, chapterStart } from '../ui/cards';
-import { playMusic } from '../audio';
+import { playMusic, sfx } from '../audio';
 import { lookOf } from '../rules/party';
 import { lookOfVoice } from '../ui/portrait';
-import { Win } from '../ui/window';
+import { ask, Win } from '../ui/window';
 
 export class Story {
   g: Game | null = null;
@@ -40,6 +40,10 @@ export class Story {
         this.app.scene.sway = false;
       }
       this.g = next;
+      this.app.talk.look = (who) => {
+        const p = this.g?.party.find((q) => q.id === who);
+        return p ? lookOf(p) : who;
+      };
       next = await this.play(next);
     }
   }
@@ -126,7 +130,11 @@ export class Story {
     if (!d) throw new Error(`no scene ${id}`);
     await fade(true, 1);
     this.app.scene.sway = false;
-    await new Player(this.app.scene, this.app.talk, { look: (w) => (g.party.some((p) => p.id === w) ? lookOf(g.party.find((p) => p.id === w)!) : lookOfVoice(w)), flag: (f) => flag(g, f) }).play(d);
+    await new Player(this.app.scene, this.app.talk, { look: (w) => lookOfVoice(this.app.talk.look(w)), flag: (f) => flag(g, f), give: async (id) => {
+      give(g, id);
+      sfx('good');
+      await ask(nameOf(id), `${GEARS[id]?.desc ?? ''} It’s in the wagon now, for someone to wear.`, ['Good']);
+    } }).play(d);
     flag(g, `scene:${id}`);
   }
 

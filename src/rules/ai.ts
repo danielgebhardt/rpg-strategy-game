@@ -45,7 +45,7 @@ function worthOf(b: Battle, u: Unit, s: Skill, h: Hit): number {
   }
   if (t.thing) v *= 0.35;
   // people running away are less of a worry than people with swords
-  if (t.ai === 'runner' && !t.heavy) v *= 0.5;
+  if (t.ai === 'runner') v *= t.heavy ? 0.75 : 0.5;
   if (b.prey === t.id && u.ai === 'goal') v = v * 2.5 + 20;
   if (t.asleep !== undefined) v *= 0.6;
   return v;

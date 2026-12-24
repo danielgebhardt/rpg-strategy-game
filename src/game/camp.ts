@@ -16,7 +16,8 @@ import { ask, Win } from '../ui/window';
 import { openSaves } from '../ui/saves';
 import { sfx, playMusic } from '../audio';
 import type { App, Board } from './app';
-import { extra, fade, readScript } from './stage';
+import { readScript } from '../story/script';
+import { extra, fade } from './stage';
 import { flag, give, has, write, type Game } from './save';
 
 export interface CampOpts {
@@ -97,7 +98,7 @@ export class Camp implements Board {
         nav('Company', 'C', () => this.company(), wait ? 'Someone has a choice to make' : 'Gear, skills, promotions', wait),
         nav('Talk', 'T', () => void this.talk(), talks.length ? talks[0].title : 'Nobody has news', talks.length),
         nav('Merchant', 'M', () => this.shop(), 'Supplies, weapons, armor'),
-        nav('Save', 'S', () => void this.saves(), 'Also saved by itself'),
+        nav('Save', 'V', () => void this.saves(), 'Also saved by itself'),
         button('btn main setout', () => void this.out(), 'Set out', h('kbd', '', 'Enter')),
       ),
       ...this.labels(talks),
@@ -202,7 +203,7 @@ export class Camp implements Board {
     if (k === 'c') return this.company(), true;
     if (k === 't') return void this.talk(), true;
     if (k === 'm') return this.shop(), true;
-    if (k === 's') return void this.saves(), true;
+    if (k === 'v') return void this.saves(), true;
     if (k === 'enter') return void this.out(), true;
     return false;
   }

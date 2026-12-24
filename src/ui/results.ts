@@ -43,7 +43,7 @@ export function settle(g: Game, d: BattleDef, b: Battle): Outcome {
     const fell = !!u && u.hp <= 0;
     const lost = fell && g.lasting;
     // those who stayed behind keep up, more or less
-    const xp = Math.round(u ? Math.max(b.xp[p.id] ?? 0, mean * 0.5) : mean * 0.6);
+    const xp = Math.round(u ? Math.max(b.xp[p.id] ?? 0, mean * 0.5) + 15 : mean * 0.6 + 10);
     const from = { level: p.level, xp: p.xp };
     const old = sheet(p);
     const levels = lost ? 0 : gain(p, xp);

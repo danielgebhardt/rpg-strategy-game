@@ -302,6 +302,10 @@ export class Fight {
     this.mode = 'deploy';
     this.hud.turns(this.b, order(this.b, 14));
     this.deployShow();
+    // the company, and as much of the field as fits
+    const ts = startTiles(this.def);
+    const mid = (k: 0 | 1, size: number) => (ts.reduce((a, t) => a + t[k], 0) / ts.length + 0.5) * 0.62 + (size / 2) * 0.38;
+    this.s.look(mid(0, this.b.field.w), mid(1, this.b.field.h), true);
     playMusic(this.def.music);
     return new Promise((r) => (this.begun = r));
   }
