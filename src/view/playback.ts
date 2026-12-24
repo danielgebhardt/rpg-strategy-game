@@ -9,7 +9,7 @@ import { nameOf } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { Actor } from './actor';
 import type { Scene } from './scene';
-import { CASTS, playSpell, SHOTS } from './spells';
+import { CASTS, GLOOM, playSpell, SHOTS } from './spells';
 import { topOf } from './space';
 import { sfx } from '../audio';
 
@@ -482,12 +482,19 @@ export class Playback {
     if (CASTS.has(look)) {
       a.strike('cast0');
       sfx('cast');
-      s.fx.emit(14, this.head(a), k.elem === 'fire' ? 0xff9040 : k.elem === 'ice' ? 0x90d8ff : k.kind === 'heal' ? 0x90f0a0 : 0xffe8b0, { v: 0.2, inward: 1.8, spread: { x: 0.8, y: 0.8, z: 0.4 }, life: 380, size: 0.09, glow: 2.2 });
+      const hue = ({ fire: 0xff9040, ice: 0x90d8ff, bolt: 0xb0c8ff, dark: 0xa070f0, light: 0xffe8a0 } as Record<string, number>)[k.elem ?? ''] ?? (k.kind === 'heal' ? 0x90f0a0 : 0xffe8b0);
+      s.fx.emit(18, this.head(a), hue, { v: 0.2, inward: 1.8, spread: { x: 0.9, y: 0.9, z: 0.4 }, life: 400, size: 0.1, glow: 2.2 });
+      // a sign on the ground under whoever casts, and the light goes down around it
+      const p = a.group.position;
+      void s.fx.quad('mark', { x: p.x, y: p.y + 0.04, z: p.z }, 1.7, 1.7, hue, 620, { flat: true, each: (m, q) => m.scale.setScalar(1.75 * Math.min(1, q * 5) * (q > 0.85 ? (1 - q) / 0.15 : 1)) });
+      const gloom = GLOOM[look];
+      if (gloom) s.fx.dim(...gloom);
       await s.anim.wait(340);
       a.strike('cast1');
       sfx(({ fire: 'fire', ice: 'ice', bolt: 'bolt', light: 'light', dark: 'dark' } as Record<string, string>)[k.elem ?? ''] ?? (k.kind === 'heal' ? 'heal' : look === 'bell' ? 'bell' : 'good'));
       await playSpell(look, { s, from: this.head(a), to, tiles, close: false });
       await s.anim.wait(120);
+      s.fx.dim(0, 0);
       return;
     }
     if (SHOTS.has(look)) {

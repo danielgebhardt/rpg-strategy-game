@@ -43,7 +43,7 @@ export function weather(kind: Weather, amount = 1): THREE.Points {
         vec3 o = uFocus - uBox*vec3(0.5,0.12,0.62); p = mod(p - o, uBox) + o;
         vec3 q = (p-o)/uBox; vA = smoothstep(0.0,0.12,q.x)*smoothstep(1.0,0.88,q.x)*smoothstep(0.0,0.1,q.y)*smoothstep(1.0,0.85,q.y);
         vA *= smoothstep(9.5,5.0,abs(p.z-uFocus.z)); if (uTw>0.0) vA *= pow(0.5+0.5*sin(uTime*uTw*(0.6+aSeed)+aSeed*90.0), 1.0+uTw*0.6);
-        vC = color; vS = aSeed; vec4 mv = viewMatrix*vec4(p,1.0); gl_Position = projectionMatrix*mv; gl_PointSize = max(1.5, uSize*(0.7+aSeed*0.6)*uPx/-mv.z); }`,
+        vC = color; vS = aSeed; vec4 mv = viewMatrix*vec4(p,1.0); vA *= smoothstep(0.55, 0.8, -mv.z / distance(cameraPosition, uFocus)); gl_Position = projectionMatrix*mv; gl_PointSize = max(1.5, uSize*(0.7+aSeed*0.6)*uPx/-mv.z); }`,
     fragmentShader: `varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC, vA); }`,
   });
   const p = new THREE.Points(g, m);
