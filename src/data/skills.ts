@@ -75,7 +75,7 @@ const DATA: Record<string, Omit<Skill, 'id'>> = {
   bless: aid({ name: 'Blessing', desc: 'Two rounds of mending and a third less from spells, for one ally.', mp: 4, range: [0, 4], give: [{ id: 'regen', turns: 3 }, { id: 'ward', turns: 2 }], look: 'heal' }),
   raise: spell({ name: 'Get Up', desc: 'Brings a fallen ally back with a third of their health.', mp: 8, kind: 'heal', on: 'fallen', range: [1, 3], power: 0.35, rule: 'raise', look: 'raise' }),
   almsall: spell({ name: 'Alms for All', desc: 'Heals everyone on thirteen tiles.', mp: 9, kind: 'heal', on: 'ally', range: [0, 4], shape: area(2), power: 0.85, look: 'heal' }),
-  absolve: spell({ name: 'Absolve', desc: 'Heals one ally fully of every weakness and a good deal of harm.', mp: 6, kind: 'heal', on: 'ally', range: [0, 5], power: 1.2, cure: true, look: 'heal' }),
+  absolve: spell({ name: 'Absolve', desc: 'Heals one ally and removes everything bad that lies on them.', mp: 6, kind: 'heal', on: 'ally', range: [0, 5], power: 1.2, cure: true, look: 'heal' }),
   lantern: spell({ name: 'Raise the Lamp', desc: 'Light bursts round Oswin: foes within two tiles are hurt and blinded for a turn.', mp: 7, elem: 'light', power: 1.1, range: [0, 0], shape: round(2), give: [{ id: 'blind', turns: 1 }], look: 'lightbig' }),
   vigil: aid({ name: 'Vigil', desc: 'One ally strikes harder and moves faster for two turns.', mp: 6, range: [0, 4], give: [{ id: 'brave', turns: 3 }, { id: 'haste', turns: 3 }], look: 'light' }),
   secondhelping: spell({ name: 'Second Helping', desc: 'Heals one ally well, and puts a spring in their step for two turns.', mp: 9, kind: 'heal', on: 'ally', range: [0, 4], power: 1.4, give: [{ id: 'haste', turns: 3 }], look: 'heal' }),
