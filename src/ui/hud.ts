@@ -25,13 +25,14 @@ export interface Command {
   run: () => void;
 }
 const face = (u: Unit) => (u.look.startsWith('thing:') ? h('span', 'thing', '⚙') : img(faceUrl(u.look)));
-/** One word for the strip: Harl Two-Coats is Harl, a Toll Dodger is a Dodger. */
+/** One word for the strip: Harl Two-Coats is Harl, a Toll Dodger is a Dodger, the Toll Wagon is a Wagon. */
 export const shortName = (u: Unit) => {
   const w = u.name.split(' ');
   if (w[0] === 'The') return w[1];
   if (/^(Ser|Dame|Prior|Brother|Captain|Miller)$/.test(w[0])) return w[1];
-  return u.side !== 'foe' || u.portrait || VOICES[u.id] ? w[0] : w.at(-1)!;
+  return CLASSES[u.kind] || u.portrait || VOICES[u.id] ? w[0] : w.at(-1)!;
 };
+const label = (t: string) => h('span', t.length > 9 ? 'lbl long' : 'lbl', t);
 export const kindOf = (u: Unit) => CLASSES[u.kind]?.name ?? (FOES[u.kind]?.name === u.name ? '' : FOES[u.kind]?.name) ?? '';
 
 export class Hud {
@@ -74,7 +75,7 @@ export class Hud {
         const u = byId(b, q.id);
         if (!u) return null;
         const s = q.skill ? skillOf(q.skill) : null;
-        const c = h('div', `slot ${u.side}${i === 0 && !s ? ' now' : ''}${s ? ' cast' : ''}${u.boss ? ' boss' : ''}`, h('div', 'pic', face(u)), h('span', 'lbl', s ? s.name : i === 0 ? 'Now' : shortName(u)));
+        const c = h('div', `slot ${u.side}${i === 0 && !s ? ' now' : ''}${s ? ' cast' : ''}${u.boss ? ' boss' : ''}`, h('div', 'pic', face(u)), label(s ? s.name : i === 0 ? 'Now' : shortName(u)));
         c.dataset.id = u.id;
         const n = Math.round(q.at - t0);
         tip(c, s ? `${s.name}\n${u.name}’s spell lands now.` : `${u.name}\n${i === 0 ? 'It is their turn.' : `Speed ${Math.round(u.spd * 10) / 10}. Comes ${n === 0 ? 'right away' : `in ${n} tick${n > 1 ? 's' : ''}`}.`}`);
@@ -90,16 +91,16 @@ export class Hud {
     for (const [k, t] of this.tags) t.el.classList.toggle('lit', k === id);
   }
 
-  goals(b: Battle, d: BattleDef, text: string) {
+  goals(b: Battle, d: BattleDef, text: string, loss: string) {
     set(
       this.goal,
       h('div', 'ttl', d.name),
       h('div', 'want', text),
-      d.lossText && h('div', 'loss', d.lossText),
+      loss && h('div', 'loss', loss),
       h('div', 'round', `Round ${b.round}`),
       h('div', 'deeds', d.deeds.map((q) => {
         const bad = !q.ok(b);
-        return h('div', bad ? 'deed' : 'deed ok', h('i', '', bad ? '○' : '●'), q.text);
+        return h('div', bad ? 'deed' : 'deed ok', h('i', '', bad ? '○' : '●'), h('span', '', q.text));
       })),
     );
     tip(this.goal.querySelector('.deeds')!, 'Deeds\nThree extra things to manage in this battle. Each one is written in the ledger and pays a little more.');

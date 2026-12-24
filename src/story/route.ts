@@ -1,3 +1,5 @@
+import { LIVE } from './live';
+
 /** SPOILERS. The order of things, and where they are on the map. A step is a scene, a stay in camp, a battle, someone joining, or the start or end of a chapter. */
 export type Step =
   | { k: 'chapter'; n: number; title: string }
@@ -94,9 +96,9 @@ export const CH3: Step[] = [
   { k: 'end', n: 3 },
 ];
 export const ROUTE: Step[] = [
-  ...CH1, ...CH2, ...CH3,
+  ...CH1, ...CH2, ...(LIVE > 2 ? CH3 : []),
   // as far as the story goes for now: a camp to stay in, with the side battles still there. The next chapter's steps take its place.
-  { k: 'camp', at: 'court', to: 'next' },
+  { k: 'camp', at: LIVE > 2 ? 'court' : 'wood', to: 'next' },
 ];
 
 /** Battles off the road: there from one battle on, and how far they are gone. */
@@ -118,8 +120,10 @@ export const SIDES: Side[] = [
   { battle: 'wood', after: 'banners', until: 'bells', before: 'c1_wood', scene: 'c1_bett', join: 'bett' },
   { battle: 'orchard', after: 'hollin', until: 'stagfield', before: 'c2_orchard', scene: 'c2_porridge' },
   { battle: 'ferry', after: 'weir', until: 'stagfield', before: 'c2_ferry', scene: 'c2_osric', join: 'osric' },
-  { battle: 'stag', after: 'tourney', until: 'stagfield', before: 'c3_wood', scene: 'c3_antler' },
-  { battle: 'roofs', after: 'rivergate', until: 'stagfield', before: 'c3_roofs', scene: 'c3_jackdaw' },
+  ...(LIVE > 2 ? [
+    { battle: 'stag', after: 'tourney', until: 'stagfield', before: 'c3_wood', scene: 'c3_antler' },
+    { battle: 'roofs', after: 'rivergate', until: 'stagfield', before: 'c3_roofs', scene: 'c3_jackdaw' },
+  ] : []),
 ];
 
 /** Battles off the road that are won, but whose scene hasn't been played or whose newcomer hasn't come yet. */

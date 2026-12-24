@@ -16,7 +16,7 @@ async function until(f: (q: Awaited<ReturnType<typeof state>>) => unknown, what:
     const q = await state();
     if (await f(q)) return q!;
     if (await talking()) await p.keyboard.press('Escape');
-    await s.run(ms);
+    await s.run(ms, 40, i % 12 === 11);
   }
   throw new Error(`never happened: ${what}; ${JSON.stringify(await state())}\n${s.errors.join('\n')}`);
 }

@@ -1,0 +1,72 @@
+/** What the screen shows about a battle as it stands: the words of the goal, the tiles that matter for it, and what the foes could hit next. */
+import { ATTACK, skillOf, usable } from './battle';
+import { at, covers, inRange, inside, reach } from './grid';
+import type { BattleDef } from './setup';
+import { STEP, type Battle, type Unit } from './types';
+
+/** The goal, what loses the battle and the music, after everything that has happened so far. Goes by the flags, so it is right after a line is struck out and in a save, too. */
+export function wordsOf(b: Battle, d: BattleDef): { goal: string; loss: string; music: string } {
+  const out = { goal: d.goalText, loss: d.lossText ?? '', music: d.music };
+  for (const f of b.flags) {
+    const q = d.beats?.find((x) => x.id === f);
+    if (!q) continue;
+    out.goal = q.goalText ?? out.goal;
+    out.loss = q.lossText ?? out.loss;
+    out.music = q.music ?? out.music;
+  }
+  return out;
+}
+
+export interface Place {
+  /** `go`: where the company (or whoever it looks after) has to get to; `keep`: where the foes must not; `deed`: worth a visit */
+  kind: 'go' | 'keep' | 'deed';
+  tiles: [number, number][];
+  note: string;
+}
+/** Tiles that decide the battle, to be marked on the ground. */
+export function placesOf(b: Battle, d: BattleDef): Place[] {
+  const out: Place[] = [];
+  const add = (kind: Place['kind'], mark: string | undefined, note: string) => {
+    const tiles = b.field.marks[mark ?? ''] ?? [];
+    if (tiles.length) out.push({ kind, tiles, note });
+  };
+  for (const g of b.goals) {
+    if (g.kind === 'reach') add('go', g.mark, 'This is where you have to get to');
+    if (g.kind === 'saved') add('go', b.flee, 'The way out');
+  }
+  for (const l of b.losses) if (l.kind === 'reach') add('keep', l.mark, 'Keep the foes away from here');
+  for (const q of d.beats ?? []) if ('enter' in q.when && q.shown && !b.flags.includes(q.id)) add('deed', q.when.enter, q.shown);
+  return out;
+}
+
+/** Every tile a foe could hit on its next turn, with its weapon or any skill it has the MP for. */
+export function threat(b: Battle, u: Unit): [number, number][] {
+  if (u.ai === 'still') return [];
+  const f = b.field;
+  const out = new Map<number, [number, number]>();
+  const add = (x: number, y: number) => {
+    if (!inside(f, x, y)) return;
+    const i = at(f, x, y);
+    if (f.t[i] !== 'void' && (f.t[i] !== 'deep' || f.fx[i]?.id === 'ice')) out.set(i, [x, y]);
+  };
+  const skills = [ATTACK, ...u.skills.map(skillOf)].filter((s) => s && (s.kind === 'phys' || s.kind === 'mag') && s.on !== 'fallen' && !usable(b, u, s));
+  const stands = [...reach(b, u).values()];
+  for (const s of skills) {
+    if (s.on === 'self' || s.shape.kind === 'round') {
+      for (const q of stands) for (const [x, y] of covers(b, s.shape, q.x, q.y, q.x, q.y)) if (x !== q.x || y !== q.y) add(x, y);
+      continue;
+    }
+    const far = (s.weapon ? u.reach[1] : s.range[1]) + 3;
+    const wide = s.shape.kind !== 'one';
+    for (const q of stands)
+      for (let dy = -far; dy <= far; dy++)
+        for (let dx = Math.abs(dy) - far; dx <= far - Math.abs(dy); dx++) {
+          const [x, y] = [q.x + dx, q.y + dy];
+          if (!inside(f, x, y) || (!wide && !s.leap && out.has(at(f, x, y))) || !inRange(b, u, s, x, y, q.x, q.y)) continue;
+          if (s.leap) for (const [a, c] of STEP) add(x + a, y + c);
+          else if (wide) for (const [a, c] of covers(b, s.shape, x, y, q.x, q.y)) add(a, c);
+          else add(x, y);
+        }
+  }
+  return [...out.values()];
+}

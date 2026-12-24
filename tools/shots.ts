@@ -1,6 +1,6 @@
 /**
  * Pictures of any place in the game: npx tsx tools/shots.ts <dir> <what>...
- *   title | new | step:<n> (the save stands at that step of the route) | camp:<n>,<page> (company, shop, saves, map, promo) | fight:<battle> | scene:<id>@<ms>,<ms>
+ *   title | new | step:<n> (the save stands at that step of the route) | camp:<n>,<page> (company, shop, saves, map, promo) | fight:<battle> | turn:<battle>,<key>,... (the first turn of ours, after those keys) | trial:<n>,<key>,... (a test battle, 1 to 6; none: the list) | scene:<id>@<ms>,<ms>
  *   W=1440 H=790 SCALE=2 LV=<level> PARTY=joss,dunstan
  */
 import { mkdirSync } from 'node:fs';
@@ -13,7 +13,7 @@ const [w, h] = [Number(process.env.W ?? 1440), Number(process.env.H ?? 790)];
 for (const what of whats) {
   const [k, arg = ''] = what.split(':');
   const stepOf = (a: string) => (/^\d+$/.test(a) ? Number(a) : ROUTE.findIndex((s) => 'id' in s && s.id === a));
-  const at = k === 'step' ? stepOf(arg) : k === 'camp' ? ROUTE.findIndex((s) => s.k === 'camp' && s.to === arg.split(',')[0]) : k === 'fight' || k === 'scene' ? stepOf(arg.split('@')[0]) : -1;
+  const at = k === 'step' ? stepOf(arg) : k === 'camp' ? ROUTE.findIndex((s) => s.k === 'camp' && s.to === arg.split(',')[0]) : k === 'fight' || k === 'turn' || k === 'scene' ? stepOf(arg.split(/[@,]/)[0]) : -1;
   const s = await open({ w, h, scale: Number(process.env.SCALE ?? 1), storage: at >= 0 ? { 'ninthbridge.save.auto.v1': JSON.stringify(saveAt(at)) } : {} });
   const p = s.page;
   const name = what.replace(/[^a-z0-9_]+/gi, '-');
@@ -49,6 +49,25 @@ for (const what of whats) {
       const was = await p.textContent('.talk');
       for (let q = 0; q < 6 && (await talking()) && (await p.textContent('.talk')) === was; q++) await p.keyboard.press('Enter'), await s.run(40);
     }
+  }
+  if (k === 'trial') {
+    await p.click('text=Test battles');
+    if (!arg) await p.waitForTimeout(200), await s.shot(`${dir}/trials.png`);
+    else await p.click(`.trials .lcard:nth-child(${Number(arg.split(',')[0])})`);
+  }
+  if (k === 'turn' || (k === 'trial' && arg)) {
+    const mode = () => p.evaluate(() => (window as any).__nb.app.fight?.state?.mode);
+    for (let i = 0; i < 60 && (await mode()) !== 'deploy'; i++) await s.run(200);
+    if (k === 'trial') await s.run(1200), await s.shot(`${dir}/${name}-start.png`);
+    await p.keyboard.press('Enter');
+    for (let i = 0; i < 200 && (await mode()) !== 'idle'; i++) {
+      if (await talking()) await p.keyboard.press('Escape');
+      await s.run(300);
+    }
+    await s.run(800);
+    for (const key of arg.split(',').slice(1)) await p.keyboard.press(key), await s.run(300);
+    await s.run(400);
+    await s.shot(`${dir}/${name}.png`);
   }
   if (k === 'fight') {
     await s.run(1500);

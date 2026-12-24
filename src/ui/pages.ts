@@ -65,7 +65,7 @@ const PAGES: [string, () => Node[]][] = [
   ]],
   ['Conditions', () => [h('div', 'grid2', Object.values(STATUS).map((s) => h('div', '', h('span', `st ${s.bad ? 'bad' : 'good'}`, s.icon, ' ', s.name), h('small', '', s.desc))))]],
   ['Keys', () => [
-    h('div', 'keys2', ([['Click', 'Walk, attack, choose'], ['Right click, Esc', 'One step back'], ['1 to 9', 'Attack and skills'], ['I', 'Items'], ['Space', 'End the turn'], ['Enter', 'Go ahead'], ['Backspace, Z', 'Take the walk back'], ['Arrows', 'Move the cursor'], ['Tab', 'Next foe'], ['Q, E', 'Turn the view'], ['W A S D, drag', 'Move the view'], ['Wheel, + and −', 'Closer, further away'], ['C', 'Back to whose turn it is'], ['G', 'Show where foes can hit'], ['F', 'Battle speed'], ['T', 'Auto'], ['L', 'The Ledger']] as [string, string][]).flatMap(([k, t]) => [h('kbd', '', k), h('span', '', t)])),
+    h('div', 'keys2', ([['Click', 'Walk, attack, choose'], ['Right click, Esc', 'One step back'], ['1 to 9', 'Attack and skills'], ['I', 'Items'], ['Space', 'End the turn'], ['Enter', 'Go ahead'], ['Z, Delete', 'Take the walk back'], ['Arrows', 'Move the cursor'], ['Tab', 'Next foe'], ['Q, E', 'Turn the view'], ['W A S D, drag', 'Move the view'], ['Wheel, + and −', 'Closer, further away'], ['C', 'Back to whose turn it is'], ['G', 'Show where foes can hit'], ['F', 'Battle speed'], ['T', 'Auto'], ['L', 'The Ledger']] as [string, string][]).flatMap(([k, t]) => [h('kbd', '', k), h('span', '', t)])),
   ]],
 ];
 export function openHelp(first = 0) {

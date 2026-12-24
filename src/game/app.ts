@@ -13,8 +13,6 @@ export interface Board {
   tap(px: number, py: number): void;
   /** a right click or Escape: true if there was something to step back from */
   back(): boolean;
-  /** a right click with nothing to step back from */
-  click?(t: null): void;
   key(e: KeyboardEvent): boolean;
   frame(now: number): void;
   menu(): unknown;
@@ -112,7 +110,7 @@ export class App {
       down = null;
       if (!d || d.moved || this.talk.busy) return;
       if (d.b === 2) {
-        if (this.fight && !this.fight.back()) this.fight.click?.(null);
+        this.fight?.back();
       } else if (d.b === 0) this.fight?.tap(e.clientX, e.clientY);
     });
     v.addEventListener('pointercancel', () => (down = null));

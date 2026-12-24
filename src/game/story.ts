@@ -3,12 +3,14 @@ import { battleOf, BATTLES } from '../story/battles';
 import { LESSONS } from '../story/lessons';
 import { ROUTE, SIDES, SPOTS, FALLEN, sidesOwed, type Side, type Step } from '../story/route';
 import { SCENES } from '../story/scenes';
+import { LIVE } from '../story/live';
 import { newHero } from '../rules/party';
 import { levelFor, type BattleDef } from '../rules/setup';
 import { GEARS, nameOf } from '../data/items';
 import { fieldOf } from '../data/fields';
 import type { App } from './app';
 import { Fight } from './fight';
+import { playTrial } from './trials';
 import { Camp } from './camp';
 import { fade, Player } from './stage';
 import { flag, give, has, write, type Game } from './save';
@@ -21,6 +23,9 @@ import { playMusic, sfx } from '../audio';
 import { lookOf } from '../rules/party';
 import { lookOfVoice } from '../ui/portrait';
 import { ask, Win } from '../ui/window';
+
+/** With lasting losses, Joss falling loses every battle. */
+const withJoss = (text = '') => (text.includes('Joss must not fall') ? text : [text, 'Joss must not fall.'].filter(Boolean).join(' '));
 
 export class Story {
   g: Game | null = null;
@@ -35,9 +40,14 @@ export class Story {
       if (!next) {
         this.g = null;
         await this.backdrop();
-        next = await titlePage(this.app.ui);
+        const got = await titlePage(this.app.ui);
         await fade(true, 300);
         this.app.scene.sway = false;
+        if ('def' in got) {
+          await playTrial(this.app, got);
+          continue;
+        }
+        next = got;
       }
       this.g = next;
       this.app.talk.look = (who) => {
@@ -162,8 +172,8 @@ export class Story {
     const def: BattleDef = {
       ...def0, level: levelFor(def0, g.party, again), beats: again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats,
       ...(g.lasting ? {
-        beats: (again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats)?.map((q) => (q.losses ? { ...q, losses: [...q.losses, { kind: 'dead' as const, id: 'joss' }] } : q)),
-        losses: [...(def0.losses ?? []), { kind: 'dead' as const, id: 'joss' }], lossText: [def0.lossText, 'Joss must not fall.'].filter(Boolean).join(' ') } : {}),
+        beats: (again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats)?.map((q) => (q.losses ? { ...q, losses: [...q.losses, { kind: 'dead' as const, id: 'joss' }], lossText: q.lossText === undefined ? undefined : withJoss(q.lossText) } : q)),
+        losses: [...(def0.losses ?? []), { kind: 'dead' as const, id: 'joss' }], lossText: withJoss(def0.lossText) } : {}),
       must: def0.must?.filter((m) => !g.party.find((p) => p.id === m)?.lost),
     };
     let from = resume ? g.fight : undefined;
@@ -207,7 +217,7 @@ export class Story {
     let picked: string | null = null;
     const c = new Camp(this.app, g, {
       at: st.at, won, tier: BATTLES.filter((b) => won(b.id) && !SIDES.some((q) => q.battle === b.id)).length,
-      next: spot ? spot.name : 'The road goes on in chapter 4, which isn’t written yet.', chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
+      next: spot ? spot.name : `The road goes on in chapter ${LIVE + 1}, which isn’t written yet.`, chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
       out: async () => {
         const nodes: Node[] = [];
         const here = chapter?.n ?? 1;
