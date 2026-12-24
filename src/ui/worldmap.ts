@@ -258,7 +258,7 @@ export function openMap(nodes: Node[], fallen: number[], start?: string): Promis
       box.append(b);
     }
     w.body.append(box, info);
-    show(nodes.find((n) => n.id === start) ?? nodes.find((n) => n.kind === 'main') ?? nodes[0]);
+    show(nodes.find((n) => n.id === start) ?? nodes.find((n) => n.kind === 'main') ?? nodes.find((n) => n.kind === 'side') ?? nodes[0]);
     void w.closed.then(() => r(got));
   });
 }

@@ -109,10 +109,11 @@ const spot = (b: Battle, p: string | [number, number]): [number, number] => {
   return shore(b, x, y) ?? [x, y];
 };
 
-/** The level a battle is fought at: the one it is made for, or a level under the company's own if they have done more than they had to. Fought again, it keeps up with them. */
+/** The level a battle is fought at: the one it is made for, or a level under the company's own if they have done more than they had to, or a level less for a company that is behind. Fought again, it keeps up with them. */
 export const levelFor = (d: BattleDef, party: Hero[], again = false) => {
   const up = party.filter((p) => !p.lost);
   const mean = up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length);
+  if (mean < d.level - 0.5) return Math.max(1, d.level - 1);
   return Math.max(d.level, Math.round(mean) - (again ? 0 : 1));
 };
 

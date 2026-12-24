@@ -1,7 +1,7 @@
 /**
  * Pictures of any place in the game: npx tsx tools/shots.ts <dir> <what>...
  *   title | new | step:<n> (the save stands at that step of the route) | camp:<n>,<page> (company, shop, saves, map, promo) | fight:<battle> | scene:<id>@<ms>,<ms>
- *   W=1440 H=790 LV=<level> PARTY=joss,dunstan
+ *   W=1440 H=790 SCALE=2 LV=<level> PARTY=joss,dunstan
  */
 import { mkdirSync } from 'node:fs';
 import { open } from './lib';
@@ -14,7 +14,7 @@ for (const what of whats) {
   const [k, arg = ''] = what.split(':');
   const stepOf = (a: string) => (/^\d+$/.test(a) ? Number(a) : ROUTE.findIndex((s) => 'id' in s && s.id === a));
   const at = k === 'step' ? stepOf(arg) : k === 'camp' ? ROUTE.findIndex((s) => s.k === 'camp' && s.to === arg.split(',')[0]) : k === 'fight' || k === 'scene' ? stepOf(arg.split('@')[0]) : -1;
-  const s = await open({ w, h, storage: at >= 0 ? { 'ninthbridge.save.auto.v1': JSON.stringify(saveAt(at)) } : {} });
+  const s = await open({ w, h, scale: Number(process.env.SCALE ?? 1), storage: at >= 0 ? { 'ninthbridge.save.auto.v1': JSON.stringify(saveAt(at)) } : {} });
   const p = s.page;
   const name = what.replace(/[^a-z0-9_]+/gi, '-');
   await s.run(900);
