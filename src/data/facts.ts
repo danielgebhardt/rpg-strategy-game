@@ -1,5 +1,6 @@
 /** What a skill does, in a line or two of numbers for the panels. */
 import type { Skill, Unit } from '../rules/types';
+import { mpOf } from '../rules/battle';
 import { rangeOf } from '../rules/grid';
 import { ELEM, STATUS } from './words';
 
@@ -10,7 +11,7 @@ const SHAPE = (s: Skill) => {
 export function facts(s: Skill, u?: Unit): string[] {
   const out: string[] = [];
   const [lo, hi] = u ? rangeOf(u, s) : s.range;
-  if (s.mp) out.push(`${s.mp} MP`);
+  if (s.mp) out.push(`${u ? mpOf(u, s) : s.mp} MP`);
   if (s.on === 'self') out.push('On yourself');
   else if (hi > 0) out.push(hi === lo ? `Range ${hi}` : `Range ${lo === 0 ? 'up to' : `${lo} to`} ${hi}`);
   const a = SHAPE(s);

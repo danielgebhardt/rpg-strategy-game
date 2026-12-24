@@ -193,15 +193,17 @@ export class Story {
     let picked: string | null = null;
     const c = new Camp(this.app, g, {
       at: st.at, won, tier: BATTLES.filter((b) => won(b.id) && !SIDES.some((q) => q.battle === b.id)).length,
-      next: spot ? spot.name : 'The road goes on in chapter 3, which isn’t written yet.', chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
+      next: spot ? spot.name : 'The road goes on in chapter 4, which isn’t written yet.', chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
       out: async () => {
         const nodes: Node[] = [];
         const here = chapter?.n ?? 1;
         for (const b of BATTLES) {
           const p = SPOTS[b.id];
           const side = SIDES.find((q) => q.battle === b.id);
-          if (!p || b.chapter !== here) continue;
-          const kind = b.id === st.to ? 'main' : won(b.id) ? 'done' : side && this.open(g, side) ? 'side' : null;
+          // battles of earlier chapters are behind the company, but for side battles it can still get to
+          const near = !!side && !won(b.id) && this.open(g, side);
+          if (!p || (b.chapter !== here && !near)) continue;
+          const kind = b.id === st.to ? 'main' : won(b.id) ? 'done' : near ? 'side' : null;
           if (kind) nodes.push({ id: b.id, ...p, kind, def: b, deeds: g.done[b.id]?.deeds, level: b.level });
         }
         if (!nodes.length) return false;
@@ -223,6 +225,6 @@ export class Story {
     return 'stay';
   }
   private open(g: Game, q: Side) {
-    return !!g.done[q.after] && !(q.until && g.done[q.until]);
+    return !!g.done[q.after] && (!q.needs || g.party.some((p) => p.id === q.needs && !p.lost)) && !(q.until && g.done[q.until]);
   }
 }

@@ -169,7 +169,7 @@ export class Scene {
         this.fires.set(i, e);
         this.stage.emitters.push(e);
       }
-      relic(c, v.id, x, top, y, v.side === 'foe');
+      relic(c, v.id, x, top, y, v.side === 'foe', v.stone);
     }
     g.build(this.spots);
     const p = gl.build();
@@ -300,9 +300,14 @@ export class Scene {
   }
 }
 
-function relic(c: Ctx3, id: string, x: number, top: number, y: number, foe: boolean) {
+function relic(c: Ctx3, id: string, x: number, top: number, y: number, foe: boolean, stone = false) {
   const { g } = c;
   if (id === 'ice') g.box(matOf('ice'), x + 0.5, top - 0.1, y + 0.5, 1, 0.1, 1, { shade: 1.05 });
+  if (id === 'wall' && stone) {
+    for (let k = 0; k < 6; k++) g.box({ side: matOf('brick'), top: matOf('stone') }, x + 0.5 + (k % 2 ? 0.03 : -0.03), top + k * 0.2, y + 0.5, 0.94 - (k % 2) * 0.1, 0.2, 0.94 - ((k + 1) % 2) * 0.1);
+    return;
+  }
+  if (id === 'crack') for (let k = 0; k < 6; k++) g.box(matOf('bark', { color: 0x20140c }), x + 0.12 + k * 0.15, top + 0.012, y + 0.3 + ((k * 37) % 40) / 100, 0.16, 0.012, 0.05 + (k % 3) * 0.03);
   if (id === 'wall') for (let k = 0; k < 7; k++) thorn(c, x + 0.2 + ((k * 37) % 60) / 100, top, y + 0.2 + ((k * 53) % 60) / 100, k);
   if (id === 'trap' && !foe) {
     g.lathe(matOf('metal'), x + 0.5, top + 0.02, y + 0.5, [[0.26, 0], [0.26, 0.04], [0.2, 0.05]], 12);

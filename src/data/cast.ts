@@ -24,6 +24,7 @@ export const CAST: Record<string, Person> = Object.fromEntries(
     P({ id: 'bett', name: 'Bett', full: 'Bett Crake', klass: 'cutter', own: 'surefoot', about: 'Ran the poachers in the wood until the wood got too crowded. Likes Petra more than she lets on.', weapon: 'fellingaxe', armor: 'leathers' }),
     P({ id: 'tibb', name: 'Tibb', full: 'Tibb Magpie', klass: 'cutpurse', own: 'clearhead', about: 'A thief from Hollin Ford, fifteen or so. Nothing they own has their own name on it.', weapon: 'stiletto', armor: 'leathers' }),
     P({ id: 'osric', name: 'Osric', full: 'Osric Fenn', klass: 'riverman', own: 'rested', about: 'A ferryman, forty years on the same crossing. Can’t tell you where it goes.', weapon: 'squirelance', armor: 'leathers' }),
+    P({ id: 'ilse', name: 'Ilse', full: 'Princess Ilse', klass: 'princess', own: 'clearhead', about: 'Seventeen. Holds the east, and would like to be believed.', weapon: 'knightsword', armor: 'courtcoat' }),
     P({ id: 'ingram', name: 'Ingram', full: 'Captain Ingram Vale', klass: 'captain', own: 'laststand', about: 'Has commanded the Ninth Bridge for twenty-two years, and has never let it be polished.', weapon: 'marchblade', armor: 'mail' }),
   ].map((p) => [p.id, p]),
 );

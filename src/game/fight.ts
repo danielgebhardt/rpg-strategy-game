@@ -1,5 +1,5 @@
 /** A battle as it is played: turns the player's clicks and keys into orders, and lets the rules and the screen do the rest. */
-import { act, advance, canUndo, COST, forecast, legal, move, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
+import { act, advance, canUndo, COST, forecast, legal, move, mpOf, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
 import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, footing, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
@@ -105,9 +105,16 @@ export class Fight {
       first.forEach((p, i) => this.going.set(p.id, tiles[i]));
       this.b = this.fresh();
     }
+    this.goalsNow();
     this.s.load(this.b.field, this.def.mood, this.b.units, this.def.map.view ?? 0);
     this.pb = this.playback();
     this.talk.onSpeak = (who) => who && this.s.actors.has(who) && this.s.lookAt(who);
+  }
+  /** What there is to do, by how far the battle has got: after loading a save or striking out a line. */
+  private goalsNow() {
+    const been = (this.o.def.beats ?? []).filter((q) => this.b.flags.includes(q.id));
+    this.goalText = been.filter((q) => q.goalText).at(-1)?.goalText ?? this.o.def.goalText;
+    this.def = { ...this.o.def, lossText: been.filter((q) => q.lossText).at(-1)?.lossText ?? this.o.def.lossText };
   }
   private playback() {
     return new Playback(this.s, {
@@ -122,6 +129,7 @@ export class Fight {
         const q = this.def.beats?.find((x) => x.id === id);
         if (q?.music) playMusic(q.music);
         if (q?.goalText) this.goalText = q.goalText;
+        if (q?.lossText) this.def = { ...this.def, lossText: q.lossText };
         this.hud.goals(this.b, this.def, this.goalText);
         if (q?.say) await this.talk.say(q.say);
       },
@@ -246,6 +254,7 @@ export class Fight {
     // earlier turns remember the strike too
     for (const q of this.book) if (q.snap) q.snap = q.snap.replace(/"strikes":\d+/, `"strikes":${left}`);
     this.o.struck?.();
+    this.goalsNow();
     this.leaveModes();
     this.hud.clearTags();
     this.s.swap(this.b.field, this.b.units);
@@ -457,7 +466,7 @@ export class Fight {
     const list = ['attack', ...u.skills];
     list.forEach((id, i) => {
       const s = skillOf(id);
-      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${s.mp} MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
+      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${mpOf(u, s)} MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
     });
     const things = Object.values(b.bag).reduce((a, c) => a + c, 0);
     cs.push({ key: 'I', label: 'Items', sub: things ? `${things} in the bag` : 'none', no: b.acted ? 'Already acted' : things ? null : 'The bag is empty', on: this.mode === 'bag', tip: 'Items\nUse something from the bag instead of an attack.', run: () => this.bag() });

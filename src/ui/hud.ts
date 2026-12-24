@@ -178,9 +178,10 @@ export class Hud {
       t.el.style.display = show ? '' : 'none';
       if (!show) continue;
       const cast = b.pending.some((p) => p.by === u.id);
-      const key = `${a.hp}/${u.mhp}/${u.st.map((q) => q.id).join()}/${cast}/${active === u.id}/${u.asleep !== undefined}`;
+      const key = `${a.hp}/${u.mhp}/${u.st.map((q) => q.id).join()}/${cast}/${active === u.id}/${u.side}/${u.asleep !== undefined}`;
       if (key !== t.key) {
         t.key = key;
+        for (const q of ['hero', 'foe', 'guest']) t.el.classList.toggle(q, q === u.side);
         const f = h('i');
         f.style.width = `${Math.max(3, (a.hp / u.mhp) * 100)}%`;
         set(t.hp, f);

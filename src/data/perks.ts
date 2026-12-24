@@ -7,6 +7,7 @@ export const PERKS: Record<string, { name: string; desc: string }> = {
   slip: { name: 'Slip Away', desc: 'Steps back out of reach after being hit up close, if there is room.' },
   thorns: { name: 'Thorns', desc: 'Whoever hits from the next tile is hurt too.' },
   chill: { name: 'Cold Shoulder', desc: 'Whoever hits from two tiles or less is slowed for a turn.' },
+  decoy: { name: 'Decoy', desc: 'After being hit, changes places with a friend, once between turns.' },
   // passives
   cover: { name: 'Cover', desc: 'Takes a blow meant for an ally on the next tile, once between turns, and only 70% of it.' },
   comrade: { name: 'Shoulder to Shoulder', desc: 'Hits 12% harder with an ally on the next tile.' },
@@ -43,6 +44,17 @@ export const PERKS: Record<string, { name: string; desc: string }> = {
   swim: { name: 'River Born', desc: 'Can cross and stand in deep water.' },
   longshot: { name: 'Long Shot', desc: 'Bow attacks reach one tile further.' },
   fireproof: { name: 'Singed Before', desc: 'Standing in fire does no harm.' },
+  duelist: { name: 'Duelist', desc: 'Hits 20% harder against a foe with no friend on the next tile.' },
+  evenkeel: { name: 'Eyes in the Back', desc: 'Blows from the side or from behind do no more than blows from the front, and can be dodged.' },
+  thrift: { name: 'Thrift', desc: 'Skills and spells cost about a third less MP.' },
+  shover: { name: 'Heave', desc: 'Everything that shoves, shoves one tile further.' },
+  ready: { name: 'Up Before Dawn', desc: 'Has the first turn of every battle.' },
+  hearth: { name: 'Hearth', desc: 'At the start of each turn, allies on the next tiles heal a little.' },
+  longarm: { name: 'Long Arm', desc: 'Spells and healing reach one tile further.' },
+  farproof: { name: 'Not Quite There', desc: 'Nothing from further off than the next tile can touch it.' },
+  mason: { name: 'Mason', desc: 'Takes half as much of any harm while a wall stands on the next tile.' },
+  kindled: { name: 'Kindled', desc: 'Beside a fire, hits 30% harder and takes 40% less.' },
+  powder: { name: 'Powder', desc: 'Goes up in a ball of fire when it is broken.' },
   shieldfront: { name: 'Tower Shield', desc: 'Blows from the front do next to nothing.' },
 };
-export const REACTIONS = new Set(['counter', 'returnfire', 'brace', 'slip', 'thorns', 'chill']);
+export const REACTIONS = new Set(['counter', 'returnfire', 'brace', 'slip', 'thorns', 'chill', 'decoy']);

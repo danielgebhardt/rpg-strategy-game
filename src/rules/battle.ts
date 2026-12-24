@@ -34,6 +34,8 @@ export const speedOf = (u: Unit) => Math.max(1, u.spd * (hasSt(u, 'haste') ? 1.4
 const lift = (u: Unit) => (hasSt(u, 'brave') ? 1.25 : 1) * (hasSt(u, 'weak') ? 0.75 : 1);
 export const atkOf = (u: Unit) => u.atk * lift(u);
 export const magOf = (u: Unit) => u.mag * lift(u);
+/** What a skill costs this one. */
+export const mpOf = (u: Unit, s: Skill) => (has(u, 'thrift') ? Math.ceil(s.mp * 0.7) : s.mp);
 
 /** Who is beside this one, on their side. */
 export const beside = (b: Battle, u: Unit) => b.units.filter((o) => o !== u && alive(o) && !o.thing && friends(o, u) && dist(o.x, o.y, u.x, u.y) === 1);
@@ -53,7 +55,7 @@ export interface Calc {
 /** What one blow or spell does to one target, before luck. Negative amounts heal. */
 export function calc(b: Battle, u: Unit, s: Skill, t: Unit, share = 1): Calc {
   const notes: string[] = [];
-  const side = sideOf(t, u.x, u.y);
+  const side = has(t, 'evenkeel') ? 'front' : sideOf(t, u.x, u.y);
   if (s.kind === 'heal') {
     const n = Math.round((s.flat ?? (s.power ?? 1) * (magOf(u) * 1.3 + 4)) * (has(u, 'kindhands') ? 1.25 : 1));
     return { amount: -Math.min(n, t.mhp - t.hp), chance: 100, side, notes };
@@ -100,6 +102,7 @@ export function calc(b: Battle, u: Unit, s: Skill, t: Unit, share = 1): Calc {
   }
   if (hasSt(t, 'open')) n *= 1.25;
   // passives of the one who strikes
+  if (has(u, 'duelist') && !beside(b, t).length) n *= 1.2;
   if (has(u, 'loner') && !beside(b, u).length) n *= 1.15;
   if (has(u, 'comrade') && beside(b, u).length) n *= 1.12;
   if (has(u, 'underdog') && u.hp * 2 < u.mhp) n *= 1.25;
@@ -113,9 +116,30 @@ export function calc(b: Battle, u: Unit, s: Skill, t: Unit, share = 1): Calc {
   if (has(t, 'stout')) n *= 0.9;
   if (has(t, 'stone') && !s.elem && phys) n *= 0.6;
   if (has(t, 'thinair') && !phys) n *= 0.7;
+  if (has(t, 'farproof') && dist(u.x, u.y, t.x, t.y) > 1) {
+    n = 0;
+    notes.push('passes it by');
+  }
+  if (has(t, 'mason') && walled(b, t)) {
+    n *= 0.5;
+    notes.push('walled in');
+  }
+  if ((has(u, 'kindled') || has(t, 'kindled')) && !friends(u, t)) {
+    if (has(u, 'kindled') && warm(b, u)) n *= 1.3;
+    if (has(t, 'kindled') && warm(b, t)) {
+      n *= 0.6;
+      notes.push('by the fire');
+    }
+  }
   if (t.thing) ch = 100;
   return { amount: n > 0 ? Math.max(1, Math.round(n * share)) : 0, chance: Math.max(5, Math.min(100, Math.round(ch))), side, notes };
 }
+
+const around = (b: Battle, u: Unit, id: string) => STEP.some(([dx, dy]) => inside(b.field, u.x + dx, u.y + dy) && b.field.fx[at(b.field, u.x + dx, u.y + dy)]?.id === id);
+/** Is there a wall right beside this one? */
+export const walled = (b: Battle, u: Unit) => around(b, u, 'wall');
+/** ... or a fire, or one under their feet? */
+export const warm = (b: Battle, u: Unit) => b.field.fx[at(b.field, u.x, u.y)]?.id === 'fire' || around(b, u, 'fire');
 
 /** Whom a skill aimed at (tx, ty) touches. */
 export function targets(b: Battle, u: Unit, s: Skill, tx: number, ty: number): Unit[] {
@@ -172,7 +196,7 @@ function coverer(b: Battle, u: Unit, s: Skill, t: Unit): Unit | undefined {
 
 export const usable = (b: Battle, u: Unit, s: Skill): string | null => {
   if (s.item && !(b.bag[s.item] > 0)) return 'None left';
-  if (u.mp < s.mp) return 'Not enough MP';
+  if (u.mp < mpOf(u, s)) return 'Not enough MP';
   if (s.needs && !s.needs.includes(u.weapon)) return `Needs a ${s.needs.join(' or ')}`;
   if (s.kind !== 'phys' && !s.item && hasSt(u, 'hush')) return 'Hushed: no spells';
   if ((s.leap || s.rule === 'swap') && hasSt(u, 'pinned')) return 'Pinned in place';
@@ -185,12 +209,12 @@ export function legal(b: Battle, u: Unit, s: Skill, tx: number, ty: number): boo
   const i = at(b.field, tx, ty);
   if (s.leap) return footing(b.field, tx, ty, u) && !unitAt(b, tx, ty);
   if (s.on === 'tile') {
-    if (s.rule === 'trap' || s.rule === 'wall') return footing(b.field, tx, ty) && !unitAt(b, tx, ty) && !b.field.fx[i];
+    if (s.rule === 'trap' || s.rule === 'wall' || s.rule === 'stone') return footing(b.field, tx, ty) && !unitAt(b, tx, ty) && !b.field.fx[i];
     return true;
   }
   if (targets(b, u, s, tx, ty).length) return true;
   // crates and the like
-  if (s.kind === 'phys' && s.shape.kind === 'one') return !!b.field.o[i] && BREAKS.has(b.field.o[i]!);
+  if (s.kind === 'phys' && s.shape.kind === 'one') return (!!b.field.o[i] && BREAKS.has(b.field.o[i]!)) || b.field.fx[i]?.id === 'wall';
   if (s.kind === 'mag' && (s.elem === 'fire' || s.elem === 'ice')) return true;
   return false;
 }
@@ -233,7 +257,7 @@ export function whatIf(b: Battle, u: Unit, s: Skill, tx: number, ty: number): Hi
 const shareOf = (b: Battle, u: Unit, s: Skill, t: Unit, tx: number, ty: number) => (s.elem === 'bolt' && !covers(b, s.shape, tx, ty, u.x, u.y).some(([x, y]) => x === t.x && y === t.y) ? 0.6 : 1);
 
 function whereTo(b: Battle, u: Unit, t: Unit, s: Skill): [number, number] | null {
-  const n = s.push ?? s.pull ?? 0;
+  const n = s.push ? s.push + (has(u, 'shover') ? 1 : 0) : (s.pull ?? 0);
   const d = s.push ? pushDir(u, t) : ((pushDir(u, t) + 2) % 4) as Dir;
   let [x, y] = [t.x, t.y];
   for (let i = 0; i < n; i++) {
@@ -316,6 +340,10 @@ function fell(b: Battle, t: Unit, ev: Ev[], by?: Unit, how?: string) {
   } else if (t.side === 'hero') bump(b, 'lost');
   bump(b, `dead:${t.id}`);
   if (by) bump(b, `dead:${t.id}:${by.id}`);
+  if (has(t, 'powder')) {
+    const i = at(b.field, t.x, t.y);
+    if (!b.field.o[i]) (b.field.o[i] = 'oil'), smash(b, t.x, t.y, ev, by);
+  }
   if (by && has(by, 'bloodrush') && alive(by)) by.ct += 25;
   if (by && has(by, 'gather') && alive(by)) heal(by, Math.round(by.mhp * 0.2), ev);
 }
@@ -573,6 +601,7 @@ export function advance(b: Battle): Ev[] {
       ev.push({ t: 'round', n: b.round });
       spread(b, ev);
       if (b.tide && (b.round - 1) % b.tide.every === 0) tide(b, ev);
+      if (b.crumble) crumble(b, ev);
       check(b, ev);
     }
     expire(b, ev);
@@ -594,6 +623,30 @@ function tide(b: Battle, ev: Ev[]) {
   if (up) for (const u of b.units) if (alive(u) && !u.thing && !footing(f, u.x, u.y, u)) wash(b, u, ev);
 }
 
+/** A piece of the ground goes, and the next one starts to crack. */
+function crumble(b: Battle, ev: Ev[]) {
+  const f = b.field;
+  const { marks, from } = b.crumble!;
+  const k = b.round - from;
+  const tiles = (n: number) => (n >= 0 && n < marks.length ? (f.marks[marks[n]] ?? []) : []);
+  const gone = tiles(k);
+  for (const [x, y] of gone) {
+    const i = at(f, x, y);
+    f.t[i] = 'deep';
+    f.o[i] = null;
+    f.z[i] = 0;
+    delete f.fx[i];
+  }
+  if (gone.length) {
+    ev.push({ t: 'crumble', tiles: gone });
+    for (const u of [...b.units]) if (alive(u) && gone.some(([x, y]) => x === u.x && y === u.y) && !footing(f, u.x, u.y, u)) u.thing ? hurt(b, u, u.hp, ev, undefined, { how: 'river' }) : wash(b, u, ev);
+  }
+  for (const [x, y] of tiles(k + 1)) {
+    f.fx[at(f, x, y)] = { id: 'crack', until: b.now + ROUND };
+    ev.push({ t: 'tile', x, y, id: 'crack' });
+  }
+}
+
 /** A turn begins. False if it is over at once (stunned, or felled by poison). */
 function begin(b: Battle, u: Unit, ev: Ev[]): boolean {
   b.active = u.id;
@@ -607,6 +660,7 @@ function begin(b: Battle, u: Unit, ev: Ev[]): boolean {
   for (const s of [...u.st]) if (!isBad(s.id) && --s.turns <= 0) dropSt(u, s.id, ev);
   if (hasSt(u, 'regen')) heal(u, Math.round(u.mhp * 0.1), ev);
   if (has(u, 'mend') && !u.st.some((s) => isBad(s.id))) heal(u, Math.max(1, Math.round(u.mhp * 0.06)), ev);
+  if (has(u, 'hearth')) for (const o of beside(b, u)) heal(o, Math.max(1, Math.round(o.mhp * 0.06)), ev);
   if (has(u, 'clearspring')) u.mp = Math.min(u.mmp, u.mp + 2);
   u.mp = Math.min(u.mmp, u.mp + 2);
   if (hasSt(u, 'poison')) hurt(b, u, Math.max(1, u.mhp * (u.boss ? 0.04 : 0.09)), ev, undefined, { how: 'poison' });
@@ -663,7 +717,7 @@ export function act(b: Battle, id: string, tx: number, ty: number): Ev[] {
   if (b.acted || !legal(b, u, s, tx, ty)) return ev;
   b.acted = true;
   b.from = null;
-  u.mp -= s.mp;
+  u.mp -= mpOf(u, s);
   if (s.item) {
     b.bag[s.item]--;
     bump(b, 'items');
@@ -697,6 +751,11 @@ function land(b: Battle, u: Unit, s: Skill, tx: number, ty: number, ev: Ev[]) {
     for (const [x, y] of tiles) {
       const o = f.o[at(f, x, y)];
       if (o && BREAKS.has(o) && !unitAt(b, x, y)) smash(b, x, y, ev, u);
+      // walls come down to a blow
+      if (s.kind === 'phys' && f.fx[at(f, x, y)]?.id === 'wall') {
+        delete f.fx[at(f, x, y)];
+        ev.push({ t: 'tile', x, y, id: null });
+      }
     }
   const hits = s.leap ? landing(b, u, s) : targets(b, u, s, tx, ty);
   let best = 0;
@@ -720,11 +779,11 @@ function land(b: Battle, u: Unit, s: Skill, tx: number, ty: number, ev: Ev[]) {
     f.fx[at(f, tx, ty)].until = 1e9;
     ev.push({ t: 'tile', x: tx, y: ty, id: 'trap' });
   }
-  if (s.rule === 'wall')
+  if (s.rule === 'wall' || s.rule === 'stone')
     for (const [x, y] of tiles) {
       const i = at(f, x, y);
       if (unitAt(b, x, y) || !footing(f, x, y) || f.fx[i]) continue;
-      f.fx[i] = { id: 'wall', until: b.now + ROUND * 3, by: u.id };
+      f.fx[i] = { id: 'wall', until: b.now + ROUND * 3, by: u.id, ...(s.rule === 'stone' ? { stone: true } : {}) };
       ev.push({ t: 'tile', x, y, id: 'wall' });
     }
   if (best > 0) gainXp(b, u, best, ev);
@@ -767,7 +826,7 @@ function strike(b: Battle, u: Unit, s: Skill, t: Unit, ev: Ev[], share: number):
       [t.x, t.y, u.x, u.y] = [u.x, u.y, x, y];
       ev.push({ t: 'swap', a: u.id, b: t.id });
     }
-    if (s.push && !friend) shove(b, t, pushDir(u, t), s.push, ev, u);
+    if (s.push && !friend) shove(b, t, pushDir(u, t), s.push + (has(u, 'shover') ? 1 : 0), ev, u);
     if (s.pull) shove(b, t, ((pushDir(u, t) + 2) % 4) as Dir, s.pull, ev, u);
     return friend ? 0 : xpFor(u, t, false);
   }
@@ -802,7 +861,7 @@ function strike(b: Battle, u: Unit, s: Skill, t: Unit, ev: Ev[], share: number):
     if (o.side === 'hero') gainXp(b, o, Math.round(xpFor(o, t, !alive(t)) / 2), ev);
   }
   if (xp) {
-    if (s.push) shove(b, t, d, s.push, ev, u);
+    if (s.push) shove(b, t, d, s.push + (has(u, 'shover') ? 1 : 0), ev, u);
     if (s.pull) shove(b, t, ((d + 2) % 4) as Dir, s.pull, ev, u);
   }
   if (alive(t) && alive(u) && s.kind === 'phys' && !friend) react(b, t, u, ev);
@@ -849,6 +908,16 @@ function react(b: Battle, t: Unit, u: Unit, ev: Ev[]) {
     case 'brace':
       if (!hasSt(t, 'guard')) setSt(t, 'guard', 1, ev);
       break;
+    case 'decoy': {
+      // changes places with a friend, who takes what comes next
+      const o = b.units.filter((q) => q !== t && alive(q) && !q.thing && !q.boss && friends(q, t) && dist(q.x, q.y, t.x, t.y) <= 6 && dist(q.x, q.y, u.x, u.y) > d).sort((p, q) => q.hp - p.hp)[0];
+      if (!o || !footing(b.field, o.x, o.y, t) || !footing(b.field, t.x, t.y, o)) break;
+      (t.used ??= []).push('react');
+      [t.x, t.y, o.x, o.y] = [o.x, o.y, t.x, t.y];
+      o.dir = dirTo(o.x, o.y, u.x, u.y, o.dir);
+      ev.push({ t: 'counter', id: t.id, on: t.id, name: 'Decoy' }, { t: 'swap', a: t.id, b: o.id });
+      break;
+    }
     case 'thorns':
       if (d === 1) hurt(b, u, Math.max(2, magOf(t) * 0.5), ev, t, { how: 'thorns' });
       break;
