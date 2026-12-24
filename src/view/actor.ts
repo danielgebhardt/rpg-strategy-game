@@ -95,6 +95,7 @@ export class Actor {
   setSide(side: Side) {
     this.side = side;
     (this.ring.material as THREE.MeshBasicMaterial).color.set(TEAM[side]);
+    this.sprite?.team(TEAM[side]);
   }
   /** Stands on its tile. */
   settle() {
