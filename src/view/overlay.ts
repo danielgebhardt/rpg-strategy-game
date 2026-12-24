@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import type { Field } from '../rules/types';
 import { topOf } from './space';
 
-export type Mark = 'move' | 'reach' | 'aim' | 'help' | 'danger' | 'place' | 'cast' | 'goal';
+export type Mark = 'move' | 'reach' | 'aim' | 'help' | 'danger' | 'place' | 'cast' | 'goal' | 'go' | 'keep' | 'deed';
+/** Part of the ground for the whole battle: `clear()` leaves these alone unless they are named. */
+const LASTING: readonly Mark[] = ['go', 'keep', 'deed'];
 const STYLE: Record<Mark, [color: number, fill: number, edge: number]> = {
-  move: [0x4aa8ff, 0.3, 0.8], reach: [0xff6a50, 0.16, 0.5], aim: [0xff5038, 0.5, 1], help: [0x58e08a, 0.42, 1], danger: [0xb060e0, 0.1, 0.5], place: [0x4aa8ff, 0.34, 0.9], cast: [0xffb030, 0.32, 0.9], goal: [0xffe070, 0.2, 0.8],
+  move: [0x4aa8ff, 0.3, 0.8], reach: [0xff6a50, 0.16, 0.5], aim: [0xff5038, 0.5, 1], help: [0x58e08a, 0.42, 1], danger: [0xb060e0, 0.1, 0.5], place: [0x4aa8ff, 0.34, 0.9], cast: [0xffb030, 0.32, 0.9], goal: [0xffe070, 0.2, 0.8], go: [0xffd860, 0.1, 0.7], keep: [0xff8a30, 0.16, 0.8], deed: [0xfff0c0, 0.08, 0.6],
 };
 const quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function material(color: number, fill: number, edge: number, o: { ring?: boolean } = {}) {
@@ -43,13 +45,13 @@ export class Overlay {
     const m = new THREE.InstancedMesh(quad, material(c, fi, e), tiles.length);
     const mx = new THREE.Matrix4();
     tiles.forEach(([x, y], i) => m.setMatrixAt(i, mx.makeTranslation(x + 0.5, topOf(this.f(), x, y) + 0.035, y + 0.5)));
-    m.renderOrder = 3;
+    m.renderOrder = LASTING.includes(k) ? 2 : 3;
     m.frustumCulled = false;
     this.sets.set(k, m);
     this.group.add(m);
   }
   clear(...ks: Mark[]) {
-    for (const k of ks.length ? ks : [...this.sets.keys()]) {
+    for (const k of ks.length ? ks : [...this.sets.keys()].filter((k) => !LASTING.includes(k))) {
       const m = this.sets.get(k);
       if (!m) continue;
       (m.material as THREE.Material).dispose();

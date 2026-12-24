@@ -22,6 +22,9 @@ import { lookOf } from '../rules/party';
 import { lookOfVoice } from '../ui/portrait';
 import { ask, Win } from '../ui/window';
 
+/** With lasting losses, Joss falling loses every battle. */
+const withJoss = (text = '') => (text.includes('Joss must not fall') ? text : [text, 'Joss must not fall.'].filter(Boolean).join(' '));
+
 export class Story {
   g: Game | null = null;
   constructor(private app: App) {}
@@ -162,8 +165,8 @@ export class Story {
     const def: BattleDef = {
       ...def0, level: levelFor(def0, g.party, again), beats: again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats,
       ...(g.lasting ? {
-        beats: (again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats)?.map((q) => (q.losses ? { ...q, losses: [...q.losses, { kind: 'dead' as const, id: 'joss' }] } : q)),
-        losses: [...(def0.losses ?? []), { kind: 'dead' as const, id: 'joss' }], lossText: [def0.lossText, 'Joss must not fall.'].filter(Boolean).join(' ') } : {}),
+        beats: (again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats)?.map((q) => (q.losses ? { ...q, losses: [...q.losses, { kind: 'dead' as const, id: 'joss' }], lossText: q.lossText === undefined ? undefined : withJoss(q.lossText) } : q)),
+        losses: [...(def0.losses ?? []), { kind: 'dead' as const, id: 'joss' }], lossText: withJoss(def0.lossText) } : {}),
       must: def0.must?.filter((m) => !g.party.find((p) => p.id === m)?.lost),
     };
     let from = resume ? g.fight : undefined;

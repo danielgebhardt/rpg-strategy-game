@@ -37,7 +37,7 @@ export const BATTLES2: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'draught' },
     ],
     beats: [
-      { id: 'chest', when: { enter: 'k' }, say: [{ who: '', text: 'The box has a ring in it, and a lock of hair, and a card that says “so that you don’t forget”. The rest of the ink has run.' }] },
+      { id: 'chest', when: { enter: 'k' }, shown: 'The box from the wreck', say: [{ who: '', text: 'The box has a ring in it, and a lock of hair, and a card that says “so that you don’t forget”. The rest of the ink has run.' }] },
       { id: 'more', when: { round: 3 }, come: [{ foe: 'sallowtall', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }], say: [{ who: 'sorrel', mood: 'shock', text: 'There are more of them in the water, and the water’s coming up!' }] },
       { id: 'more2', when: { round: 5 }, come: [{ foe: 'sallowtall', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowchild', at: 'r', dir: 0 }] },
       { id: 'more3', when: { round: 7 }, come: [{ foe: 'sallowtall', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }] },

@@ -47,12 +47,16 @@ export interface Beat {
   id: string;
   when: When;
   say?: Line[];
+  /** for `enter`: marks the tiles on the ground until it has happened, with this note */
+  shown?: string;
   come?: Place[];
   /** heroes or guests who arrive, by cast id; `lv` is above the company's average */
   join?: { who: string; at: string | [number, number]; dir?: Dir; side?: 'hero' | 'guest' }[];
   goals?: Goal[];
   goalText?: string;
   losses?: Loss[];
+  /** takes the place of the battle's own; '' if there is nothing left to lose it by */
+  lossText?: string;
   wake?: string[];
   /** wins at once */
   win?: boolean;
