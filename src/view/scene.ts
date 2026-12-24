@@ -33,6 +33,16 @@ export class Scene {
   punch = 0;
   private yawTo = Math.PI / 4;
   private to = new THREE.Vector3();
+  /** where the action is, which the camera may not be standing over: whatever hides it is faded away */
+  private eye = new THREE.Vector3();
+  /** a battle: the camera keeps the field on the screen instead of standing over each person, and people behind things show through as outlines */
+  battle = false;
+  /** the player has moved the view by hand, and it stays there until something happens elsewhere */
+  private dragged = false;
+  /** Another angle or distance shows more of the field or less: the camera finds its place again. */
+  private again() {
+    if (this.battle && !this.dragged) this.look(this.eye.x, this.eye.z);
+  }
   private fixed = new THREE.Group();
   private ground = new THREE.Group();
   private drawn = '';
@@ -109,6 +119,7 @@ export class Scene {
     for (const a of this.actors.values()) a.dispose();
     this.actors.clear();
     this.anim.clear();
+    this.fx.sweep();
     this.field = f;
     if (ground) this.rebuild();
     for (const u of units) this.add(u);
@@ -118,6 +129,7 @@ export class Scene {
     this.actors.clear();
     this.fires.clear();
     this.anim.clear();
+    this.fx.sweep();
     for (const g of [this.fixed, this.ground, this.loose]) drop(g);
     this.drawn = '';
   }
@@ -183,6 +195,22 @@ export class Scene {
     if (p) this.spots.add(p);
   }
 
+  private warmed = false;
+  /** Makes ready what a battle may need all at once later: ice, thorns, traps and every effect. */
+  warm() {
+    if (this.warmed) return;
+    this.warmed = true;
+    const g = new Geo();
+    const c = this.ctx(g, [], new Glows());
+    for (const id of ['ice', 'wall', 'trap']) relic(c, id, 0, FLOOR - 9, 0, false);
+    const all = new THREE.Group();
+    g.build(all);
+    this.stage.scene.add(all);
+    this.fx.warm();
+    all.removeFromParent();
+    drop(all);
+  }
+
   add(u: Unit): Actor {
     this.actors.get(u.id)?.dispose();
     const a = new Actor(u, () => this.field);
@@ -201,8 +229,26 @@ export class Scene {
     const f = this.field;
     const cx = clamp(x, 1, f.w - 1);
     const cy = clamp(y, 1, f.h - 1);
-    this.to.set(cx, topOf(f, Math.floor(clamp(cx, 0, f.w - 1)), Math.floor(clamp(cy, 0, f.h - 1))) * 0.7 + 0.5, cy);
-    if (now) this.stage.target.copy(this.to), (this.stage.dist = this.distTo());
+    const top = topOf(f, Math.floor(clamp(cx, 0, f.w - 1)), Math.floor(clamp(cy, 0, f.h - 1))) * 0.7 + 0.5;
+    this.eye.set(cx, top, cy);
+    this.dragged = false;
+    const [x1, y1] = this.battle ? this.frame(cx, cy) : [cx, cy];
+    this.to.set(x1, top, y1);
+    if (now) this.stage.target.copy(this.to), (this.stage.dist = this.distTo()), U.uFocus.value.copy(this.eye);
+  }
+  /** The nearest place to stand over from which the field still fills the screen: at the usual distance most of a field fits, so the camera hardly has to move. */
+  private frame(x: number, y: number): [number, number] {
+    const { stage: s, field: f } = this;
+    const [c, q] = [Math.cos(this.yawTo), Math.sin(this.yawTo)];
+    // half the field, and half of what the camera sees of it, across the screen and into it; the panels cover some
+    const [w, d] = [(f.w * Math.abs(c) + f.h * Math.abs(q)) / 2, (f.w * Math.abs(q) + f.h * Math.abs(c)) / 2];
+    const see = this.distTo() * Math.tan((20 * Math.PI) / 180);
+    const across = Math.max(0, w + 1 - (see * (s.cssW - 160)) / s.cssH);
+    const into = Math.max(0, d + 1 - (see * (s.cssH - 230)) / s.cssH / Math.sin(s.pitch));
+    const [dx, dy] = [x - f.w / 2, y - f.h / 2];
+    const a = clamp(dx * c - dy * q, -across, across);
+    const b = clamp(dx * q + dy * c, -into, into);
+    return [f.w / 2 + a * c + b * q, f.h / 2 - a * q + b * c];
   }
   lookAt(id: string) {
     const a = this.actors.get(id);
@@ -210,6 +256,7 @@ export class Scene {
   }
   /** Drags the view by so many pixels. */
   pan(dx: number, dy: number, now = true) {
+    this.dragged = true;
     const s = this.stage;
     const k = (2 * s.dist * Math.tan((20 * Math.PI) / 180)) / s.cssH;
     const [a, b] = [-dx * k, (-dy * k) / Math.sin(s.pitch)];
@@ -222,9 +269,11 @@ export class Scene {
   spin(d: number) {
     this.turn += d;
     this.yawTo = Math.PI / 4 + this.turn * Q;
+    this.again();
   }
   zoomBy(k: number) {
     this.zoom = clamp(this.zoom * k, 0.5, 1.75);
+    this.again();
   }
   private distTo() {
     return 17.5 / this.zoom;
@@ -281,7 +330,7 @@ export class Scene {
     PX.value = s.renderer.domElement.height / (2 * Math.tan((s.camera.fov * Math.PI) / 360));
     if (!this.shakes) s.shakeT = 0;
     this.anim.tick(ms * speed);
-    for (const a of this.actors.values()) a.tick(ms * (this.anim.busy ? speed : 1), s.yaw, !a.down);
+    for (const a of this.actors.values()) a.tick(ms * (this.anim.busy ? speed : 1), s.yaw, !a.down, this.battle);
     // flames
     for (const [i] of this.fires) {
       const [x, y] = [i % this.field.w, Math.floor(i / this.field.w)];
@@ -293,7 +342,8 @@ export class Scene {
       }
     }
     this.fx.tick(ms * (this.anim.busy ? speed : 1));
-    U.uFocus.value.copy(s.target);
+    if (this.battle) U.uFocus.value.lerp(this.eye, k);
+    else U.uFocus.value.copy(s.target);
     let n = 0;
     for (const a of this.actors.values()) {
       if (a.down || n >= WATCH) continue;
@@ -304,7 +354,7 @@ export class Scene {
   }
   /** Is anything going on that wants a full frame rate? */
   get busy() {
-    return this.sway || this.anim.busy || this.turning || this.stage.target.distanceToSquared(this.to) > 0.0004 || this.fires.size > 0;
+    return this.sway || this.anim.busy || this.turning || this.stage.target.distanceToSquared(this.to) > 0.0004 || Math.abs(this.stage.dist - this.distTo()) > 0.01 || this.fires.size > 0;
   }
   project(id: string, up = 0): { x: number; y: number } | null {
     const a = this.actors.get(id);

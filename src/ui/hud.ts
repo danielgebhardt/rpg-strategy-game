@@ -231,9 +231,10 @@ export class Hud {
     this.bannerEl.className = 'banner';
   }
 
-  tile(title: string, notes: string[], height: number | null) {
+  /** `up`: how much higher it is than whoever's turn it is */
+  tile(title: string, notes: string[], height: number | null, up = 0) {
     this.ground.classList.toggle('on', !!title);
-    set(this.ground, h('b', '', title), height !== null && h('span', '', `Height ${height}`), notes.map((n) => h('small', '', n)));
+    set(this.ground, h('b', '', title), height !== null && h('span', '', `Height ${height}${up ? ` (${Math.abs(up)} ${up > 0 ? 'higher' : 'lower'})` : ''}`), notes.map((n) => h('small', '', n)));
   }
 
   /** What an order would do, on the right above the foe's card. */
