@@ -22,7 +22,7 @@ const Q = Math.PI / 2;
 const TAN = Math.tan((20 * Math.PI) / 180);
 /** how far away the camera stands: usually, and at most for a field that doesn't fit */
 const NEAR = 17.5;
-const FAR = 20.5;
+const FAR = 22.5;
 const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 
 export class Scene {
@@ -271,7 +271,7 @@ export class Scene {
   /** What the panels leave of the screen, in the same measure. */
   private room(): [number, number, number, number] {
     const { cssW: w, cssH: h } = this.stage;
-    return [-1 + 40 / w, 1 - 40 / w, -1 + (2 * 128) / h, 1 - (2 * 100) / h];
+    return [-1 + 40 / w, 1 - 40 / w, -1 + (2 * 88) / h, 1 - (2 * 100) / h];
   }
   /** Where to stand so that nobody is under a panel: right in the middle if all of the field fits, else no further from the action than need be. */
   private frame(x: number, y: number, top: number): THREE.Vector3 {
