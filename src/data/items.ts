@@ -118,7 +118,7 @@ const GEAR: Gear[] = [
   c('snarewire', 'Bett’s Snare Wire', 'Weapon blows poison for three turns.', { perks: ['venom'] }),
   c('beaconash', 'Beacon Ash', 'Slow spells land much sooner, and standing in fire does no harm.', { perks: ['quickcast', 'fireproof'] }),
   c('bellclapper', 'Bell Clapper', 'Felling a foe brings the next turn a quarter closer.', { perks: ['bloodrush'] }),
-  c('heronfeather', 'Heron Feather', 'Jumps three steps higher and falls lightly.', { jump: 3 }),
+  c('heronfeather', 'Heron Feather', 'Jumps three steps higher.', { jump: 3 }),
   c('witchapple', 'Dried Apple', 'Heals a little at the start of every turn.', { perks: ['mend'] }),
   c('ferrytoken', 'Ferry Token', 'Can cross and stand in deep water.', { perks: ['swim'] }),
   c('mourningring', 'Mourning Ring', 'Hits 25% harder below half health.', { perks: ['underdog'] }),
