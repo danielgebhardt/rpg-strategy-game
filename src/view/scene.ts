@@ -5,7 +5,7 @@ import { Glows, PX, sky, weather } from '../gfx/air';
 import { Fx } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
 import { clamp, lerp } from '../gfx/noise';
-import { U } from '../gfx/patch';
+import { U, WATCH } from '../gfx/patch';
 import type { Ctx3 } from '../gfx/props';
 import { Stage, type Emitter } from '../gfx/stage';
 import { BREAKS } from '../rules/grid';
@@ -29,6 +29,8 @@ export class Scene {
   /** quarter turns of the camera */
   turn = 0;
   zoom = 1;
+  /** how far a heavy blow pulls the view in; it springs back by itself */
+  punch = 0;
   private yawTo = Math.PI / 4;
   private to = new THREE.Vector3();
   /** where the action is, which the camera may not be standing over: whatever hides it is faded away */
@@ -42,6 +44,8 @@ export class Scene {
     if (this.battle && !this.dragged) this.look(this.eye.x, this.eye.z);
   }
   private fixed = new THREE.Group();
+  private ground = new THREE.Group();
+  private drawn = '';
   private loose = new THREE.Group();
   private air = new THREE.Group();
   private fires = new Map<number, Emitter>();
@@ -65,7 +69,7 @@ export class Scene {
     this.stage.soft = 22;
     this.fx = new Fx(this.stage, this.anim);
     this.over = new Overlay(() => this.field);
-    this.stage.scene.add(this.fixed, this.loose, this.air, this.over.group);
+    this.stage.scene.add(this.fixed, this.ground, this.loose, this.air, this.over.group);
     U.uFadeR.value = 1.1;
   }
 
@@ -126,7 +130,8 @@ export class Scene {
     this.fires.clear();
     this.anim.clear();
     this.fx.sweep();
-    for (const g of [this.fixed, this.loose]) drop(g);
+    for (const g of [this.fixed, this.ground, this.loose]) drop(g);
+    this.drawn = '';
   }
 
   private ctx(g: Geo, lamps: Emitter[], glows: Glows): Ctx3 {
@@ -152,10 +157,12 @@ export class Scene {
       if (p) into.add(p);
     };
     if (all) make(this.fixed, this.lampsFixed, (c) => buildThings(this.field, c, (o) => !BREAKS.has(o) && o !== 'bush' && o !== 'reeds'));
-    make(this.loose, this.lampsLoose, (c) => {
-      buildGround(this.field, c);
-      buildThings(this.field, c, (o) => BREAKS.has(o) || o === 'bush' || o === 'reeds');
-    });
+    // the ground takes the longest by far, and hardly ever changes
+    const f = this.field;
+    const looks = `${f.w} ${f.t.join()} ${f.z.join()} ${Object.keys(f.fx).filter((k) => f.fx[Number(k)]?.id === 'fire').join()}`;
+    if (all || looks !== this.drawn) make(this.ground, [], (c) => buildGround(f, c));
+    this.drawn = looks;
+    make(this.loose, this.lampsLoose, (c) => buildThings(f, c, (o) => BREAKS.has(o) || o === 'bush' || o === 'reeds'));
     const w = buildWater(this.field, LIGHTS[this.light].mood.sky);
     if (w) this.loose.add(w);
     this.stage.emitters = [...this.lampsFixed, ...this.lampsLoose, ...this.fires.values()];
@@ -315,7 +322,8 @@ export class Scene {
     TIME.value = this.t / 1000;
     const k = 1 - Math.exp(-ms / 130);
     s.target.lerp(this.to, k);
-    s.dist = lerp(s.dist, this.distTo(), k);
+    s.dist = lerp(s.dist, this.distTo() * (1 - this.punch), this.punch > 0.005 ? 1 - Math.exp(-ms / 45) : k);
+    this.punch *= Math.exp(-ms / 130);
     const yaw = this.yawTo + (this.sway ? Math.sin(this.t / 9000) * 0.2 : 0);
     s.yaw = lerp(s.yaw, yaw, 1 - Math.exp(-ms / 110));
     if (Math.abs(s.yaw - yaw) < 0.0005) s.yaw = yaw;
@@ -336,6 +344,12 @@ export class Scene {
     this.fx.tick(ms * (this.anim.busy ? speed : 1));
     if (this.battle) U.uFocus.value.lerp(this.eye, k);
     else U.uFocus.value.copy(s.target);
+    let n = 0;
+    for (const a of this.actors.values()) {
+      if (a.down || n >= WATCH) continue;
+      U.uWatch.value[n++].copy(a.group.position).y += a.tall * 0.45;
+    }
+    U.uWatchN.value = n;
     s.render(ms / 1000);
   }
   /** Is anything going on that wants a full frame rate? */
