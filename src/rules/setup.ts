@@ -82,6 +82,8 @@ export interface BattleDef {
   chapter: number;
   /** the level it is made for */
   level: number;
+  /** foes at this share of their health and strength (`easeFor`) */
+  ease?: number;
   map: MapDef;
   mood: string;
   music: string;
@@ -132,10 +134,16 @@ export const levelFor = (d: BattleDef, party: Hero[], again = false) => {
   return Math.max(d.level, Math.round(mean) - (again ? 0 : 1));
 };
 
-export function place(b: Battle, d: { level: number }, p: Place): string {
+/** How strong foes are against a company that has lost people for good and can't fill its places any more: two of three meet foes at about three quarters of their health and strength. */
+export const easeFor = (d: BattleDef, party: Hero[]) => {
+  const full = Math.min(d.max, party.length);
+  return Math.min(1, party.filter((p) => !p.lost).length / Math.max(1, full)) ** 0.75;
+};
+
+export function place(b: Battle, d: { level: number; ease?: number }, p: Place): string {
   const [x, y] = spot(b, p.at);
   const id = p.id ?? `${p.foe}${b.n++}`;
-  const u = foeUnit(p.foe, id, Math.max(1, d.level + (p.lv ?? 0)), x, y, p.dir ?? 2, p.side ?? 'foe');
+  const u = foeUnit(p.foe, id, Math.max(1, d.level + (p.lv ?? 0)), x, y, p.dir ?? 2, p.side ?? 'foe', p.side && p.side !== 'foe' ? 1 : d.ease);
   if (p.ai) u.ai = p.ai;
   if (p.asleep !== undefined) u.asleep = p.asleep;
   if (p.drop && u.worth) u.worth.drop = p.drop;

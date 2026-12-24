@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ATTACK, act, calc, legal, order, shove, skillOf } from '../src/rules/battle';
+import { fieldOf } from '../src/data/fields';
+import { TRIALS } from '../src/data/trials';
+import { think } from '../src/rules/ai';
+import { ATTACK, LEDGE, act, calc, legal, order, shove, skillOf } from '../src/rules/battle';
+import { footing } from '../src/rules/grid';
 import { foeUnit, heroUnit, newHero } from '../src/rules/party';
-import type { Battle, Terrain, Unit } from '../src/rules/types';
+import { easeFor, newBattle, startTiles } from '../src/rules/setup';
+import { STEP, type Battle, type Terrain, type Unit } from '../src/rules/types';
+import { battleOf, BATTLES } from '../src/story/battles';
 
 /** A strip of ground with the heights given, and a hero to act on it. */
 function strip(z: number[], us: Unit[], t: Terrain[] = z.map(() => 'stone')): Battle {
@@ -63,4 +69,48 @@ describe('orders with a catch', () => {
     expect(legal(strip([2, 2, 2], [u, foe('chapel', 2)]), u, s, 2, 0)).toBe(false);
     expect(legal(strip([2, 2, 0], [u, foe('sallowling', 2)], ['stone', 'stone', 'deep']), u, s, 2, 0)).toBe(false);
   });
+});
+describe('the maps', () => {
+  it('have a ledge to push someone off wherever a deed asks for one', () => {
+    for (const d of [...BATTLES, ...TRIALS.map((t) => t.def)]) {
+      if (!d.deeds.some((q) => q.id === 'fall')) continue;
+      const f = fieldOf(d.map);
+      let n = 0;
+      for (let y = 0; y < f.h; y++)
+        for (let x = 0; x < f.w; x++)
+          if (footing(f, x, y) && STEP.some(([dx, dy]) => footing(f, x + dx, y + dy) && f.z[y * f.w + x] - f.z[(y + dy) * f.w + x + dx] >= LEDGE)) n++;
+      expect(n, d.id).toBeGreaterThan(8);
+    }
+  });
+});
+describe('a company that has lost people for good', () => {
+  const party = (n: number, lost: number) => Array.from({ length: n }, (_, i) => ({ ...newHero('joss', 6), lost: i < lost }));
+  const d = battleOf('bells');
+  it('meets weaker foes only once it can’t fill its places', () => {
+    expect(easeFor(d, party(6, 0))).toBe(1);
+    expect(easeFor(d, party(8, 2))).toBe(1);
+    expect(easeFor(d, party(6, 1))).toBeCloseTo(0.87, 2);
+    expect(easeFor(battleOf('mill'), party(3, 0))).toBe(1);
+  });
+  it('and they are weaker in health and blows, but worth the same', () => {
+    const [a, b] = [1, 0.8].map((ease) => foeUnit('westsword', 'x', 6, 0, 0, 0, 'foe', ease));
+    expect(b.mhp / a.mhp).toBeCloseTo(0.8, 1);
+    expect(b.atk / a.atk).toBeCloseTo(0.8, 1);
+    expect([b.level, b.worth?.gold]).toEqual([a.level, a.worth?.gold]);
+  });
+});
+it('a guest at a post never walks', () => {
+  const d = battleOf('ferry');
+  const party = ['joss', 'dunstan'].map((id) => newHero(id, 11));
+  const b = newBattle(d, party.map((hero, i) => ({ hero, x: startTiles(d)[i][0], y: startTiles(d)[i][1] })), { seed: 5 });
+  const u = b.units.find((q) => q.id === 'osric')!;
+  const at = [u.x, u.y];
+  b.active = 'osric';
+  for (const foe of b.units.filter((q) => q.side === 'foe')) foe.asleep = undefined;
+  expect(think(b).move).toBeUndefined();
+  expect([u.x, u.y]).toEqual(at);
+});
+it('help that lasts two turns covers two turns of one’s own', () => {
+  for (const id of ['allhands', 'vigil', 'secondhelping', 'brace', 'banner', 'roar'])
+    for (const g of skillOf(id).give ?? []) if (g.id === 'brave' || g.id === 'haste') expect(g.turns, id).toBe(3);
 });
