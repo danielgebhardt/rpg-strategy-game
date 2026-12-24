@@ -61,4 +61,23 @@ export function faceUrl(look: string, flip = false): string {
   }
   return u;
 }
+const bodies = new Map<string, string>();
+/** The whole figure, standing, as a data URL. */
+export function bodyUrl(look: string): string {
+  let u = bodies.get(look);
+  if (!u) {
+    const c = figure(look).frames[0];
+    const [x0, w] = c.w > 50 ? [Math.round(c.w / 2) - 25, 50] : [0, c.w];
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = c.h;
+    const g = cv.getContext('2d')!;
+    const img = g.createImageData(w, c.h);
+    for (let y = 0; y < c.h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) img.data[(y * w + x) * 4 + k] = c.data[(y * c.w + x + x0) * 4 + k];
+    g.putImageData(img, 0, 0);
+    u = cv.toDataURL();
+    bodies.set(look, u);
+  }
+  return u;
+}
 export { isPerson };

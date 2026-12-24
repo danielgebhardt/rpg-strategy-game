@@ -14,10 +14,16 @@ export class Talk {
   private open = false;
   private go: (() => void) | null = null;
   private skipAll = false;
+  /** the last talk was cut short */
+  get skipped() {
+    return this.skipAll;
+  }
   /** ms left until all of a line is there */
   private left = 0;
   private full: () => void = () => {};
   onSpeak: (who: string) => void = () => {};
+  /** what someone looks like by now: a promotion changes their clothes */
+  look: (who: string) => string = (who) => who;
 
   constructor(root: HTMLElement) {
     root.append(this.el);
@@ -61,7 +67,7 @@ export class Talk {
       const name = nameFor(l.who, l.as);
       if (l.who && !sides.has(l.who)) sides.set(l.who, side++ % 2);
       const text = h('p', 'words');
-      const face = l.who ? portrait(l.who, l.mood ?? 'plain') : null;
+      const face = l.who ? portrait(this.look(l.who), l.mood ?? 'plain') : null;
       set(
         this.el,
         h('div', `sheet ${l.who ? (sides.get(l.who) ? 'right' : 'left') : 'narr'}`,

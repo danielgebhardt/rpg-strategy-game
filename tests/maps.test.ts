@@ -37,7 +37,8 @@ for (const d of BATTLES)
       }
       // everybody can be got at
       const h = b.units.find((u) => u.side === 'hero')!;
-      const free = { ...b, units: [h] };
+      // (at low water, where the river rises and falls)
+      const free = { ...b, field: f, units: [h] };
       const far = distances(free, { ...h, jump: 3 }, h.x, h.y);
       for (const u of b.units) if (u.side === 'foe' && !u.perks.includes('swim')) expect(far.has(u.y * f.w + u.x), `${u.name} at ${u.x},${u.y} is out of reach`).toBe(true);
     });

@@ -13,13 +13,17 @@ export const LEGEND: Record<string, [Terrain, Obj | null]> = {
 export interface MapDef {
   /** ground and things, a letter each */
   t: string[];
-  /** heights: 0-9, then a-z */
+  /** heights: 0-9, then a-z; '.' is the usual one for the ground there */
   z: string[];
-  /** marked places: any letter but '.' and space; a letter may stand on many tiles */
+  /** the usual height of dry land (2) */
+  base?: number;
+  /** marked places: any letter but '.' and space; a letter may stand on many tiles, and `~` is where the water comes and goes */
   m?: string[];
   /** which side the camera starts on: 0 looks north */
   view?: number;
 }
+
+const usual = (t: Terrain, base: number) => (t === 'deep' || t === 'shallow' ? 0 : t === 'mud' || t === 'sand' ? 1 : base);
 
 export function fieldOf(d: MapDef): Field {
   const h = d.t.length;
@@ -30,9 +34,10 @@ export function fieldOf(d: MapDef): Field {
       const [t, o] = LEGEND[d.t[y][x]] ?? LEGEND['.'];
       f.t.push(t);
       f.o.push(o);
-      f.z.push(parseInt(d.z[y]?.[x] ?? '0', 36) || 0);
+      const z = d.z[y]?.[x] ?? '.';
+      f.z.push(z === '.' ? usual(t, d.base ?? 2) : parseInt(z, 36) || 0);
       const m = d.m?.[y]?.[x];
-      if (m && m !== '.' && m !== ' ') (f.marks[m] ??= []).push([x, y]);
+      if (m && m !== '.' && m !== ' ') (f.marks[m === '~' ? 'tide' : m] ??= []).push([x, y]);
     }
   return f;
 }

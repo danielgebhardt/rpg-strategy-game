@@ -43,6 +43,8 @@ export class Scene {
   /** the camera keeps still for the player's own dragging */
   held = false;
   shakes = true;
+  /** the view swings gently by itself: the title */
+  sway = false;
   /** px the panels take from the foot of the window: the middle of the view moves up by half of it */
   foot = 0;
 
@@ -61,21 +63,42 @@ export class Scene {
     this.clear();
     this.field = f;
     this.light = light;
-    const L = LIGHTS[light] ?? LIGHTS.day;
-    this.stage.setMood(L.mood);
-    this.sky?.removeFromParent();
-    this.sky = sky(L.low, L.high, !!L.night);
-    this.stage.scene.add(this.sky);
     this.stage.skyBlur = 0;
     this.stage.shadowSpan = Math.max(f.w, f.h) * 0.75 + 3;
-    this.air.clear();
-    if (L.weather) this.air.add(weather(L.weather, (L.amount ?? 1) * 1.4));
-    this.rebuild(true);
+    this.relight(light);
     for (const u of units) this.add(u);
     this.turn = view;
     this.yawTo = this.stage.yaw = Math.PI / 4 + view * Q;
     this.look(f.w / 2, f.h / 2, true);
     this.stage.settle();
+  }
+  /** Another light and other weather over the same place. */
+  relight(light: string) {
+    this.light = light;
+    const L = LIGHTS[light] ?? LIGHTS.day;
+    this.stage.setMood(L.mood);
+    this.sky?.removeFromParent();
+    this.sky = sky(L.low, L.high, !!L.night);
+    this.stage.scene.add(this.sky);
+    this.air.clear();
+    if (L.weather) this.air.add(weather(L.weather, (L.amount ?? 1) * 1.4));
+    if (this.field) this.rebuild(true);
+  }
+  /** Someone walks along these tiles, at a stroll or faster. */
+  async walk(id: string, path: readonly (readonly [number, number])[], pace = 1, step?: () => void) {
+    const a = this.actors.get(id);
+    if (!a) return;
+    a.walk(true);
+    for (const [x, y] of path) {
+      const [x0, y0] = [a.x, a.y];
+      const [h0, h1] = [topOf(this.field, x0, y0), topOf(this.field, x, y)];
+      a.dir = x > x0 ? 1 : x < x0 ? 3 : y > y0 ? 2 : 0;
+      step?.();
+      await this.anim.run(210 / pace, (k) => a.at(x0 + 0.5 + (x - x0) * k, h0 + (h1 - h0) * k, y0 + 0.5 + (y - y0) * k));
+      [a.x, a.y] = [x, y];
+      a.settle();
+    }
+    a.walk(false);
   }
   /** The same place at another moment: after a line is struck out, or while placing people. `ground`: it may look different too. */
   swap(f: Field, units: Unit[], ground = true) {
@@ -244,8 +267,9 @@ export class Scene {
     const k = 1 - Math.exp(-ms / 130);
     s.target.lerp(this.to, k);
     s.dist = lerp(s.dist, this.distTo(), k);
-    s.yaw = lerp(s.yaw, this.yawTo, 1 - Math.exp(-ms / 110));
-    if (Math.abs(s.yaw - this.yawTo) < 0.0005) s.yaw = this.yawTo;
+    const yaw = this.yawTo + (this.sway ? Math.sin(this.t / 9000) * 0.2 : 0);
+    s.yaw = lerp(s.yaw, yaw, 1 - Math.exp(-ms / 110));
+    if (Math.abs(s.yaw - yaw) < 0.0005) s.yaw = yaw;
     PX.value = s.renderer.domElement.height / (2 * Math.tan((s.camera.fov * Math.PI) / 360));
     if (!this.shakes) s.shakeT = 0;
     this.anim.tick(ms * speed);
@@ -266,7 +290,7 @@ export class Scene {
   }
   /** Is anything going on that wants a full frame rate? */
   get busy() {
-    return this.anim.busy || this.turning || this.stage.target.distanceToSquared(this.to) > 0.0004 || this.fires.size > 0;
+    return this.sway || this.anim.busy || this.turning || this.stage.target.distanceToSquared(this.to) > 0.0004 || this.fires.size > 0;
   }
   project(id: string, up = 0): { x: number; y: number } | null {
     const a = this.actors.get(id);

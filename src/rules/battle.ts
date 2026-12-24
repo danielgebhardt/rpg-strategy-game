@@ -309,11 +309,13 @@ function fell(b: Battle, t: Unit, ev: Ev[], by?: Unit, how?: string) {
   ev.push({ t: 'fall', id: t.id });
   if (t.side === 'foe' && !t.thing) {
     bump(b, 'felled');
+    if (by) bump(b, `by:${by.id}`);
     if (how) bump(b, `felled:${how}`);
     b.gold += t.worth?.gold ?? 0;
     if (t.worth?.drop) b.drops.push(t.worth.drop);
-  } else if (!t.thing) bump(b, 'lost');
+  } else if (t.side === 'hero') bump(b, 'lost');
   bump(b, `dead:${t.id}`);
+  if (by) bump(b, `dead:${t.id}:${by.id}`);
   if (by && has(by, 'bloodrush') && alive(by)) by.ct += 25;
   if (by && has(by, 'gather') && alive(by)) heal(by, Math.round(by.mhp * 0.2), ev);
 }
@@ -325,7 +327,7 @@ function gainXp(b: Battle, u: Unit, n: number, ev: Ev[]) {
 }
 /** XP for touching someone: more for the stronger, less for the weaker, three times over for the last blow. */
 export const xpFor = (u: Unit, t: Unit, fell: boolean) => {
-  const base = Math.max(2, Math.min(24, 9 + 3 * (t.level - u.level)));
+  const base = Math.max(2, Math.min(30, 12 + 4 * (t.level - u.level)));
   return Math.round(base * (fell ? 3 : 1) * (t.boss ? 1.6 : 1));
 };
 
@@ -353,7 +355,7 @@ function wash(b: Battle, u: Unit, ev: Ev[], by?: Unit) {
   [u.x, u.y] = to;
   u.ct = Math.min(u.ct, 0);
   ev.push({ t: 'shove', id: u.id, to, drop: 0, wash: true });
-  if (u.side === 'foe') bump(b, 'washed');
+  bump(b, u.side === 'foe' ? 'washed' : 'swept');
   hurt(b, u, u.mhp * (u.boss ? 0.08 : 0.2), ev, by, { how: 'river' });
 }
 
@@ -907,7 +909,7 @@ export function check(b: Battle, ev: Ev[]) {
     b.losses.some((l) => {
       if (l.kind === 'dead') return !!byId(b, l.id) && !alive(byId(b, l.id)!);
       if (l.kind === 'late') return roundOf(b) > l.rounds;
-      return b.units.some((u) => u.side === 'foe' && alive(u) && !u.thing && on(b, u, l.mark));
+      return b.units.some((u) => u.side === 'foe' && u.ai === 'goal' && alive(u) && on(b, u, l.mark));
     });
   if (lost) {
     b.over = 'lost';
