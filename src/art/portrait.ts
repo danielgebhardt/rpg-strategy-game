@@ -52,6 +52,7 @@ const SITTERS: Record<string, Sitter> = {
   keeper: { cut: 'bun', age: 1.7, eyes: 0x5a7a4a, jaw: 1.8, smile: 0.9, lips: 0.7, blush: 0.55, lids: 0.1, dy: 3 },
   envoywest: { cut: 'swept', beard: 'goatee', age: 1.9, eyes: 0x5a4a4a, gaunt: 1, slant: 0.6, lids: 0.34, chin: 1, nose: 0.6, hook: 0.8, brow: 0.9, smile: 0.3, quiet: true },
   envoyeast: { cut: 'long', age: 1.5, eyes: 0x4a7a5a, slant: 0.6, lids: 0.2, stern: 0.5, jaw: -0.6, chin: 0.6, lips: 0.6, gaunt: 0.4, quiet: true },
+  ilse: { cut: 'crown', age: 0.75, eye: 1.04, slant: 0.4, stern: 0.7, jaw: -0.3, chin: 0.2, brow: 1.25, lips: 0.3, blush: 0.25, nose: 0, quiet: true, size: 0.97, dy: 4 },
   constable: { cut: 'crop', beard: 'full', age: 1.9, eyes: 0x4a4a3a, jaw: 3.4, nose: 1.2, brow: 1.7, stern: 0.9, eye: 0.88, smile: -0.5, dy: 4 },
   marrow: { cut: 'wavy', age: 3, eyes: 0x5a9a7a, gaunt: 0.6, jaw: 0.4, nose: 0.9, hook: 1, smile: 0.7, slant: 0.2, eye: 1.08, blush: 0.3, brow: 1.1 },
   letter: { cut: 'neat', age: 1, eyes: 0x5a4a2a, gaunt: 0.6, stern: -0.8, nose: 0.5, chin: 0.4, smile: 0.4, brow: 0.9, dy: 5 },

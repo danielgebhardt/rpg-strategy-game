@@ -15,6 +15,8 @@ export interface Build extends HeadBuild {
   steel?: RGB;
   shield?: RGB;
   cape?: RGB;
+  /** a cape that ends at the belt */
+  short?: boolean;
   tabard?: RGB;
   /** shoulder plates */
   plates?: RGB;
@@ -26,16 +28,19 @@ export interface Build extends HeadBuild {
   bulk?: number;
   tall?: number;
   bare?: boolean;
+  /** what the weapon really is, where its kind doesn't say: drawn in its place, held the same way */
+  tool?: 'lance';
 }
 
 export const FW = 76;
-export const FH = 72;
+/** room above for a long weapon held up */
+export const FH = 84;
 export const FOOT = 9;
 export const FRAMES = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'wind', 'strike', 'follow', 'cast0', 'cast1', 'hurt', 'guard', 'cheer', 'ko'] as const;
 export type Frame = (typeof FRAMES)[number];
 
 type P3 = [side: number, fwd: number, up: number];
-interface Pose {
+export interface Pose {
   /** how far the hips drop */
   drop: number;
   lean: number;
@@ -125,14 +130,28 @@ function poseOf(k: Frame, w: WeaponKind | undefined, shield: boolean): Pose {
 
 const K = 0.72;
 
+/** Where someone sits instead of standing: the mount paints its own parts between those of the rider. */
+export interface Seat {
+  f: Fig;
+  /** the middle of the saddle */
+  at: Pt;
+  /** the mount's parts; the rider's are added, in the same order of depth (the rider's body is 0) */
+  items: [number, () => void][];
+  /** how the rider holds on, over the pose of the frame */
+  pose: Partial<Pose>;
+  /** set by `person`: the middle of the head */
+  head?: Pt;
+}
+
 /** One frame, facing down and to the right of the picture, or up and to the right. */
-export function person(look: Look, b: Build, k: Frame, back: boolean): Fig {
-  const f = new Fig(FW, FH, -1);
+export function person(look: Look, b: Build, k: Frame, back: boolean, seat?: Seat): Fig {
+  const f = seat?.f ?? new Fig(FW, FH, -1);
   const bulk = b.bulk ?? 1;
   const tall = b.tall ?? 1;
   const p = poseOf(k === 'ko' ? 'hurt' : k, b.weapon, b.shield !== undefined);
-  const cx = FW / 2 - 1;
-  const gy = FH - FOOT;
+  if (seat) Object.assign(p, seat.pose, { drop: 0 });
+  const cx = seat ? seat.at[0] : FW / 2 - 1;
+  const gy = seat ? seat.at[1] + 13.5 * tall : FH - FOOT;
   const d = back ? -1 : 1;
   const X = (s: number, fw: number) => cx + (back ? s : -s) * K + fw * K;
   const D = (s: number, fw: number) => s * K + fw * K * d;
@@ -152,12 +171,26 @@ export function person(look: Look, b: Build, k: Frame, back: boolean): Fig {
   const hip = legs - p.drop;
   const sh = hip + 12.5 * tall;
   const wide = 5.7 * bulk;
-  const items: [number, () => void][] = [];
+  const items = seat?.items ?? [];
   const add = (z: number, g: () => void) => items.push([z, g]);
   const long = b.torso === 'robe' || b.torso === 'gown';
 
   // legs
   for (const s of [1, -1]) {
+    if (seat) {
+      // astride: the near leg over the flank, the far one behind it
+      add(s > 0 ? 0.5 : -8.5, () => {
+        const pr = b.torso === 'plate' ? plate : long ? cloth : pants;
+        const h = P(s * 3 * bulk, 0, legs + 0.5);
+        const knee = P(s * 6.4, 4.6 * tall, legs - 4 * tall);
+        const foot = P(s * 6.6, 2.4 * tall, legs - 10.5 * tall);
+        const toe = P(s * 6.8, 5.6 * tall, legs - 10.8 * tall);
+        f.paint(cap(knee[0], knee[1], 2.4 * bulk, foot[0], foot[1], 2 * bulk), boots);
+        f.paint(cap(foot[0], foot[1], 1.9, toe[0], toe[1], 1.5), boots);
+        f.paint(cap(h[0], h[1], 3.1 * bulk, knee[0], knee[1], 2.6 * bulk), pr);
+      });
+      continue;
+    }
     const [ff, fu] = s > 0 ? p.fr : p.fl;
     const h = P(s * 2.7 * bulk, 0, hip);
     const foot = P(s * 3 * bulk, ff, fu + 1.6);
@@ -179,10 +212,11 @@ export function person(look: Look, b: Build, k: Frame, back: boolean): Fig {
       const sw = (p.sway ?? 0) * 4 - p.lean * 0.6;
       const a = P(wide * 0.95, p.lean - 2, sh + 1);
       const e = P(-wide * 0.95, p.lean - 2, sh + 1);
-      const lo = 4;
-      const h0 = P(wide * 1.25, -4 + sw, lo);
-      const h1 = P(-wide * 1.25, -4 + sw, lo);
-      const hm = P(0, -6 + sw, lo - 1.5);
+      const lo = b.short ? legs - 1 : seat ? legs - 11 : 4;
+      const out = seat ? 5 : 0;
+      const h0 = P(wide * 1.25, -4 - out + sw, lo);
+      const h1 = P(-wide * 1.25, -4 - out + sw, lo);
+      const hm = P(0, -6 - out + sw, lo - 1.5);
       f.paint(poly([a, e, h1, hm, h0], 0.8), c, { d: back ? 0 : -1, fold: (x, y) => (Math.sin(x * 1.1 + y * 0.12) > 0.8 ? -1 : Math.sin(x * 1.1 + y * 0.12) < -0.9 ? 1 : 0) });
     });
   }
@@ -197,7 +231,7 @@ export function person(look: Look, b: Build, k: Frame, back: boolean): Fig {
     const chain = b.torso === 'mail' ? (x: number, y: number) => ((x + y) % 2 ? -1 : 0) : b.torso === 'leathers' ? (x: number, y: number) => ((x * 2 + y * 3) % 7 === 0 ? -1 : 0) : undefined;
     // skirts
     if (long || b.torso === 'coat' || b.torso === 'mail' || b.torso === 'tunic') {
-      const lo = long ? 2.2 : b.torso === 'coat' ? legs * 0.36 : legs * 0.62;
+      const lo = seat ? hip - 4 * tall : long ? 2.2 : b.torso === 'coat' ? legs * 0.36 : legs * 0.62;
       const spread = long ? 1.5 + Math.abs(p.fr[0] - p.fl[0]) * 0.12 : 1.15;
       const mid = (p.fr[0] + p.fl[0]) * 0.15 - (p.sway ?? 0);
       const cH = P(0, mid, lo);
@@ -209,7 +243,7 @@ export function person(look: Look, b: Build, k: Frame, back: boolean): Fig {
     if (b.tabard !== undefined) {
       const tb = ramp(b.tabard);
       const o = back ? -1.2 : 1.4;
-      const lo = P(0, o, legs * (long ? 0.2 : 0.42));
+      const lo = P(0, o, seat ? hip - 4 : legs * (long ? 0.2 : 0.42));
       f.paint(poly([[cS[0] + o - 3.6, cS[1]], [cS[0] + o + 3.4, cS[1]], [cW[0] + o + 3.2, cW[1]], [lo[0] + 3.8, lo[1]], [lo[0] - 3.4, lo[1] + 0.6], [cW[0] + o - 3.4, cW[1]]], 0.6), tb, { soft: true });
       if (!back) for (const [x, y] of [[0, 4], [-1, 5], [0, 5], [1, 5], [0, 6], [0, 7]]) f.dot(cS[0] + o + x, cS[1] + y, accent, 4);
     }
@@ -258,6 +292,7 @@ export function person(look: Look, b: Build, k: Frame, back: boolean): Fig {
       f.paint(cap(E[0], E[1], 2.1 * bulk, H[0], H[1], long ? 2.7 : 1.8), long ? cloth : b.bare ? skin : sl, { d: far });
       f.paint(ell(H[0], H[1], 1.9, 1.9), b.torso === 'plate' || b.torso === 'mail' || b.torso === 'coat' ? ramp(look.boots ?? 0x4a3226) : skin, { d: far });
       if (b.plates !== undefined) f.paint(ell(S[0], S[1] - 0.4, 3.5 * bulk, 2.9 * bulk), plate, { d: far, max: 5 });
+      else if (b.short && b.cape !== undefined) f.paint(ell(S[0], S[1] + 0.2, 3.3 * bulk, 3.2), ramp(b.cape), { d: far });
     });
     if (s < 0 && b.shield !== undefined) add(z + 1.4, () => shield(f, H[0] + (back ? -1 : 1), H[1], ramp(b.shield!, 'cloth'), steel, accent, back));
     const holds = b.weapon && (b.weapon === 'bow' ? s < 0 : s > 0);
@@ -265,13 +300,14 @@ export function person(look: Look, b: Build, k: Frame, back: boolean): Fig {
       const [ws, wf, wu] = p.w;
       const v: Pt = [(back ? ws : -ws) * K + wf * K, -wu + (ws * K + wf * K * d) * 0.36];
       // behind the body when it is on the far side, over the hand otherwise
-      add(z - 0.05 + (D(ws, wf) > 0.25 ? 0.3 : -0.4), () => arm(f, H, v, b.weapon!, steel, accent, look, k === 'wind'));
+      add(z - 0.05 + (D(ws, wf) > 0.25 ? 0.3 : -0.4), () => arm(f, H, v, b.tool ?? b.weapon!, steel, accent, look, k === 'wind'));
     }
   }
 
   // head
   const hx = X(0, p.lean * 1.35 + 0.6);
   const hy = Y(0, p.lean, sh + 8.2 * (b.size ?? 1));
+  if (seat) seat.head = [hx, hy];
   add(back ? 3.6 : 3.4, () => {
     if (b.scarf !== undefined) {
       const n = P(0, p.lean, sh + 0.6);
@@ -297,7 +333,7 @@ function shield(f: Fig, x: number, y: number, c: Ramp, rim: Ramp, mark: Ramp, ba
 }
 
 /** The weapon, from the hand along v. */
-function arm(f: Fig, [x, y]: Pt, v: Pt, w: WeaponKind, steel: Ramp, accent: Ramp, look: Look, drawn: boolean) {
+function arm(f: Fig, [x, y]: Pt, v: Pt, w: WeaponKind | NonNullable<Build['tool']>, steel: Ramp, accent: Ramp, look: Look, drawn: boolean) {
   const at = (t: number, side = 0): Pt => [x + v[0] * t - v[1] * side, y + v[1] * t + v[0] * side];
   const wood = ramp(look.staff ?? 0x7a5230);
   const rod = (a: number, b: number, r: number, m: Ramp) => f.paint(cap(...at(a), r, ...at(b), r * 0.9), m, { soft: true });
@@ -332,6 +368,18 @@ function arm(f: Fig, [x, y]: Pt, v: Pt, w: WeaponKind, steel: Ramp, accent: Ramp
       f.paint(poly([at(18, 1.9), at(26, 0), at(18, -1.9), at(16.4, 0)], 0.9), steel, { max: 5 });
       f.paint(cap(...at(16.6, 1.5), 0.9, ...at(16.6, -1.5), 0.9), accent);
       return;
+    case 'lance': {
+      // twice a spear, with a guard over the hand and a pennon under the point
+      rod(-12, 38, 1.1, wood);
+      f.paint(poly([at(2, 2.8), at(5, 1.2), at(5, -1.2), at(2, -2.8)], 0.9), steel, { max: 5 });
+      f.paint(poly([at(36, 1.7), at(43, 0), at(36, -1.7)], 0.9), steel, { max: 5 });
+      // it hangs down when the lance is level, and streams back when it stands
+      const [a, c] = [at(35), at(28)];
+      const level = Math.abs(v[0]) > Math.abs(v[1]);
+      const tail: Pt = level ? [(a[0] + c[0]) / 2 - 5, (a[1] + c[1]) / 2 + 9] : [a[0] - 11, (a[1] + c[1]) / 2 + 3];
+      f.paint(poly([a, c, tail], 0.7), ramp(look.clothes), { fold: (x, y) => (Math.sin(x * 0.9 + y * 0.6) > 0.8 ? -1 : 0) });
+      return;
+    }
     case 'staff':
       rod(-15, 16, 1.05, wood);
       f.paint(ell(...at(17.4), 2.9, 2.9), accent, { max: 5 });
@@ -374,7 +422,7 @@ export function personFrames(look: Look, b: Build): PixelCanvas[] {
 /** Laid on the ground: turned on its side and pressed a little flat. */
 function lying(c: PixelCanvas): PixelCanvas {
   const o = new PixelCanvas(FW, FH);
-  const mid = (FH - FOOT) / 2 + 4;
+  const mid = FH - 36.5;
   for (let y = 0; y < FH; y++)
     for (let x = 0; x < FW; x++) {
       const sx = Math.round(FW / 2 + (y - (FH - FOOT) + 7) / 0.72);

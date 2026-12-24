@@ -2,11 +2,14 @@
 import { cap, ell, Fig, poly, ramp, type Pt } from './charfig';
 import { FRAMES, type Frame } from './figure';
 import { PixelCanvas, type RGB } from './pixel';
+import { mounted, RIDERS } from './riders';
 
+/** Everything drawn here, for contact sheets and checks. */
+export const allBeasts = () => [...Object.keys(MAKE), ...Object.keys(RIDERS)];
 export const isBeast = (look: string) => look.startsWith('mon:') || look.startsWith('thing:');
 
 const W = 84;
-const H = 68;
+const H = 76;
 const GY = H - 10;
 const K = 0.72;
 
@@ -16,6 +19,8 @@ interface Out {
   ppu: number;
   foot: number;
   tall: number;
+  /** what a small picture shows: left, top and width */
+  face?: [number, number, number];
 }
 
 /** A four-legged one: long axis forward. */
@@ -144,6 +149,7 @@ const MAKE: Record<string, { draw: (k: Frame, back: boolean) => Fig; ppu: number
 };
 
 export function beastFrames(look: string): Out {
+  if (look in RIDERS) return rider(look);
   const m = MAKE[look] ?? MAKE['mon:sallow'];
   const frames: PixelCanvas[] = [];
   for (const back of [false, true])
@@ -153,8 +159,18 @@ export function beastFrames(look: string): Out {
     }
   return { frames, ppu: m.ppu, foot: 9, tall: m.tall };
 }
+function rider(look: string): Out {
+  const all = [false, true].flatMap((back) => FRAMES.map((k) => {
+    const d = mounted(look, k === 'ko' ? 'hurt' : k, back);
+    return k === 'ko' ? { canvas: flat(d.canvas), glow: d.glow && flat(d.glow) } : d;
+  }));
+  const [hx, hy] = mounted(look, 'idle0', false).head;
+  return { face: [Math.round(hx) - 17, Math.round(hy) - 15, 38], frames: all.map((d) => d.canvas), glow: all[0].glow && all.map((d) => d.glow!), ppu: 41, foot: 9, tall: RIDERS[look].tall };
+}
 /** Fallen: sunk down to a heap. */
 function flat(c: PixelCanvas) {
+  const [W, H] = [c.w, c.h];
+  const GY = H - 10;
   const o = new PixelCanvas(W, H);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {

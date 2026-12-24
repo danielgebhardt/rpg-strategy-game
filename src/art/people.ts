@@ -47,6 +47,7 @@ const PEOPLE: Record<string, One> = {
   eastsword: [{ hair: 0x7a5a3a, clothes: EAST, pants: 0x3c4440, hat: 'coif', hatColor: 0x8a98a0, accent: 0xe8d890 }, { hair: 'short', torso: 'mail', tabard: EAST, weapon: 'sword', cape: 0x2c5a4c }],
   eastlance: [{ hair: 0xd8b878, clothes: EAST, pants: 0x3c4440, hat: 'helm', hatColor: 0xb8c4c8, accent: EAST }, { hair: 'short', torso: 'plate', plates: 0xa8b8bc, tabard: EAST, weapon: 'spear' }],
   eastwitch: [{ hair: 0x5a7a6a, clothes: 0x3a5a5a, pants: 0x2c3a3a, accent: 0xa0e0d0, staff: 0x7a8a50 }, { hair: 'long', fem: true, eyes: 0x60c0a0, torso: 'gown', weapon: 'rod', scarf: 0x7a9a50 }],
+  ilse: [{ hair: 0x6e2c22, clothes: EAST, pants: 0xe4e0d4, skin: 0xf4d2b4, boots: 0x5a3a28, accent: 0xecc860, hat: 'circlet' }, { hair: 'crown', fem: true, eyes: 0x4a7048, torso: 'coat', cape: 0xeeeae0, short: true, weapon: 'sword', steel: 0xd0dae6, bulk: 0.92, tall: 0.98 }],
   poacher: [{ hair: 0x5a4030, clothes: 0x5a5438, pants: 0x443a2c, hat: 'hood', hatColor: 0x4a4a30, accent: 0x7a7a4a }, { hair: 'short', beard: 'short', torso: 'leathers', weapon: 'bow', quiver: true, cape: 0x4a4a30 }],
 
   // ------------------------------------------------------------------ the Order of the Span
