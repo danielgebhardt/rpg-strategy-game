@@ -116,6 +116,10 @@ export class Sprite3D extends THREE.Group {
     this.shade.visible = false;
     this.add(this.shade);
   }
+  /** Another color for the outline, when someone changes sides. */
+  team(color: number) {
+    if (this.shade) (this.shade.material as THREE.ShaderMaterial).uniforms.uC.value.set(color);
+  }
   set outline(on: boolean) {
     if (!this.shade) return;
     this.shade.visible = on;
