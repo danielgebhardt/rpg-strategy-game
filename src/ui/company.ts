@@ -21,6 +21,9 @@ const STATS: [keyof Sheet & string, string, string][] = [
 export type SlotName = 'weapon' | 'armor' | 'charm';
 const SLOT_NAMES: Record<SlotName, string> = { weapon: 'Weapon', armor: 'Armor', charm: 'Charm' };
 
+const an = (name: string) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+
 /** What a piece of gear says about itself, in a line. */
 export function gearLine(g: Gear): string {
   const out: string[] = [];
@@ -189,16 +192,16 @@ export function openPromotion(x: Hero): Promise<boolean> {
         return h('div', 'pcard',
           img(bodyUrl(`${x.id}:${id}`)),
           h('h3', '', n.name), h('p', 'about', n.desc),
-          h('div', 'gains', STATS.filter(([q]) => (s[q] as number) !== (now[q] as number)).map(([q, l]) => h('span', '', `${l} +${Math.round(((s[q] as number) - (now[q] as number)) * 10) / 10}`))),
+          h('div', 'gains', STATS.filter(([q]) => (s[q] as number) !== (now[q] as number)).map(([q, l]) => h('span', '', `${l} ${signed(Math.round(((s[q] as number) - (now[q] as number)) * 10) / 10)}`))),
           fresh.map(([lv, q]) => h('div', 'pnew', h('b', '', skillOf(q).name), h('small', '', lv > x.level ? `Level ${lv}` : 'At once'), h('p', '', skillOf(q).desc), h('small', 'f', facts(skillOf(q)).join(' · ')))),
           perks.map((q) => h('div', 'pnew', h('b', '', PERKS[q].name), h('small', '', 'Always'), h('p', '', PERKS[q].desc))),
           button('btn main', async () => {
-            if ((await ask(`${n.name}?`, `${CAST[x.id].name} becomes a ${n.name}, for good.`, ['Yes', 'Not yet'])) !== 0) return;
+            if ((await ask(`${n.name}?`, `${CAST[x.id].name} becomes ${an(n.name)}, for good.`, ['Yes', 'Not yet'])) !== 0) return;
             x.klass = id;
             took = true;
             sfx('level');
             w.close();
-          }, `Become a ${n.name}`),
+          }, `Become ${an(n.name)}`),
         );
       })),
     );

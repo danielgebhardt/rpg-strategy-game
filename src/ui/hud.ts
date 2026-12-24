@@ -35,6 +35,9 @@ export const shortName = (u: Unit) => {
 const label = (t: string) => h('span', t.length > 9 ? 'lbl long' : 'lbl', t);
 export const kindOf = (u: Unit) => CLASSES[u.kind]?.name ?? (FOES[u.kind]?.name === u.name ? '' : FOES[u.kind]?.name) ?? '';
 
+/** how far a word rises over someone's head, in pixels */
+const RISE = 34;
+
 export class Hud {
   el = h('div', 'hud');
   strip = h('div', 'strip');
@@ -50,8 +53,8 @@ export class Hud {
   foot = h('div', 'foot');
   bannerEl = h('div', 'banner');
   private tags = new Map<string, { el: HTMLElement; hp: HTMLElement; st: HTMLElement; key: string }>();
-  private floats: { el: HTMLElement; id: string; t: number; x: number; y: number; life: number }[] = [];
-  private stack = new Map<string, number>();
+  /** words over people; `up`: how much higher than usual one stands, so that it covers no other; `rise`: how far it comes up from below; `w` and `h`: its size */
+  private floats: { el: HTMLElement; id: string; t: number; x: number; y: number; life: number; up: number; rise: number; w: number; h: number; at?: { x: number; y: number; z: number } }[] = [];
   onSlot: (id: string | null) => void = () => {};
   onPick: (id: string) => void = () => {};
 
@@ -110,11 +113,14 @@ export class Hud {
   }
   commands(cs: Command[] | null) {
     this.bar.classList.toggle('on', !!cs?.length);
+    // more than fit beside each other: the keys move to the second line, and long names take two
+    const many = (cs?.length ?? 0) > 7;
+    this.bar.classList.toggle('many', many);
     if (!cs) return set(this.bar);
     set(
       this.bar,
       cs.map((c) => {
-        const e = tip(button(`cmd${c.on ? ' on' : ''}${c.no ? ' off' : ''}`, c.run, h('b', '', h('kbd', '', c.key), c.label), h('small', '', c.no ?? c.sub ?? ' ')), c.tip);
+        const e = tip(button(`cmd${c.on ? ' on' : ''}${c.no ? ' off' : ''}`, c.run, h('b', '', many ? '' : h('kbd', '', c.key), c.label), h('small', '', many ? h('kbd', '', c.key) : '', c.no ?? c.sub ?? ' ')), c.tip);
         return e;
       }),
     );
@@ -195,23 +201,37 @@ export class Hud {
     }
     for (const [id, t] of this.tags) if (!byId(b, id)) t.el.remove(), this.tags.delete(id);
     this.floats = this.floats.filter((f) => {
+      const fresh = !f.t;
       f.t = f.t || now;
       const q = (now - f.t) / f.life;
       if (q >= 1) return f.el.remove(), false;
-      const p = this.s.project(f.id, 1.2);
+      // it stays where it was called out, also when the person is pushed away under it
+      f.at ??= this.s.actors.get(f.id)?.group.position.clone();
+      const p = f.at && this.s.stage.project(f.at.x, f.at.y + 1.2, f.at.z);
       if (p) [f.x, f.y] = [p.x, p.y];
-      f.el.style.transform = `translate(${f.x.toFixed(1)}px, ${(f.y - 34 * (1 - (1 - q) ** 3)).toFixed(1)}px) translate(-50%, -50%) scale(${(q < 0.12 ? 0.6 + q * 5 : 1.05 - Math.min(0.05, q * 0.1)).toFixed(2)})`;
+      this.clearOf(f, fresh);
+      f.el.style.transform = `translate(${f.x.toFixed(1)}px, ${(f.y - f.up - RISE + f.rise * (1 - q) ** 3).toFixed(1)}px) translate(-50%, -50%) scale(${(q < 0.12 ? 0.6 + q * 5 : 1.05 - Math.min(0.05, q * 0.1)).toFixed(2)})`;
       f.el.style.opacity = q > 0.72 ? String((1 - q) / 0.28) : '1';
       return true;
     });
-    if (!this.floats.length) this.stack.clear();
+  }
+  /** Finds a new word its place: above whatever is already written there, over the same person or the one beside. */
+  private clearOf(f: (typeof this.floats)[number], fresh: boolean) {
+    if (fresh) [f.w, f.h] = [f.el.offsetWidth, f.el.offsetHeight];
+    // the camera may be on its way elsewhere, so this is looked at again in every picture; the older word stays put
+    const near = this.floats.slice(0, this.floats.indexOf(f)).filter((g) => g.w && Math.abs(g.x - f.x) < (g.w + f.w) / 2);
+    for (let n = 0; n < 9; n++) {
+      const g = near.find((g) => Math.abs(g.y - g.up - f.y + f.up) < (g.h + f.h) / 2 - 1);
+      if (!g) break;
+      f.up = f.y - (g.y - g.up - (g.h + f.h) / 2 - 1);
+    }
+    // with others about it stays where it is, or it would come up through them
+    if (fresh && near.length) f.rise = 0;
   }
   float(id: string, text: string, cls: string, slow = 1) {
-    const n = this.floats.filter((f) => f.id === id).length;
     const el = h('div', `float ${cls}`, text);
-    el.style.marginTop = `${-n * 22}px`;
     this.tagsEl.append(el);
-    this.floats.push({ el, id, t: 0, x: -999, y: -999, life: 1150 / slow });
+    this.floats.push({ el, id, t: 0, x: -999, y: -999, life: 1150 / slow, up: 0, rise: RISE, w: 0, h: 0 });
   }
   get floating() {
     return this.floats.length > 0;
