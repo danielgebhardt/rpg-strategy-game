@@ -930,6 +930,7 @@ export class Fight {
   frame(now: number) {
     this.hud.heads(this.b, this.b.active, now);
   }
+  readonly timed = true;
   get moving() {
     return this.busy || this.hud.floating;
   }

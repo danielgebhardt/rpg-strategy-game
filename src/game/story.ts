@@ -1,28 +1,219 @@
-/** What comes after what. For now: the first battle, over and over. */
-import { battleOf } from '../story/battles';
+/** The campaign: goes along the route step by step, and keeps the save up with it. */
+import { battleOf, BATTLES } from '../story/battles';
 import { LESSONS } from '../story/lessons';
-import { newHero, type Hero } from '../rules/party';
+import { ROUTE, SIDES, SPOTS, FALLEN, type Side, type Step } from '../story/route';
+import { SCENES } from '../story/scenes';
+import { newHero } from '../rules/party';
+import type { BattleDef } from '../rules/setup';
+import { GEARS } from '../data/items';
+import { fieldOf } from '../data/fields';
 import type { App } from './app';
 import { Fight } from './fight';
-import { ask } from '../ui/window';
+import { Camp } from './camp';
+import { fade, Player } from './stage';
+import { flag, give, has, write, type Game } from './save';
+import { settle, showResults } from '../ui/results';
+import { openMap, type Node } from '../ui/worldmap';
+import { pending } from '../ui/saves';
+import { titlePage } from '../ui/title';
+import { chapterEnd, chapterStart } from '../ui/cards';
 import { playMusic } from '../audio';
+import { lookOf } from '../rules/party';
+import { lookOfVoice } from '../ui/portrait';
+import { Win } from '../ui/window';
 
 export class Story {
+  g: Game | null = null;
   constructor(private app: App) {}
+
   async main() {
-    for (let n = 0; ; n++) {
-      const party: Hero[] = ['joss', 'dunstan', 'petra'].map((id) => newHero(id));
-      const def = battleOf('bridge');
-      const f = new Fight(this.app.scene, this.app.ui, this.app.talk, { def, party, bag: { salve: 3 }, lessons: LESSONS });
-      this.app.fight = f;
+    this.app.onFrame = (ms) => {
+      if (this.g && !document.hidden) this.g.played += ms;
+    };
+    let next: Game | null = null;
+    for (;;) {
+      if (!next) {
+        this.g = null;
+        await this.backdrop();
+        next = await titlePage(this.app.ui);
+        await fade(true, 300);
+        this.app.scene.sway = false;
+      }
+      this.g = next;
+      next = await this.play(next);
+    }
+  }
+  private async backdrop() {
+    const s = this.app.scene;
+    const d = battleOf('bridge');
+    s.load(fieldOf(d.map), 'dawn', [], 3);
+    s.zoom = 1.05;
+    s.sway = true;
+    s.look(11, 7, true);
+    playMusic('title');
+    await fade(false, 600);
+  }
+
+  /** Plays on from wherever a game stands. Resolves to a game to go on with instead, or null for the title. */
+  private async play(g: Game): Promise<Game | null> {
+    for (;;) {
+      if (g.fight) {
+        const id = g.fight.id;
+        const side = SIDES.find((q) => q.battle === id);
+        const main = ROUTE[g.step];
+        const r = await this.battle(g, battleOf(id), true);
+        if (r === 'title') return null;
+        if (main?.k === 'battle' && main.id === id) r === 'won' ? g.step++ : this.toCamp(g);
+        else if (r === 'won' && side?.scene && !has(g, `scene:${side.scene}`)) await this.scene(g, side.scene);
+        if (r !== 'won' && !this.campBefore(g)) return null;
+        continue;
+      }
+      const st: Step | undefined = ROUTE[g.step];
+      write('auto', g);
+      if (!st) return null;
+      switch (st.k) {
+        case 'chapter':
+          await chapterStart(this.app.ui, st.n, st.title);
+          g.step++;
+          break;
+        case 'scene':
+          await this.scene(g, st.id);
+          g.step++;
+          break;
+        case 'join': {
+          if (!g.party.some((p) => p.id === st.who)) {
+            const up = g.party.filter((p) => !p.lost);
+            const mean = up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length);
+            g.party.push(newHero(st.who, Math.max(1, Math.round(mean))));
+          }
+          for (const i of st.items ?? []) give(g, i);
+          g.step++;
+          break;
+        }
+        case 'battle': {
+          const r = await this.battle(g, battleOf(st.id));
+          if (r === 'title') return null;
+          if (r === 'won') g.step++;
+          else if (!this.toCamp(g)) return null;
+          break;
+        }
+        case 'camp': {
+          const r = await this.camp(g, st);
+          if (r === 'title') return null;
+          if (r === 'load') return pending.load;
+          if (r === 'on') g.step++;
+          break;
+        }
+        case 'end':
+          await chapterEnd(this.app.ui, g, st.n);
+          g.step++;
+          break;
+      }
+    }
+  }
+  private campBefore(g: Game) {
+    for (let i = Math.min(g.step, ROUTE.length - 1); i >= 0; i--) if (ROUTE[i].k === 'camp') return i;
+    return null;
+  }
+  private toCamp(g: Game): boolean {
+    const i = this.campBefore(g);
+    if (i === null) return false;
+    g.step = i;
+    return true;
+  }
+  private async scene(g: Game, id: string) {
+    const d = SCENES[id];
+    if (!d) throw new Error(`no scene ${id}`);
+    await fade(true, 1);
+    this.app.scene.sway = false;
+    await new Player(this.app.scene, this.app.talk, { look: (w) => (g.party.some((p) => p.id === w) ? lookOf(g.party.find((p) => p.id === w)!) : lookOfVoice(w)), flag: (f) => flag(g, f) }).play(d);
+    flag(g, `scene:${id}`);
+  }
+
+  private async battle(g: Game, def0: BattleDef, resume = false): Promise<'won' | 'left' | 'title'> {
+    const { app } = this;
+    // a battle fought again keeps up with the company
+    const up = g.party.filter((p) => !p.lost);
+    const mean = up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length);
+    const again = !!g.done[def0.id];
+    const def: BattleDef = {
+      ...def0, level: again ? Math.max(def0.level, Math.round(mean)) : def0.level, beats: again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats,
+      ...(g.lasting ? {
+        beats: (again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats)?.map((q) => (q.losses ? { ...q, losses: [...q.losses, { kind: 'dead' as const, id: 'joss' }] } : q)),
+        losses: [...(def0.losses ?? []), { kind: 'dead' as const, id: 'joss' }], lossText: [def0.lossText, 'Joss must not fall.'].filter(Boolean).join(' ') } : {}),
+      must: def0.must?.filter((m) => !g.party.find((p) => p.id === m)?.lost),
+    };
+    let from = resume ? g.fight : undefined;
+    for (;;) {
+      await fade(true, 1);
+      const bag = Object.fromEntries(Object.entries(g.bag).filter(([k]) => !GEARS[k]));
+      const f = new Fight(app.scene, app.ui, app.talk, {
+        def, party: g.party, bag, resume: from ? { b: from.b, book: from.book } : undefined, lessons: def.id === 'bridge' && !again ? LESSONS : undefined,
+        keep: (b, book) => {
+          g.fight = { id: def.id, b, book };
+          write('auto', g);
+        },
+        struck: () => void g.strikes++,
+      });
+      app.fight = f;
+      app.scene.zoom = 1;
+      await fade(false, 350);
       const e = await f.run();
+      from = undefined;
+      delete g.fight;
       if (e.how === 'won') {
         playMusic('victory');
-        const deeds = def.deeds.filter((d) => d.ok(e.b)).length;
-        await ask('The bridge holds', `Won in ${e.b.round} rounds, with ${deeds} of 3 deeds and ${3 - e.b.strikes} strikes used. This is an early version with one battle in it. The story and the rest of the first two chapters are being built now.`, ['Play it again'], true);
+        const out = settle(g, def, e.b);
+        write('auto', g);
+        await showResults(def, e.b, out);
       }
-      this.app.fight = null;
+      await fade(true);
+      app.fight = null;
       f.dispose();
+      Win.closeAll();
+      if (e.how === 'again') continue;
+      write('auto', g);
+      return e.how === 'won' ? 'won' : 'left';
     }
+  }
+
+  private async camp(g: Game, st: Step & { k: 'camp' }): Promise<'on' | 'stay' | 'title' | 'load'> {
+    const won = (id: string) => !!g.done[id];
+    const chapter = [...ROUTE.slice(0, g.step)].reverse().find((q): q is Step & { k: 'chapter' } => q.k === 'chapter');
+    const spot = SPOTS[st.to];
+    let picked: string | null = null;
+    const c = new Camp(this.app, g, {
+      at: st.at, won, tier: BATTLES.filter((b) => won(b.id) && !SIDES.some((q) => q.battle === b.id)).length,
+      next: spot ? spot.name : 'The road goes on in chapter 3, which isn’t written yet.', chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
+      out: async () => {
+        const nodes: Node[] = [];
+        const here = chapter?.n ?? 1;
+        for (const b of BATTLES) {
+          const p = SPOTS[b.id];
+          const side = SIDES.find((q) => q.battle === b.id);
+          if (!p || b.chapter !== here) continue;
+          const kind = b.id === st.to ? 'main' : won(b.id) ? 'done' : side && this.open(g, side) ? 'side' : null;
+          if (kind) nodes.push({ id: b.id, ...p, kind, def: b, deeds: g.done[b.id]?.deeds, level: b.level });
+        }
+        if (!nodes.length) return false;
+        picked = await openMap(nodes, FALLEN(won));
+        return !!picked;
+      },
+    });
+    const e = await c.run();
+    if (e !== 'out') return e;
+    if (picked === st.to) return 'on';
+    const side = SIDES.find((q) => q.battle === picked);
+    const first = !g.done[picked!];
+    if (first && side?.before) await this.scene(g, side.before);
+    const r = await this.battle(g, battleOf(picked!));
+    if (r === 'won' && first && side?.scene) await this.scene(g, side.scene);
+    if (r === 'won' && first && side?.join) {
+      if (!g.party.some((p) => p.id === side.join)) g.party.push(newHero(side.join, Math.max(1, Math.round(g.party.reduce((a, p) => a + p.level, 0) / g.party.length))));
+    }
+    return 'stay';
+  }
+  private open(g: Game, q: Side) {
+    return !!g.done[q.after] && !(q.until && g.done[q.until]);
   }
 }

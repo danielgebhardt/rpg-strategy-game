@@ -3,6 +3,23 @@ export interface Voice {
   name: string;
   look: string;
 }
+const V = (name: string, look: string): Voice => ({ name, look });
 export const VOICES: Record<string, Voice> = {
-  harl: { name: 'Harl', look: 'harl' },
+  harl: V('Harl', 'harl'),
+  deserter: V('Deserter', 'deserter'),
+  miller: V('Miller Agnes', 'miller'),
+  hand1: V('Mill Hand', 'millhand'),
+  keeper: V('Hanna', 'keeper'),
+  merchant: V('Merchant', 'merchant'),
+  carrier: V('Letter Carrier', 'letter'),
+  envoywest: V('Lord Pell', 'envoywest'),
+  envoyeast: V('Lady Aumery', 'envoyeast'),
+  guard1: V('Envoy’s Guard', 'eastsword'),
+  corvin: V('Ser Corvin', 'corvin'),
+  coyle: V('Lieutenant Coyle', 'eastsword'),
+  bettfoe: V('Bett', 'bett'),
+  heron: V('The Heron', 'heron'),
+  man: V('Farmer', 'man'),
+  woman: V('Woman', 'woman'),
+  child: V('Child', 'child'),
 };

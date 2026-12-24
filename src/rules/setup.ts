@@ -82,7 +82,7 @@ export interface BattleDef {
   without?: string[];
   /** which way the company faces */
   dir?: Dir;
-  guests?: { who: string; at: string | [number, number]; dir?: Dir; level?: number }[];
+  guests?: { who: string; at: string | [number, number]; dir?: Dir; level?: number; ai?: AiKind }[];
   foes: Place[];
   goals: Goal[];
   goalText: string;
@@ -135,7 +135,7 @@ export function newBattle(d: BattleDef, going: Going[], o: { seed?: number; bag?
     const [x, y] = spot(b, g.at);
     if (byId(b, g.who)) continue;
     const u = heroUnit(newHero(g.who, g.level ?? d.level), x, y, g.dir ?? d.dir ?? 0, 'guest');
-    u.ai = 'bold';
+    u.ai = g.ai ?? 'bold';
     b.units.push(u);
   }
   for (const p of d.foes) place(b, d, p);
@@ -192,6 +192,7 @@ export function beats(b: Battle, d: BattleDef, party: Hero[] = []): Ev[] {
     if (b.flags.includes(q.id) || !met(b, q.when)) continue;
     if (b.over && !('fell' in q.when) && !('hp' in q.when)) continue;
     b.flags.push(q.id);
+    b.tally[`at:${q.id}`] = b.round;
     ev.push({ t: 'beat', id: q.id });
     const ids: string[] = [];
     for (const p of q.come ?? []) ids.push(place(b, d, p));

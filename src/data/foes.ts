@@ -116,8 +116,8 @@ const LIST: Foe[] = [
   f({ id: 'chapel', name: 'Winch', look: 'thing:winch', weapon: 'claw', hp: [36, 3], mp: 0, atk: [0, 0], def: [5, 0.4], res: [4, 0.4], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Holds the gate shut.' }),
 
   // ------------------------------------------------------------------ people to keep safe
-  f({ id: 'miller', name: 'Miller Agnes', look: 'miller', portrait: 'miller', weapon: 'staff', hp: [26, 3], atk: [5, 0.5], def: [5, 0.5], res: [5, 0.5], spd: 8, move: 3, ai: 'runner', desc: 'Has told them twice already that the mill isn’t for sale.' }),
-  f({ id: 'millhand', name: 'Mill Hand', look: 'millhand', weapon: 'staff', hp: [22, 2.6], atk: [5, 0.5], def: [4, 0.4], res: [4, 0.4], spd: 8.5, move: 3, ai: 'runner', desc: 'Is sixteen, and would like to be seventeen.' }),
+  f({ id: 'miller', name: 'Miller Agnes', look: 'miller', portrait: 'miller', weapon: 'staff', hp: [36, 3], atk: [5, 0.5], def: [8, 0.5], res: [5, 0.5], spd: 8, move: 3, ai: 'runner', desc: 'Has told them twice already that the mill isn’t for sale.' }),
+  f({ id: 'millhand', name: 'Mill Hand', look: 'millhand', weapon: 'staff', hp: [28, 2.6], atk: [5, 0.5], def: [6, 0.4], res: [4, 0.4], spd: 8.5, move: 3, ai: 'runner', desc: 'Is sixteen, and would like to be seventeen.' }),
   f({ id: 'wagon', name: 'Toll Wagon', look: 'thing:wagon', weapon: 'claw', hp: [60, 5], mp: 0, atk: [0, 0], def: [8, 0.6], res: [6, 0.5], spd: 8, move: 2, jump: 1, eva: 0, heavy: true, thing: false, ai: 'runner', desc: 'A year of tolls, two barrels of salt fish and one friar.' }),
 ];
 export const FOES: Record<string, Foe> = Object.fromEntries(LIST.map((e) => [e.id, e]));

@@ -4,9 +4,24 @@ import { Talk } from '../ui/talk';
 import { startTips } from '../ui/tips';
 import { onSettings } from '../ui/pages';
 import { Win } from '../ui/window';
-import { Fight } from './fight';
 import { loadSettings, settings } from './settings';
 import { Story } from './story';
+
+/** Whatever is on the field: a battle, or the camp. It gets the mouse and the keys. */
+export interface Board {
+  move(px: number, py: number): void;
+  tap(px: number, py: number): void;
+  /** a right click or Escape: true if there was something to step back from */
+  back(): boolean;
+  /** a right click with nothing to step back from */
+  click?(t: null): void;
+  key(e: KeyboardEvent): boolean;
+  frame(now: number): void;
+  menu(): unknown;
+  readonly moving: boolean;
+  /** played at the speed the player chose */
+  readonly timed: boolean;
+}
 
 declare global {
   interface Window {
@@ -19,10 +34,8 @@ export class App {
   talk: Talk;
   ui = document.getElementById('ui')!;
   view = document.getElementById('view')!;
-  fight: Fight | null = null;
-  /** takes keys before anything else does (camp, world map) */
-  onKey: ((e: KeyboardEvent) => boolean) | null = null;
-  /** called every frame */
+  fight: Board | null = null;
+  /** called every frame with the ms that went by */
   onFrame: ((ms: number) => void) | null = null;
   /** the checks step the clock themselves */
   manual = false;
@@ -68,7 +81,7 @@ export class App {
       s.pan((k.has('a') ? v : 0) - (k.has('d') ? v : 0), (k.has('w') ? v : 0) - (k.has('s') ? v : 0));
     }
     this.now += ms;
-    s.tick(ms, this.fight ? settings.speed : 1);
+    s.tick(ms, this.fight?.timed ? settings.speed : 1);
     this.fight?.frame(this.now);
     this.onFrame?.(ms);
   }
@@ -99,7 +112,7 @@ export class App {
       down = null;
       if (!d || d.moved || this.talk.busy) return;
       if (d.b === 2) {
-        if (this.fight && !this.fight.back()) this.fight.click(null);
+        if (this.fight && !this.fight.back()) this.fight.click?.(null);
       } else if (d.b === 0) this.fight?.tap(e.clientX, e.clientY);
     });
     v.addEventListener('pointercancel', () => (down = null));
@@ -114,12 +127,10 @@ export class App {
       const k = e.key.toLowerCase();
       if (k === 'escape') {
         if (Win.escape()) return;
-        if (this.onKey?.(e)) return;
         if (this.fight && !this.fight.back()) void this.fight.menu();
         return;
       }
       if (Win.any) return;
-      if (this.onKey?.(e)) return e.preventDefault();
       if (!this.fight || this.talk.busy) return;
       if ('wasd'.includes(k) && k.length === 1) return void this.held.add(k);
       if (e.repeat && !k.startsWith('arrow')) return;

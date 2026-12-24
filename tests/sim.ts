@@ -42,6 +42,8 @@ export function sim(d: BattleDef, party: Hero[], seed: number, bag: Record<strin
 }
 export function many(d: BattleDef, party: () => Hero[], n = 20, bag?: Record<string, number>) {
   const outs = Array.from({ length: n }, (_, i) => sim(d, party(), i * 7919 + 1, bag));
+  const why: Record<string, number> = {};
+  for (const o of outs) if (!o.won) { const k = o.b.units.filter((u) => u.side !== 'foe' && !alive(u)).map((u) => u.id).sort().join('+') || 'time'; why[k] = (why[k] ?? 0) + 1; }
   const avg = (f: (o: Out) => number) => outs.reduce((a, o) => a + f(o), 0) / n;
-  return { win: avg((o) => +o.won), rounds: avg((o) => o.rounds), down: avg((o) => o.down), low: avg((o) => o.low), turns: avg((o) => o.turns), xp: avg((o) => Object.values(o.b.xp).reduce((a, c) => a + c, 0) / Math.max(1, Object.keys(o.b.xp).length)) };
+  return { why: Object.entries(why).map(([k, n]) => `${k} ×${n}`).join(', '), win: avg((o) => +o.won), rounds: avg((o) => o.rounds), down: avg((o) => o.down), low: avg((o) => o.low), turns: avg((o) => o.turns), xp: avg((o) => Object.values(o.b.xp).reduce((a, c) => a + c, 0) / Math.max(1, Object.keys(o.b.xp).length)) };
 }

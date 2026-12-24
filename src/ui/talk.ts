@@ -14,6 +14,10 @@ export class Talk {
   private open = false;
   private go: (() => void) | null = null;
   private skipAll = false;
+  /** the last talk was cut short */
+  get skipped() {
+    return this.skipAll;
+  }
   /** ms left until all of a line is there */
   private left = 0;
   private full: () => void = () => {};
