@@ -116,7 +116,8 @@ export class App {
     v.addEventListener('pointercancel', () => (down = null));
     v.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if (this.fight) this.scene.zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.0035));
+      // two fingers pinched on a trackpad arrive as a wheel with Ctrl held, in much smaller steps
+      if (this.fight) this.scene.zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035)));
     }, { passive: false });
   }
   private keys() {

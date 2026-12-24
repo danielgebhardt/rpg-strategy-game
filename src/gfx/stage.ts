@@ -471,6 +471,12 @@ export class Stage {
       this.resize();
     }
   }
+  /** Builds the programs of everything in the scene now, before it is seen. */
+  warm() {
+    this.renderer.setRenderTarget(this.rt);
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+  }
   /** skip timing after a pause or a load */
   settle() {
     this.frames = 0;

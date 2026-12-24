@@ -50,6 +50,13 @@ export class Playback {
         this.hooks.refresh();
         continue;
       }
+      if (evs[i].t === 'tile') {
+        // the field already is as it will be: one drawing does for all the tiles that changed together
+        const lot: (Ev & { t: 'tile' })[] = [];
+        for (let e = evs[i]; e?.t === 'tile'; e = evs[++i]) lot.push(e);
+        await this.tiles(lot);
+        continue;
+      }
       await this.one(b, evs[i++]);
     }
     this.settle(b);
@@ -153,6 +160,9 @@ export class Playback {
     const { anim } = s;
     switch (e.t) {
       case 'turn': {
+        const u = byId(b, e.id);
+        // the camera has no business with someone who only stands there
+        if (u?.asleep !== undefined || u?.ai === 'still') return;
         s.lookAt(e.id);
         hooks.refresh();
         return anim.wait(120);
@@ -355,12 +365,6 @@ export class Playback {
         q.settle();
         return anim.wait(200);
       }
-      case 'tile':
-        if (e.id === 'fire') sfx('fire');
-        s.effects();
-        if (e.id === null && s.field.t[e.y * s.field.w + e.x] === 'dirt') s.rebuild();
-        if (e.id === 'ice' || e.id === null) this.water();
-        return anim.wait(45);
       case 'obj':
         s.rebuild();
         if (e.bang) {
@@ -410,8 +414,13 @@ export class Playback {
         return;
     }
   }
-  private water() {
-    this.s.rebuild();
+  private tiles(lot: (Ev & { t: 'tile' })[]) {
+    const { s } = this;
+    if (lot.some((e) => e.id === 'fire')) sfx('fire');
+    // ice covers the water and gives it back, and what has burnt down is bare ground
+    if (lot.some((e) => e.id === 'ice' || e.id === null)) s.rebuild();
+    else s.effects();
+    return s.anim.wait(Math.min(160, 45 * lot.length));
   }
 
   private async use(b: Battle, e: Ev & { t: 'use' }) {

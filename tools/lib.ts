@@ -35,6 +35,8 @@ export async function open(o: { w?: number; h?: number; scale?: number; storage?
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.stack ?? e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // tsx names the functions inside `evaluate` with a helper the page doesn't have
+  await page.addInitScript('globalThis.__name = (f) => f');
   if (o.storage) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, o.storage);
   await page.goto(site.url + (o.hash ?? ''));
   await page.waitForFunction(() => !!(window as never as { __nb?: unknown }).__nb, undefined, { timeout: 60000 });

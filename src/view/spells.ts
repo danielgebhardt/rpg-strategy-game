@@ -22,7 +22,7 @@ async function shot(c: Cast, o: { color?: number; arc?: number; ms?: number; tra
   const { s, from, to } = c;
   const d = Math.hypot(to.x - from.x, to.z - from.z);
   const m = o.model;
-  s.stage.scene.add(m);
+  s.fx.group.add(m);
   const arc = o.arc ?? d * 0.12;
   let last = new THREE.Vector3(from.x, from.y, from.z);
   await s.anim.run(o.ms ?? 90 + d * 45, (k) => {
