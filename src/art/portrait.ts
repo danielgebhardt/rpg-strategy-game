@@ -1,0 +1,109 @@
+/** SPOILERS (who is whom). Portraits: 96 × 96, head and shoulders, turned a little to the right, in six moods. Colours and clothes come from people.ts. */
+import { ramp } from './charfig';
+import type { Build } from './figure';
+import type { Look } from './look';
+import { isPerson, lookFor } from './people';
+import type { PixelCanvas } from './pixel';
+import { Dress } from './portraitdress';
+import { paintBrows, paintEyes, paintFace, paintMouth, type Features, type Mood } from './portraitface';
+import { beard, cutOf, hairBack, hairFall, hairFront, hat, hatBack, type Beard, type Cut } from './portraithair';
+import { Painter } from './portraitkit';
+
+export { MOODS, type Mood } from './portraitface';
+export { SIZE } from './portraitkit';
+
+interface Sitter extends Partial<Omit<Features, 'skin' | 'hair'>> {
+  cut?: Cut;
+  beard?: Beard;
+  /** head size, and where it is held */
+  size?: number;
+  dx?: number;
+  dy?: number;
+  /** the head leans, in degrees */
+  tilt?: number;
+  /** looks like this one of people.ts, with changes */
+  as?: string;
+  look?: Partial<Look>;
+  build?: Partial<Build>;
+}
+
+/** What people.ts can't say: the face itself. */
+const SITTERS: Record<string, Sitter> = {
+  joss: { cut: 'spiky', brow: 1.05, jaw: -0.4, smile: 0.2 },
+  dunstan: { cut: 'tousled', beard: 'short', jaw: 3.4, chin: 1, brow: 1.25, nose: 0.6, eye: 0.92, slant: -0.6, stern: -0.6, smile: 0.7, size: 1.05 },
+  petra: { cut: 'ponytail', slant: 1.1, lids: 0.2, stern: 0.7, jaw: -0.4, gaunt: 0.5, scar: 'brow', smile: -0.4, blush: 0.2, nose: 0.1, quiet: true },
+  sorrel: { cut: 'bob', eye: 1.16, freckles: true, jaw: -1, chin: -1, smile: 0.8, blush: 0.55, brow: 1.15, nose: -0.3, tilt: -2, size: 0.95, dy: 5 },
+  oswin: { cut: 'bald', beard: 'full', age: 2.2, lids: 0.24, slant: -0.9, stern: -1, nose: 0.6, jaw: 1.4, eye: 0.92, quiet: true, brow: 1.2 },
+  averil: { cut: 'wing', slant: 0.7, stern: 0.6, jaw: -0.6, chin: 0.3, lips: 0.45, blush: 0.3, quiet: true, nose: -0.1 },
+  bett: { cut: 'plaits', freckles: true, jaw: 1.6, chin: 0.4, scar: 'nose', smile: 0.9, brow: 1.4, slant: 0.5, lips: 0.6, nose: 0.2 },
+  tibb: { cut: 'neat', age: 0.45, eye: 1.08, slant: 0.7, jaw: -0.8, chin: -0.8, smile: 0.9, brow: 0.8, blush: 0.2, nose: -0.2, size: 0.94, dy: 3 },
+  osric: { cut: 'crop', beard: 'bush', age: 3, eyes: 0x5a7a8a, lids: 0.26, nose: 1, hook: 0.6, jaw: 2, brow: 1.7, stern: -0.4, smile: 0.4, quiet: true, dy: 2 },
+  ingram: { cut: 'swept', beard: 'moustache', age: 2.4, jaw: 2, chin: 1.4, gaunt: 0.8, stern: 0.7, nose: 0.6, hook: 0.5, brow: 1.4, lids: 0.12, scar: 'cheek', quiet: true },
+
+  harl: { cut: 'swept', beard: 'full', age: 1.8, eyes: 0x4a3a2a, jaw: 2.6, stern: 1.2, brow: 1.6, nose: 0.8, scar: 'brow', smile: -0.4 },
+  corvin: { cut: 'swept', jaw: 0.4, chin: 1.8, gaunt: 0.7, slant: 0.9, lids: 0.26, stern: 0.7, brow: 0.95, nose: 0.3, hook: 0.5, smile: 0.5, age: 1.4 },
+  prior: { cut: 'mane', beard: 'long', age: 3, eyes: 0x6a6a8a, gaunt: 1.6, lids: 0.12, stern: 1, nose: 0.8, hook: 1, brow: 1.4, jaw: -0.4, quiet: true, eye: 1.04 },
+  heron: { cut: 'neartail', eyes: 0x4a7a9a, jaw: -0.6, stern: 0.4, lips: 0.4, quiet: true },
+  wren: { as: 'heron', look: { hat: 'none' }, cut: 'neartail', eyes: 0x4a7a9a, jaw: -0.6, stern: 0.2, lips: 0.4, smile: 0.2, brow: 1.2, quiet: true, lids: 0.08 },
+  ottoline: { cut: 'bigbun', age: 2.9, eyes: 0x7a8a9a, jaw: 2, chin: 1.4, gaunt: 1.2, stern: 1.1, lids: 0.2, nose: 0.4, hook: 0.6, brow: 1.2, blush: 0.1, lips: 0.3, quiet: true, size: 1.02, dy: 3 },
+  ottoline2: { cut: 'wavy', age: 2.9, eyes: 0x7a8a9a, jaw: 2, chin: 1.4, gaunt: 1.2, stern: -0.4, lids: 0.24, nose: 0.4, hook: 0.6, brow: 1.2, blush: 0.1, lips: 0.3, quiet: true, size: 1.02 },
+  miller: { cut: 'bun', age: 2.7, eyes: 0x5a6a4a, jaw: 2.6, chin: -0.4, nose: 0.4, smile: 0.4, blush: 0.55, dy: 3 },
+  millhand: { cut: 'tousled', age: 0.7, eyes: 0x5a7a9a, freckles: true, jaw: -0.4, eye: 1.05, stern: -0.6, size: 0.95, dy: 5 },
+  keeper: { cut: 'bun', age: 1.7, eyes: 0x5a7a4a, jaw: 1.8, smile: 0.9, lips: 0.7, blush: 0.55, lids: 0.1, dy: 3 },
+  envoywest: { cut: 'swept', beard: 'goatee', age: 1.9, eyes: 0x5a4a4a, gaunt: 1, slant: 0.6, lids: 0.34, chin: 1, nose: 0.6, hook: 0.8, brow: 0.9, smile: 0.3, quiet: true },
+  envoyeast: { cut: 'long', age: 1.5, eyes: 0x4a7a5a, slant: 0.6, lids: 0.2, stern: 0.5, jaw: -0.6, chin: 0.6, lips: 0.6, gaunt: 0.4, quiet: true },
+  constable: { cut: 'crop', beard: 'full', age: 1.9, eyes: 0x4a4a3a, jaw: 3.4, nose: 1.2, brow: 1.7, stern: 0.9, eye: 0.88, smile: -0.5, dy: 4 },
+  marrow: { cut: 'wavy', age: 3, eyes: 0x5a9a7a, gaunt: 0.6, jaw: 0.4, nose: 0.9, hook: 1, smile: 0.7, slant: 0.2, eye: 1.08, blush: 0.3, brow: 1.1 },
+  letter: { cut: 'neat', age: 1, eyes: 0x5a4a2a, gaunt: 0.6, stern: -0.8, nose: 0.5, chin: 0.4, smile: 0.4, brow: 0.9, dy: 5 },
+  smith: { cut: 'crop', beard: 'bush', age: 1.7, jaw: 3.6, nose: 1, brow: 1.7, stern: 0.3, eye: 0.9, size: 1.03 },
+  merchant: { cut: 'neat', beard: 'walrus', age: 1.9, eyes: 0x4a5a3a, jaw: 3.4, chin: -0.4, nose: 0.9, smile: 0.8, blush: 0.5, eye: 0.94, dy: 5 },
+  man: { cut: 'neat', stubble: true, jaw: 1, nose: 0.4, brow: 1.1 },
+  woman: { cut: 'tail', eyes: 0x5a4a30, smile: 0.3 },
+  child: { cut: 'childbob', age: 0, eyes: 0x5a4a30, eye: 1.05, jaw: 0.6, chin: -1, brow: 0.7, nose: -0.3, smile: 0.5, size: 0.9, dy: 6 },
+};
+
+/** Everyone whose face was made by hand; anyone else in people.ts gets one that goes with their look. */
+export const SAT = Object.keys(SITTERS);
+export const hasPortrait = (id: string) => id.split(':')[0] in SITTERS || isPerson(id);
+
+const HATTED = new Set(['wizard', 'cap', 'kettle', 'helm', 'coif', 'hood', 'bandana']);
+const CLOSE = new Set(['hood', 'coif', 'helm']);
+
+export function paintPortrait(id: string, mood: Mood = 'plain'): PixelCanvas {
+  const [who, klass] = id.split(':');
+  const s = SITTERS[who] ?? {};
+  const base = lookFor((s.as ?? who) + (klass ? `:${klass}` : ''));
+  const look: Look = { ...base[0], ...s.look };
+  const b: Build = { ...base[1], ...s.build };
+  const f: Features = {
+    ...s, skin: look.skin ?? 0xf3c99c, hair: look.hair, eyes: s.eyes ?? b.eyes ?? 0x4a3426, fem: b.fem, age: s.age ?? (b.old ? 2.8 : 1),
+  };
+  const skin = ramp(f.skin, 'skin');
+  const cut = s.cut ?? cutOf(b);
+  const bearded = s.beard ?? b.beard;
+  const hatKind = look.hat ?? 'none';
+  const p = new Painter();
+  const d = new Dress(p, look, b);
+  const size = s.size ?? 1;
+  const nod = mood === 'sad' ? 1.2 : mood === 'shut' ? 0.8 : mood === 'shock' ? -0.8 : 0;
+  // hats that a promotion brings need room above
+  const room = Math.max(s.dy ?? 0, { cap: 4, kettle: 4, hood: 4, helm: 4, wizard: 5, bandana: 0, coif: 0, crown: 6, circlet: 0, mask: 0, none: 0 }[hatKind]);
+  const head = (fn: () => void) => p.within(48, 60, size, ((s.tilt ?? 0) * Math.PI) / 180, s.dx ?? 0, room + nod, fn);
+  const close = CLOSE.has(hatKind);
+
+  d.behind();
+  head(() => (close ? hatBack(p, look) : hairBack(p, cut, look, HATTED.has(hatKind))));
+  p.within(48, 60, 1, 0, 0, room * 0.5, () => d.neck(f.skin));
+  d.clothes(f.skin);
+  head(() => {
+    if (!close) hairFall(p, cut, look);
+    const face = paintFace(p, f, mood);
+    paintEyes(p, f, mood, face);
+    if (bearded) beard(p, bearded, look, face);
+    paintMouth(p, f, mood, !!bearded && bearded !== 'moustache');
+    hairFront(p, hatKind === 'coif' ? 'crop' : cut, look, skin, face);
+    if (hatKind !== 'mask') paintBrows(p, f, mood, 0.92);
+    hat(p, look, face, skin);
+  });
+  return p.render();
+}
