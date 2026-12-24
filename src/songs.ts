@@ -162,6 +162,27 @@ const PONY_TUNE_B = 'c6:3 a5:3 | g5:2 e5:1 c5:3 | d5:2 e5:1 g5:2 b5:1 | a5:5 .:1
 /** The box runs down, and stops before the tune is over. */
 const PONY_SLOW = 'a5:4 b5:2 | c6:4 b5:2 | a5:6 | e5:6 | f5:4 g5:2 | a5:6 | .:12';
 
+// every line of it stops short of home: on the fifth, or on nothing
+const HOME_A = 'G D/F# Em C G/B C Am D';
+const HOME_B = 'C G/B Am Em C G/B Am D';
+const HOME = all('G C G D', HOME_A, HOME_B, HOME_A, 'G D/F# C D');
+const HOME_TUNE = 'd5:3 b4:1 g4:2 b4:2 | a4:6 .:2 | b4:3 c5:1 d5:2 g5:2 | e5:6 .:2 | d5:3 b4:1 g4:2 b4:2 | c5:4 e5:4 | c5:3 b4:1 a4:2 c5:2 | a4:6 .:2';
+
+const FIRE_1 = 'Em Em/G C B Em G Am B';
+const FIRE_2 = 'Em Em/G C B C D Em Em';
+const FIRE_B = 'Am Em F Em Am C F B';
+const FIRE_C = 'C D Em Bm C D B B';
+const FIRE = all('Em F Em B', FIRE_1, FIRE_2, FIRE_B, FIRE_C, FIRE_1, FIRE_2);
+const FIRE_TUNE_1 = 'b4:3 e5:3 d5:2 | b4:3 g4:5 | c5:3 e5:3 g5:2 | f#5:3 d#5:5 | e5:3 g5:3 e5:2 | d5:3 b4:5 | a4:3 c5:3 e5:2 | d#5:3 f#5:3 b4:2';
+const FIRE_TUNE_2 = 'b4:3 e5:3 d5:2 | b4:3 g4:5 | c5:3 e5:3 g5:2 | f#5:3 d#5:5 | e5:3 g5:3 e5:2 | f#5:3 a5:3 f#5:2 | e5:8 | e5:4 .:4';
+
+// the siege's tune over a bass that keeps stepping down; each time round there is less of it left
+const PLANKS_A = 'Gm Dm/F Eb D Cm Gm/Bb D Eb';
+const PLANKS_B = 'Eb Bb/D Cm Gm Ab Gm/Bb Cm D';
+const PLANKS_C = 'Gm Gm/Bb F Dm Eb Bb F Gm';
+const PLANKS = all('Gm Gm/F Eb D', PLANKS_A, PLANKS_A, PLANKS_B, PLANKS_C, PLANKS_A, 'Eb D Eb D');
+const PLANKS_TUNE = 'd4:2 g4:2 g4:3 a4:1 | a4:3 g4:1 f4:4 | g4:2 bb4:2 eb5:4 | d5:6 .:2 | c5:3 bb4:1 c5:2 eb5:2 | d5:4 bb4:4 | a4:3 bb4:1 c5:2 a4:2 | g4:6 .:2';
+
 export const SONGS: Record<string, Song> = {
   title: {
     bpm: 76, vol: 1.35,
@@ -291,6 +312,17 @@ export const SONGS: Record<string, Song> = {
       { inst: 'bass', vol: 0.55, notes: all(rest(24), chords(all(COURT_1, COURT_2), 'e3', 'b:4 .:2'), chords(all(COURT_B, COURT_C), 'e3', 'b:6'), chords(all(COURT_1, COURT_2), 'e3', 'b:4 f:2'), chords('Am F C/G G', 'e3', 'b:6')) },
     ],
   },
+  home: {
+    bpm: 80, vol: 1.2,
+    parts: [
+      { inst: 'viol', vol: 0.75, notes: all(rest(32), HOME_TUNE, '*0.6 g4:8 | g4:4 b4:4 | a4:8 | g4:8 | g4:4 c5:4 | b4:8 | c5:4 a4:4 | f#4:6 .:2', '*0.7 b4:8 | f#4:8 | g4:4 b4:4 | c5:6 .:2 | b4:8 | g4:4 c5:4 | e4:4 a4:4 | f#4:6 .:2', rest(32)) },
+      { inst: 'flute', vol: 0.8, notes: all(rest(96), 'e5:3 d5:1 c5:2 e5:2 | d5:4 b4:4 | c5:3 b4:1 a4:2 c5:2 | b4:6 .:2 | e5:3 f#5:1 g5:2 e5:2 | d5:4 g5:4 | e5:3 d5:1 c5:2 e5:2 | d5:6 .:2', HOME_TUNE, '*0.8 d5:3 b4:1 g4:2 b4:2 | a4:6 .:2 | .:16') },
+      { inst: 'lute', vol: 1.4, notes: all('*1.4', chords('G C G D', 'b3', 'b:1 0:1 1:1 2:1 f:1 2:1 1:1 0:1'), '*0.8', chords(all(HOME_A, HOME_B, HOME_A), 'b3', 'b:1 0:1 1:1 2:1 f:1 2:1 1:1 0:1'), '*1', chords('G D/F# C D', 'b3', 'b:1 0:1 1:1 2:1 f:1 2:1 1:1 0:1')) },
+      { inst: 'harp', vol: 0.5, notes: all(rest(96), chords(HOME_B, 'b4', '.:4 0:1 1:1 2:2'), rest(64), chords('G D/F# C D', 'b4', '.:4 0:1 1:1 2:2')) },
+      { inst: 'strings', vol: 0.45, notes: all('*0.6', chords('G C G D', 'g3', WHOLE), rest(32), '*1', chords(all('G/B C Am D', HOME_B, HOME_A), 'g3', WHOLE), rest(32)) },
+      { inst: 'bass', vol: 0.55, notes: chords(HOME, 'e3', 'b:6 b:2') },
+    ],
+  },
 
   // ------------------------------------------------------------------ before a storm
 
@@ -390,6 +422,31 @@ export const SONGS: Record<string, Song> = {
       { inst: 'strings', vol: 0.6, notes: all(chords('Dm Dm Eb A', 'a3', '0+1+2:1 .:2 0+1+2:1 .:2'), chords(all(HERON_1, HERON_2), 'a3', '0+1+2:1 .:2 0+1+2:1 .:1 0+1+2:1'), chords(HERON_B, 'a3', DOTTED), chords(all(HERON_1, HERON_2, HERON_C), 'a3', '0+1+2:1 .:2 0+1+2:1 .:1 0+1+2:1')) },
       { inst: 'bass', vol: 0.9, notes: chords(HERON, 'd3', 'b:2 b:1 f:2 b:1') },
       { inst: 'drum', vol: 0.6, notes: all(times(4, 'k:3 t:3'), times(16, 'k:2 h:1 t:2 h:1'), times(8, 'k:3 h:3'), times(16, 'k:2 h:1 t:2 h:1'), times(7, 'k:2 k:1 s:2 t:1'), 'k:1 t:1 t:1 s:1 s:1 s:1') },
+    ],
+  },
+  // three, three and two, and never a breath
+  fire: {
+    bpm: 160, vol: 0.88,
+    parts: [
+      { inst: 'horn', notes: all(rest(32), FIRE_TUNE_1, FIRE_TUNE_2, '*0.7 e4:8 | b4:8 | c5:8 | b4:8 | a4:8 | g4:8 | a4:8 | b4:4 d#5:4', '*1 e5:3 f#5:1 g5:4 | a5:4 f#5:4 | g5:3 f#5:1 e5:4 | d5:4 f#5:4 | e5:3 f#5:1 g5:4 | a5:4 d5:4 | f#5:8 | d#5:6 .:2', FIRE_TUNE_1, FIRE_TUNE_2) },
+      { inst: 'viol', vol: 0.7, notes: all('e5:1 b4:1 e5:1 g5:1 e5:1 b4:1 e5:1 b4:1 | f5:1 c5:1 f5:1 a5:1 f5:1 c5:1 f5:1 c5:1 | e5:1 b4:1 e5:1 g5:1 e5:1 b4:1 e5:1 b4:1 | d#5:1 b4:1 d#5:1 f#5:1 d#5:1 b4:1 d#5:1 f#5:1', rest(128), 'a5:1 e5:1 c5:1 a5:1 e5:1 c5:1 a5:1 e5:1 | b5:1 g5:1 e5:1 b5:1 g5:1 e5:1 b5:1 g5:1 | c6:1 a5:1 f5:1 c6:1 a5:1 f5:1 c6:1 a5:1 | b5:1 g5:1 e5:1 b5:1 g5:1 e5:1 b4:2 | a5:1 e5:1 c5:1 a5:1 e5:1 c5:1 a5:1 e5:1 | c6:1 g5:1 e5:1 c6:1 g5:1 e5:1 c6:1 g5:1 | c6:1 a5:1 f5:1 c6:1 a5:1 f5:1 c6:1 a5:1 | b5:1 f#5:1 d#5:1 b5:1 f#5:1 d#5:1 b4:2', rest(64), '*0.8 e5:1 g5:1 b5:1 e5:1 g5:1 b5:1 g5:2 | e5:1 g5:1 b5:1 e5:1 g5:1 b5:1 g5:2 | e5:1 g5:1 c6:1 e5:1 g5:1 c6:1 g5:2 | d#5:1 f#5:1 b5:1 d#5:1 f#5:1 b5:1 f#5:2 | e5:1 g5:1 b5:1 e5:1 g5:1 b5:1 g5:2 | d5:1 g5:1 b5:1 d5:1 g5:1 b5:1 g5:2 | e5:1 a5:1 c6:1 e5:1 a5:1 c6:1 a5:2 | d#5:1 f#5:1 b5:1 d#5:1 f#5:1 b5:1 f#5:2', 'e5:1 g5:1 b5:1 e5:1 g5:1 b5:1 g5:2 | e5:1 g5:1 b5:1 e5:1 g5:1 b5:1 g5:2 | e5:1 g5:1 c6:1 e5:1 g5:1 c6:1 g5:2 | d#5:1 f#5:1 b5:1 d#5:1 f#5:1 b5:1 f#5:2 | e5:1 g5:1 c6:1 e5:1 g5:1 c6:1 g5:2 | f#5:1 a5:1 d6:1 f#5:1 a5:1 d6:1 a5:2 | g5:3 b5:3 e6:2 | e6:4 .:4') },
+      { inst: 'choir', vol: 0.65, notes: all(rest(224), chords(all(FIRE_C, FIRE_1, FIRE_2), 'a3', WHOLE)) },
+      { inst: 'strings', vol: 0.7, notes: chords(FIRE, 'b3', '0+1+2:1 .:2 0+1+2:1 .:2 0+1+2:1 0+1+2:1') },
+      { inst: 'lute', vol: 0.9, notes: chords(FIRE, 'b3', 'b:1 1:1 2:1 b:1 1:1 2:1 b:1 2:1') },
+      { inst: 'bass', notes: chords(FIRE, 'e3', 'b:1 b:1 b:1 b:1 b:1 b:1 f:1 b:1') },
+      { inst: 'drum', vol: 0.85, notes: all('k+c:3 k:3 t:2', times(2, 'k:3 k:3 t:2'), 'k:1 t:1 t:1 k:1 t:1 t:1 s:1 s:1', 'k+c:1 h:1 h:1 s:1 h:1 h:1 k:1 s:1', times(14, 'k:1 h:1 h:1 s:1 h:1 h:1 k:1 s:1'), 'k:1 s:1 s:1 k:1 s:1 s:1 t:1 t:1', times(7, 'k:3 t:3 t:2'), 'k:1 t:1 t:1 k:1 t:1 t:1 s:1 s:1', 'k+c:2 h:1 k:1 s:2 k:1 h:1', times(6, 'k:2 h:1 k:1 s:2 k:1 h:1'), times(8, 's:1'), 'k+c:1 h:1 h:1 s:1 h:1 h:1 k:1 s:1', times(14, 'k:1 h:1 h:1 s:1 h:1 h:1 k:1 s:1'), 'k:1 s:1 s:1 k:1 s:1 s:1 t:1 t:1') },
+    ],
+  },
+  planks: {
+    bpm: 126,
+    parts: [
+      { inst: 'horn', notes: all(rest(32), PLANKS_TUNE, 'd4:2 g4:2 g4:3 a4:1 | .:8 | g4:2 bb4:2 eb5:4 | .:8 | c5:3 bb4:1 c5:2 eb5:2 | .:8 | a4:3 bb4:1 c5:2 a4:2 | .:8', '*0.6 bb3:8 | bb3:8 | c4:8 | d4:8 | eb4:8 | d4:8 | eb4:8 | d4:6 .:2', '*0.8 bb3:4 d4:4 | d4:8 | c4:4 f4:4 | d4:8 | g4:8 | f4:4 d4:4 | f4:4 c4:4 | d4:6 .:2', '*1 d4:2 g4:2 g4:3 .:1 | .:8 | .:8 | .:8 | c5:3 bb4:1 c5:2 .:2 | .:8 | a4:3 bb4:1 .:4 | .:8', '*0.8 g4:8 | f#4:8', rest(16)) },
+      { inst: 'viol', vol: 0.8, notes: all(rest(96), '.:8 | a5:3 g5:1 f5:4 | .:8 | f#5:4 a5:4 | .:8 | d5:4 g5:4 | .:8 | bb5:4 g5:4', 'g5:3 f5:1 eb5:4 | f5:3 eb5:1 d5:4 | eb5:3 d5:1 c5:4 | d5:3 c5:1 bb4:4 | eb5:3 c5:1 ab4:4 | d5:3 bb4:1 g4:4 | c5:3 bb4:1 g4:4 | a4:6 .:2', RIVER_G.replace(/([a-g][#b]?)(\d)/g, (_, n: string, o: string) => n + (Number(o) + 1)), '*0.8 g5:8 | f5:8 | eb5:8 | d5:8 | c5:8 | bb4:8 | a4:8 | g4:8', rest(32)) },
+      { inst: 'choir', vol: 0.55, notes: all(rest(160), '*0.7', chords(PLANKS_B, 'g3', WHOLE), '*1', chords(all(PLANKS_C, PLANKS_A), 'g3', WHOLE), '*0.7', chords('Eb D Eb D', 'g3', WHOLE)) },
+      { inst: 'strings', vol: 0.75, notes: all(chords(all('Gm Gm/F Eb D', PLANKS_A, PLANKS_A), 'g3', '0+1+2:2 0+1+2:1 0+1+2:1 0+1+2:2 0+1+2:2'), chords(PLANKS_B, 'g3', WHOLE), chords(PLANKS_C, 'g3', '0+1+2:2 0+1+2:1 0+1+2:1 0+1+2:2 0+1+2:2'), chords(PLANKS_A, 'g3', '0+1+2:3 0+1+2:3 .:2'), chords('Eb D Eb D', 'g3', '0+1+2:3 .:5')) },
+      { inst: 'lute', vol: 0.7, notes: chords(PLANKS, 'g3', 'b:1 2:1 1:1 0:1 b:1 2:1 1:1 0:1') },
+      { inst: 'bass', notes: chords(PLANKS, 'd3', 'b:3 b:1 b:2 b:2') },
+      { inst: 'drum', vol: 0.85, notes: all(times(4, 'k:3 t:3 s:2'), times(7, 'k:2 s:1 s:1 k:2 s:2'), 'k:2 s:1 s:1 t:1 t:1 k+c:2', times(7, 'k:2 s:1 s:1 k:2 s:2'), 'k:2 t:1 t:1 k+c:4', times(7, 'k:4 k:3 t:1'), 'k:2 t:2 s:1 s:1 s:1 s:1', 'k+c:2 s:1 s:1 k:2 s:2', times(6, 'k:2 s:1 s:1 k:2 s:2'), 'k:2 t:1 t:1 k+c:4', times(4, 'k:3 k:3 t:2 | k:3 t:5'), 'k+c:3 t:5 | k:3 t:5 | k:8 | k:1 t:1 t:1 t:1 s:1 s:1 s:1 s:1') },
     ],
   },
 };
