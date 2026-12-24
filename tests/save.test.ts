@@ -41,10 +41,11 @@ describe('a save', () => {
     for (const x of [null, 3, {}, { v: 2, party: [] }, { v: 1, party: [] }]) expect(mend(x)).toBeNull();
   });
 });
-it('fights a battle at its own level, or just under a company that has done more', () => {
+it('fights a battle at its own level, or a little lower or higher to suit the company', () => {
   const d = battleOf('weir');
   const at = (n: number) => ['joss', 'dunstan'].map((id) => newHero(id, n));
-  expect(levelFor(d, at(5))).toBe(d.level);
+  expect(levelFor(d, at(5))).toBe(d.level - 1);
+  expect(levelFor(d, at(d.level))).toBe(d.level);
   expect(levelFor(d, at(d.level + 4))).toBe(d.level + 3);
   expect(levelFor(d, at(d.level + 4), true)).toBe(d.level + 4);
 });

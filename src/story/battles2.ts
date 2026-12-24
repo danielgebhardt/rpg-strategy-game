@@ -80,8 +80,8 @@ export const BATTLES2: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'salts' },
     ],
     beats: [
-      { id: 'alarm', when: { round: 3 }, come: [{ foe: 'eastsword', at: 'r', dir: 3 }, { foe: 'eastlance', at: 'r', dir: 1 }], say: [{ who: 'constable', text: 'Western spies, loose in the market! Ring the bell! Not that one, that’s lunch!' }] },
-      { id: 'alarm2', when: { round: 6 }, come: [{ foe: 'eastbow', at: 'r', dir: 3 }, { foe: 'eastsword', at: 'r', dir: 1 }] },
+      { id: 'alarm', when: { round: 4 }, come: [{ foe: 'eastsword', at: 'r', dir: 3 }, { foe: 'eastscout', at: 'r', dir: 1 }], say: [{ who: 'constable', text: 'Western spies, loose in the market! Ring the bell! Not that one, that’s lunch!' }] },
+      { id: 'alarm2', when: { round: 7 }, come: [{ foe: 'eastsword', at: 'r', dir: 1 }] },
       { id: 'stand', when: { near: 'constable', tiles: 2 }, say: [{ who: 'constable', text: 'I’ve known this town for fifty years, and there has never been a bridge here. Why would you tell a lie that big?' }, { who: 'joss', text: 'I wouldn’t. That’s what worries me.' }] },
     ],
     gold: 240,
