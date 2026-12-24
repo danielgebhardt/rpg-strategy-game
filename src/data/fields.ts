@@ -1,0 +1,38 @@
+/** Battlefields as text: heights, ground and what stands on it, and marked places. */
+import type { Field, Obj, Terrain } from '../rules/types';
+
+/** One letter for the ground and what stands there. */
+export const LEGEND: Record<string, [Terrain, Obj | null]> = {
+  '.': ['grass', null], ',': ['dirt', null], '=': ['road', null], '#': ['stone', null], '"': ['wheat', null], ':': ['mud', null], s: ['sand', null], _: ['planks', null], f: ['floor', null], r: ['roof', null], '*': ['snow', null], '%': ['rubble', null], k: ['carpet', null],
+  '~': ['shallow', null], w: ['deep', null], ' ': ['void', null],
+  T: ['grass', 'tree'], P: ['grass', 'pine'], D: ['grass', 'dead'], B: ['grass', 'bush'], R: ['grass', 'rock'], S: ['grass', 'stump'], F: ['grass', 'fence'], G: ['grass', 'grave'], h: ['grass', 'hay'], E: ['shallow', 'reeds'], V: ['mud', 'reeds'], X: ['mud', 'dead'],
+  c: ['dirt', 'crate'], b: ['dirt', 'barrel'], o: ['dirt', 'oil'], A: ['dirt', 'cart'], L: ['road', 'lamp'], O: ['stone', 'well'], a: ['dirt', 'tent'], M: ['road', 'stall'], y: ['dirt', 'boat'], q: ['grass', 'post'],
+  W: ['stone', 'wall'], I: ['stone', 'pillar'], U: ['stone', 'statue'], H: ['stone', 'house'], C: ['floor', 'crate'], K: ['floor', 'barrel'], Q: ['floor', 'oil'], t: ['floor', 'table'], z: ['floor', 'shelf'], i: ['floor', 'pillar'], l: ['floor', 'lamp'], g: ['stone', 'lamp'], j: ['stone', 'crate'], e: ['stone', 'beacon'], x: ['planks', 'crate'], u: ['planks', 'oil'], p: ['planks', 'lamp'], n: ['stone', 'bell'],
+};
+
+export interface MapDef {
+  /** ground and things, a letter each */
+  t: string[];
+  /** heights: 0-9, then a-z */
+  z: string[];
+  /** marked places: any letter but '.' and space; a letter may stand on many tiles */
+  m?: string[];
+  /** which side the camera starts on: 0 looks north */
+  view?: number;
+}
+
+export function fieldOf(d: MapDef): Field {
+  const h = d.t.length;
+  const w = d.t[0].length;
+  const f: Field = { w, h, z: [], t: [], o: [], marks: {}, fx: {} };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const [t, o] = LEGEND[d.t[y][x]] ?? LEGEND['.'];
+      f.t.push(t);
+      f.o.push(o);
+      f.z.push(parseInt(d.z[y]?.[x] ?? '0', 36) || 0);
+      const m = d.m?.[y]?.[x];
+      if (m && m !== '.' && m !== ' ') (f.marks[m] ??= []).push([x, y]);
+    }
+  return f;
+}

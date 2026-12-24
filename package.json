@@ -1,0 +1,31 @@
+{
+  "name": "ninth-bridge",
+  "version": "0.1.0",
+  "description": "The Ninth Bridge: a tactics RPG for desktop browsers, in HD-2D (Three.js)",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit -p .",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "npm run build && tsx e2e/play.ts"
+  },
+  "dependencies": {
+    "@fontsource/alegreya": "5.3.1",
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/im-fell-english-sc": "5.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "playwright": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,76 @@
+/** Marks on the tiles: where one may go, whom one can reach, the way there, and the cursor. */
+import * as THREE from 'three';
+import type { Field } from '../rules/types';
+import { topOf } from './space';
+
+export type Mark = 'move' | 'reach' | 'aim' | 'help' | 'danger' | 'place' | 'cast' | 'goal';
+const STYLE: Record<Mark, [color: number, fill: number, edge: number]> = {
+  move: [0x4aa8ff, 0.3, 0.8], reach: [0xff6a50, 0.16, 0.5], aim: [0xff5038, 0.5, 1], help: [0x58e08a, 0.42, 1], danger: [0xb060e0, 0.1, 0.5], place: [0x4aa8ff, 0.34, 0.9], cast: [0xffb030, 0.32, 0.9], goal: [0xffe070, 0.2, 0.8],
+};
+const quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function material(color: number, fill: number, edge: number, o: { ring?: boolean } = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    uniforms: { uC: { value: new THREE.Color(color) }, uF: { value: fill }, uE: { value: edge }, uT: TIME },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 p = vec4(position,1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix*p;\n#endif\ngl_Position = projectionMatrix*modelViewMatrix*p; }',
+    fragmentShader: `varying vec2 vUv; uniform vec3 uC; uniform float uF,uE,uT; void main(){ vec2 p = abs(vUv-0.5)*2.0; float m = max(p.x,p.y); ${
+      o.ring
+        ? 'float c = step(0.55, min(p.x,p.y)+0.001); float b = step(0.8+0.05*sin(uT*5.0), m)*step(m,0.96)*c; float a = b*uE + step(m,0.96)*uF;'
+        : 'if (m > 0.95) discard; float b = step(0.87, m); float g = 0.85+0.15*sin(uT*2.6); float a = mix(uF*g*(0.7+0.5*m), uE*g, b);'
+    } if (a < 0.01) discard; gl_FragColor = vec4(uC*1.15, a); }`,
+  });
+}
+export const TIME = { value: 0 };
+
+export class Overlay {
+  group = new THREE.Group();
+  private sets = new Map<Mark, THREE.InstancedMesh>();
+  private cursor: THREE.Mesh;
+  private dots: THREE.Mesh[] = [];
+  private dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  private dotGeo = new THREE.CircleGeometry(0.11, 10).rotateX(-Math.PI / 2);
+
+  constructor(private f: () => Field) {
+    this.cursor = new THREE.Mesh(quad, material(0xffffff, 0.12, 1, { ring: true }));
+    this.cursor.renderOrder = 4;
+    this.cursor.visible = false;
+    this.group.add(this.cursor);
+  }
+  show(k: Mark, tiles: readonly (readonly [number, number])[]) {
+    this.clear(k);
+    if (!tiles.length) return;
+    const [c, fi, e] = STYLE[k];
+    const m = new THREE.InstancedMesh(quad, material(c, fi, e), tiles.length);
+    const mx = new THREE.Matrix4();
+    tiles.forEach(([x, y], i) => m.setMatrixAt(i, mx.makeTranslation(x + 0.5, topOf(this.f(), x, y) + 0.035, y + 0.5)));
+    m.renderOrder = 3;
+    m.frustumCulled = false;
+    this.sets.set(k, m);
+    this.group.add(m);
+  }
+  clear(...ks: Mark[]) {
+    for (const k of ks.length ? ks : [...this.sets.keys()]) {
+      const m = this.sets.get(k);
+      if (!m) continue;
+      (m.material as THREE.Material).dispose();
+      m.dispose();
+      m.removeFromParent();
+      this.sets.delete(k);
+    }
+  }
+  point(x: number | null, y = 0) {
+    this.cursor.visible = x !== null;
+    if (x !== null) this.cursor.position.set(x + 0.5, topOf(this.f(), x, y) + 0.05, y + 0.5);
+  }
+  path(tiles: readonly (readonly [number, number])[]) {
+    for (const d of this.dots) d.removeFromParent();
+    this.dots = tiles.map(([x, y], i) => {
+      const d = new THREE.Mesh(this.dotGeo, this.dotMat);
+      d.position.set(x + 0.5, topOf(this.f(), x, y) + 0.06, y + 0.5);
+      if (i === tiles.length - 1) d.scale.setScalar(1.7);
+      d.renderOrder = 4;
+      this.group.add(d);
+      return d;
+    });
+  }
+}

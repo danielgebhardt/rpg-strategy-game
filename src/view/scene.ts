@@ -1,0 +1,317 @@
+/** A battlefield (or a stage for a scene) in 3D: ground, things, weather, people, and a camera that goes round it. */
+import * as THREE from 'three';
+import { Anim, inOut } from '../gfx/anim';
+import { Glows, PX, sky, weather } from '../gfx/air';
+import { Fx } from '../gfx/fx';
+import { Geo } from '../gfx/geo';
+import { clamp, lerp } from '../gfx/noise';
+import { U } from '../gfx/patch';
+import type { Ctx3 } from '../gfx/props';
+import { Stage, type Emitter } from '../gfx/stage';
+import { BREAKS } from '../rules/grid';
+import type { Field, Unit } from '../rules/types';
+import { Actor } from './actor';
+import { buildGround, buildWater } from './ground';
+import { LIGHTS } from './moods';
+import { Overlay, TIME } from './overlay';
+import { bedOf, FLOOR, topOf } from './space';
+import { buildThings } from './things';
+
+const Q = Math.PI / 2;
+
+export class Scene {
+  stage: Stage;
+  anim = new Anim();
+  fx: Fx;
+  field!: Field;
+  over: Overlay;
+  actors = new Map<string, Actor>();
+  /** quarter turns of the camera */
+  turn = 0;
+  zoom = 1;
+  private yawTo = Math.PI / 4;
+  private to = new THREE.Vector3();
+  private fixed = new THREE.Group();
+  private loose = new THREE.Group();
+  private air = new THREE.Group();
+  private fires = new Map<number, Emitter>();
+  private lampsFixed: Emitter[] = [];
+  private lampsLoose: Emitter[] = [];
+  private sky?: THREE.Mesh;
+  light = 'day';
+  private t = 0;
+  /** the camera keeps still for the player's own dragging */
+  held = false;
+  shakes = true;
+  /** px the panels take from the foot of the window: the middle of the view moves up by half of it */
+  foot = 0;
+
+  constructor(parent: HTMLElement) {
+    this.stage = new Stage(parent);
+    this.stage.pitch = 0.62;
+    this.stage.sharp = 9;
+    this.stage.soft = 22;
+    this.fx = new Fx(this.stage, this.anim);
+    this.over = new Overlay(() => this.field);
+    this.stage.scene.add(this.fixed, this.loose, this.air, this.over.group);
+    U.uFadeR.value = 1.1;
+  }
+
+  load(f: Field, light: string, units: Unit[], view = 0) {
+    this.clear();
+    this.field = f;
+    this.light = light;
+    const L = LIGHTS[light] ?? LIGHTS.day;
+    this.stage.setMood(L.mood);
+    this.sky?.removeFromParent();
+    this.sky = sky(L.low, L.high, !!L.night);
+    this.stage.scene.add(this.sky);
+    this.stage.skyBlur = 0;
+    this.stage.shadowSpan = Math.max(f.w, f.h) * 0.75 + 3;
+    this.air.clear();
+    if (L.weather) this.air.add(weather(L.weather, (L.amount ?? 1) * 1.4));
+    this.rebuild(true);
+    for (const u of units) this.add(u);
+    this.turn = view;
+    this.yawTo = this.stage.yaw = Math.PI / 4 + view * Q;
+    this.look(f.w / 2, f.h / 2, true);
+    this.stage.settle();
+  }
+  /** The same place at another moment: after a line is struck out, or while placing people. `ground`: it may look different too. */
+  swap(f: Field, units: Unit[], ground = true) {
+    for (const a of this.actors.values()) a.dispose();
+    this.actors.clear();
+    this.anim.clear();
+    this.field = f;
+    if (ground) this.rebuild();
+    for (const u of units) this.add(u);
+  }
+  clear() {
+    for (const a of this.actors.values()) a.dispose();
+    this.actors.clear();
+    this.fires.clear();
+    this.anim.clear();
+    for (const g of [this.fixed, this.loose]) drop(g);
+  }
+
+  private ctx(g: Geo, lamps: Emitter[], glows: Glows): Ctx3 {
+    return {
+      g,
+      h: (x, z) => bedOf(this.field, Math.floor(x), Math.floor(z)),
+      emit: (e) => (lamps.push(e), e),
+      glow: (x, y, z, s, c, a) => (glows.add(x, y, z, s, c, a), new THREE.Object3D()),
+      night: !!LIGHTS[this.light]?.night,
+      indoors: false,
+    };
+  }
+  /** Draws the ground again after it has changed; `all` also what can't be broken. */
+  rebuild(all = false) {
+    const make = (into: THREE.Group, lamps: Emitter[], f: (c: Ctx3) => void) => {
+      drop(into);
+      lamps.length = 0;
+      const g = new Geo();
+      const gl = new Glows();
+      f(this.ctx(g, lamps, gl));
+      g.build(into);
+      const p = gl.build();
+      if (p) into.add(p);
+    };
+    if (all) make(this.fixed, this.lampsFixed, (c) => buildThings(this.field, c, (o) => !BREAKS.has(o) && o !== 'bush' && o !== 'reeds'));
+    make(this.loose, this.lampsLoose, (c) => {
+      buildGround(this.field, c);
+      buildThings(this.field, c, (o) => BREAKS.has(o) || o === 'bush' || o === 'reeds');
+    });
+    const w = buildWater(this.field, LIGHTS[this.light].mood.sky);
+    if (w) this.loose.add(w);
+    this.stage.emitters = [...this.lampsFixed, ...this.lampsLoose, ...this.fires.values()];
+    this.effects();
+    this.stage.settle();
+  }
+  /** Fires, ice, thorns and traps that lie on the tiles now. */
+  private spots = new THREE.Group();
+  effects() {
+    drop(this.spots);
+    this.stage.scene.add(this.spots);
+    const f = this.field;
+    for (const [i, e] of this.fires) if (f.fx[i]?.id !== 'fire') this.fires.delete(i), this.stage.emitters.splice(this.stage.emitters.indexOf(e), 1);
+    const g = new Geo();
+    const gl = new Glows();
+    const c = this.ctx(g, [], gl);
+    for (const [k, v] of Object.entries(f.fx)) {
+      const i = Number(k);
+      const [x, y] = [i % f.w, Math.floor(i / f.w)];
+      const top = topOf(f, x, y);
+      if (v.id === 'fire' && !this.fires.has(i)) {
+        const e: Emitter = { x: x + 0.5, y: top + 0.6, z: y + 0.5, color: 0xff8030, power: 6, range: 5, flicker: 0.6 };
+        this.fires.set(i, e);
+        this.stage.emitters.push(e);
+      }
+      relic(c, v.id, x, top, y, v.side === 'foe');
+    }
+    g.build(this.spots);
+    const p = gl.build();
+    if (p) this.spots.add(p);
+  }
+
+  add(u: Unit): Actor {
+    this.actors.get(u.id)?.dispose();
+    const a = new Actor(u, () => this.field);
+    this.actors.set(u.id, a);
+    this.stage.scene.add(a.group);
+    return a;
+  }
+  remove(id: string) {
+    this.actors.get(id)?.dispose();
+    this.actors.delete(id);
+  }
+
+  // ------------------------------------------------------------------ camera
+
+  look(x: number, y: number, now = false) {
+    const f = this.field;
+    const cx = clamp(x, 1, f.w - 1);
+    const cy = clamp(y, 1, f.h - 1);
+    this.to.set(cx, topOf(f, Math.floor(clamp(cx, 0, f.w - 1)), Math.floor(clamp(cy, 0, f.h - 1))) * 0.7 + 0.5, cy);
+    if (now) this.stage.target.copy(this.to), (this.stage.dist = this.distTo());
+  }
+  lookAt(id: string) {
+    const a = this.actors.get(id);
+    if (a) this.look(a.group.position.x, a.group.position.z);
+  }
+  /** Drags the view by so many pixels. */
+  pan(dx: number, dy: number, now = true) {
+    const s = this.stage;
+    const k = (2 * s.dist * Math.tan((20 * Math.PI) / 180)) / s.cssH;
+    const [a, b] = [-dx * k, (-dy * k) / Math.sin(s.pitch)];
+    const [c, q] = [Math.cos(s.yaw), Math.sin(s.yaw)];
+    const f = this.field;
+    this.to.x = clamp(this.to.x + a * c + b * q, 0, f.w);
+    this.to.z = clamp(this.to.z - a * q + b * c, 0, f.h);
+    if (now) this.stage.target.x = this.to.x, (this.stage.target.z = this.to.z);
+  }
+  spin(d: number) {
+    this.turn += d;
+    this.yawTo = Math.PI / 4 + this.turn * Q;
+  }
+  zoomBy(k: number) {
+    this.zoom = clamp(this.zoom * k, 0.5, 1.75);
+  }
+  private distTo() {
+    return 17.5 / this.zoom;
+  }
+  get turning() {
+    return Math.abs(this.yawTo - this.stage.yaw) > 0.01;
+  }
+
+  /** The tile under the mouse, or the one whose person it is on. */
+  pick(px: number, py: number, people = true): [number, number] | null {
+    const s = this.stage;
+    const v = new THREE.Vector3((px / s.cssW) * 2 - 1, 1 - (py / s.cssH) * 2, 0.5).unproject(s.camera);
+    const o = s.camera.position;
+    const d = v.sub(o).normalize();
+    const f = this.field;
+    let best = Infinity;
+    let hit: [number, number] | null = null;
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        if (f.t[y * f.w + x] === 'void') continue;
+        const t = box(o, d, x, FLOOR, y, x + 1, topOf(f, x, y), y + 1);
+        if (t < best) [best, hit] = [t, [x, y]];
+      }
+    if (people)
+      for (const a of this.actors.values()) {
+        if (a.down) continue;
+        const p = a.group.position;
+        // a card facing the camera
+        const n = { x: Math.sin(s.yaw), z: Math.cos(s.yaw) };
+        const den = d.x * n.x + d.z * n.z;
+        const t = ((p.x - o.x) * n.x + (p.z - o.z) * n.z) / den;
+        if (!(t > 0) || t > best + 0.4) continue;
+        const [hx, hy, hz] = [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t];
+        const side = (hx - p.x) * n.z - (hz - p.z) * n.x;
+        if (Math.abs(side) < 0.3 && hy > p.y && hy < p.y + a.tall * 0.95) [best, hit] = [t, [a.x, a.y]];
+      }
+    return hit;
+  }
+
+  // ------------------------------------------------------------------ the clock
+
+  /** `speed`: how much faster than life battles are played; the camera keeps its own pace. */
+  tick(ms: number, speed = 1) {
+    const s = this.stage;
+    this.t += ms;
+    TIME.value = this.t / 1000;
+    const k = 1 - Math.exp(-ms / 130);
+    s.target.lerp(this.to, k);
+    s.dist = lerp(s.dist, this.distTo(), k);
+    s.yaw = lerp(s.yaw, this.yawTo, 1 - Math.exp(-ms / 110));
+    if (Math.abs(s.yaw - this.yawTo) < 0.0005) s.yaw = this.yawTo;
+    PX.value = s.renderer.domElement.height / (2 * Math.tan((s.camera.fov * Math.PI) / 360));
+    if (!this.shakes) s.shakeT = 0;
+    this.anim.tick(ms * speed);
+    for (const a of this.actors.values()) a.tick(ms * (this.anim.busy ? speed : 1), s.yaw, !a.down);
+    // flames
+    for (const [i] of this.fires) {
+      const [x, y] = [i % this.field.w, Math.floor(i / this.field.w)];
+      const n = ms / 42;
+      if (Math.random() < n) {
+        const at = { x: x + 0.5, y: topOf(this.field, x, y) + 0.12, z: y + 0.5 };
+        this.fx.emit(2, at, Math.random() < 0.5 ? 0xff7020 : 0xffb040, { up: 1.5, v: 0.15, spread: { x: 0.36, y: 0.05, z: 0.36 }, life: 620, size: 0.2, shape: 0, glow: 2.4, drag: 0.6 });
+        if (Math.random() < 0.25) this.fx.emit(1, { ...at, y: at.y + 0.7 }, 0x3a3034, { up: 1, v: 0.1, life: 1100, size: 0.24, glow: 0.7, drag: 0.4, spread: { x: 0.3, y: 0.1, z: 0.3 } });
+      }
+    }
+    this.fx.tick(ms * (this.anim.busy ? speed : 1));
+    U.uFocus.value.copy(s.target);
+    s.render(ms / 1000);
+  }
+  /** Is anything going on that wants a full frame rate? */
+  get busy() {
+    return this.anim.busy || this.turning || this.stage.target.distanceToSquared(this.to) > 0.0004 || this.fires.size > 0;
+  }
+  project(id: string, up = 0): { x: number; y: number } | null {
+    const a = this.actors.get(id);
+    if (!a) return null;
+    const p = a.group.position;
+    return this.stage.project(p.x, p.y + up, p.z);
+  }
+}
+
+function relic(c: Ctx3, id: string, x: number, top: number, y: number, foe: boolean) {
+  const { g } = c;
+  if (id === 'ice') g.box(matOf('ice'), x + 0.5, top - 0.1, y + 0.5, 1, 0.1, 1, { shade: 1.05 });
+  if (id === 'wall') for (let k = 0; k < 7; k++) thorn(c, x + 0.2 + ((k * 37) % 60) / 100, top, y + 0.2 + ((k * 53) % 60) / 100, k);
+  if (id === 'trap' && !foe) {
+    g.lathe(matOf('metal'), x + 0.5, top + 0.02, y + 0.5, [[0.26, 0], [0.26, 0.04], [0.2, 0.05]], 12);
+    for (let k = 0; k < 8; k++) g.box(matOf('metal'), x + 0.5 + Math.cos(k * 0.785) * 0.24, top + 0.04, y + 0.5 + Math.sin(k * 0.785) * 0.24, 0.05, 0.12, 0.05);
+  }
+}
+import { mat as matOf } from '../gfx/geo';
+import { limb } from '../gfx/props';
+function thorn(c: Ctx3, x: number, y: number, z: number, k: number) {
+  const a = k * 1.3;
+  const tip: [number, number, number] = [x + Math.cos(a) * 0.3, y + 0.9 + (k % 3) * 0.2, z + Math.sin(a) * 0.3];
+  limb(c.g, matOf('bark', { color: 0x7a9a50 }), [x, y - 0.1, z], tip, 0.07, 0.02, 5);
+  for (let q = 1; q < 5; q++) c.g.box(matOf('bark', { color: 0xc06a70 }), x + ((tip[0] - x) * q) / 5, y + ((tip[1] - y) * q) / 5, z + ((tip[2] - z) * q) / 5, 0.16, 0.035, 0.035);
+}
+
+function box(o: THREE.Vector3, d: THREE.Vector3, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): number {
+  let lo = 0;
+  let hi = Infinity;
+  for (const [p, q, a, b] of [[o.x, d.x, x0, x1], [o.y, d.y, y0, y1], [o.z, d.z, z0, z1]]) {
+    if (Math.abs(q) < 1e-9) {
+      if (p < a || p > b) return Infinity;
+      continue;
+    }
+    const t0 = (a - p) / q;
+    const t1 = (b - p) / q;
+    lo = Math.max(lo, Math.min(t0, t1));
+    hi = Math.min(hi, Math.max(t0, t1));
+  }
+  return hi >= lo ? lo : Infinity;
+}
+/** Takes everything out of a group and off the graphics card (materials are shared and stay). */
+export function drop(g: THREE.Object3D) {
+  g.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+  g.clear();
+}
+export { inOut };

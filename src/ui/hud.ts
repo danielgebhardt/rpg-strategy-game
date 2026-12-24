@@ -1,0 +1,258 @@
+/** Everything around the battlefield: whose turn comes when, who is who, what can be ordered and what would come of it. Draws only what it is told. */
+import { CLASSES } from '../data/classes';
+import { FOES } from '../data/foes';
+import { VOICES } from '../data/voices';
+import { PERKS } from '../data/perks';
+import { STATUS, WEAPON, ELEM } from '../data/words';
+import { skillOf, type Slot } from '../rules/battle';
+import { alive, byId, moveOf } from '../rules/grid';
+import type { Battle, Elem, Hit, StatusId, Unit } from '../rules/types';
+import type { BattleDef } from '../rules/setup';
+import type { Scene } from '../view/scene';
+import { faceUrl } from '../view/figures';
+import { bar, button, h, img, set } from './dom';
+import { tip } from './tips';
+
+export interface Command {
+  key: string;
+  label: string;
+  sub?: string;
+  /** why not */
+  no?: string | null;
+  on?: boolean;
+  tip?: string;
+  icon?: string;
+  run: () => void;
+}
+const face = (u: Unit) => (u.look.startsWith('thing:') ? h('span', 'thing', '⚙') : img(faceUrl(u.look)));
+/** One word for the strip: Harl Two-Coats is Harl, a Toll Dodger is a Dodger. */
+export const shortName = (u: Unit) => {
+  const w = u.name.split(' ');
+  if (w[0] === 'The') return w[1];
+  if (/^(Ser|Dame|Prior|Brother|Captain|Miller)$/.test(w[0])) return w[1];
+  return u.side !== 'foe' || u.portrait || VOICES[u.id] ? w[0] : w.at(-1)!;
+};
+export const kindOf = (u: Unit) => CLASSES[u.kind]?.name ?? (FOES[u.kind]?.name === u.name ? '' : FOES[u.kind]?.name) ?? '';
+
+export class Hud {
+  el = h('div', 'hud');
+  strip = h('div', 'strip');
+  goal = h('div', 'goalbox');
+  tools = h('div', 'tools');
+  mine = h('div', 'card mine');
+  other = h('div', 'card other');
+  ground = h('div', 'ground');
+  bar = h('div', 'cmds');
+  hint = h('div', 'hintline');
+  tagsEl = h('div', 'tags');
+  /** hint line and orders, one above the other */
+  foot = h('div', 'foot');
+  bannerEl = h('div', 'banner');
+  private tags = new Map<string, { el: HTMLElement; hp: HTMLElement; st: HTMLElement; key: string }>();
+  private floats: { el: HTMLElement; id: string; t: number; x: number; y: number; life: number }[] = [];
+  private stack = new Map<string, number>();
+  onSlot: (id: string | null) => void = () => {};
+  onPick: (id: string) => void = () => {};
+
+  constructor(root: HTMLElement, private s: Scene) {
+    this.el.append(this.tagsEl, this.strip, this.goal, this.tools, this.mine, this.other, this.ground, this.foot, this.bannerEl);
+    this.foot.append(this.hint, this.bar);
+    root.append(this.el);
+  }
+  dispose() {
+    this.el.remove();
+  }
+
+  // ------------------------------------------------------------------ the turn strip
+
+  turns(b: Battle, slots: Slot[], preview = false) {
+    const t0 = slots[0]?.at ?? 0;
+    this.strip.classList.toggle('preview', preview);
+    set(
+      this.strip,
+      slots.map((q, i) => {
+        const u = byId(b, q.id);
+        if (!u) return null;
+        const s = q.skill ? skillOf(q.skill) : null;
+        const c = h('div', `slot ${u.side}${i === 0 && !s ? ' now' : ''}${s ? ' cast' : ''}${u.boss ? ' boss' : ''}`, h('div', 'pic', face(u)), h('span', 'lbl', s ? s.name : i === 0 ? 'Now' : shortName(u)));
+        c.dataset.id = u.id;
+        const n = Math.round(q.at - t0);
+        tip(c, s ? `${s.name}\n${u.name}’s spell lands now.` : `${u.name}\n${i === 0 ? 'It is their turn.' : `Speed ${Math.round(u.spd * 10) / 10}. Comes ${n === 0 ? 'right away' : `in ${n} tick${n > 1 ? 's' : ''}`}.`}`);
+        c.addEventListener('pointerenter', () => this.onSlot(u.id));
+        c.addEventListener('pointerleave', () => this.onSlot(null));
+        c.addEventListener('click', () => this.onPick(u.id));
+        return c;
+      }),
+    );
+  }
+  light(id: string | null) {
+    for (const c of this.strip.children) c.classList.toggle('lit', !!id && (c as HTMLElement).dataset.id === id);
+    for (const [k, t] of this.tags) t.el.classList.toggle('lit', k === id);
+  }
+
+  goals(b: Battle, d: BattleDef, text: string) {
+    set(
+      this.goal,
+      h('div', 'ttl', d.name),
+      h('div', 'want', text),
+      d.lossText && h('div', 'loss', d.lossText),
+      h('div', 'round', `Round ${b.round}`),
+      h('div', 'deeds', d.deeds.map((q) => {
+        const bad = !q.ok(b);
+        return h('div', bad ? 'deed' : 'deed ok', h('i', '', bad ? '○' : '●'), q.text);
+      })),
+    );
+    tip(this.goal.querySelector('.deeds')!, 'Deeds\nThree extra things to manage in this battle. Each one is written in the ledger and pays a little more.');
+  }
+  toolbar(cs: Command[]) {
+    set(this.tools, cs.map((c) => tip(button(`tool${c.on ? ' on' : ''}`, c.run, h('span', '', c.label), h('kbd', '', c.key)), c.tip)));
+  }
+  commands(cs: Command[] | null) {
+    this.bar.classList.toggle('on', !!cs?.length);
+    if (!cs) return set(this.bar);
+    set(
+      this.bar,
+      cs.map((c) => {
+        const e = tip(button(`cmd${c.on ? ' on' : ''}${c.no ? ' off' : ''}`, c.run, h('b', '', h('kbd', '', c.key), c.label), h('small', '', c.no ?? c.sub ?? ' ')), c.tip);
+        return e;
+      }),
+    );
+  }
+  say(text: string, cls = '') {
+    this.hint.className = `hintline ${text ? 'on' : ''} ${cls}`;
+    this.hint.textContent = text;
+  }
+
+  // ------------------------------------------------------------------ cards
+
+  card(into: HTMLElement, u: Unit | null, o: { next?: number; hit?: Hit; extra?: Node[] } = {}) {
+    into.classList.toggle('on', !!u);
+    if (!u) return set(into);
+    into.dataset.side = u.side;
+    const foe = FOES[u.kind];
+    const aff = Object.entries(u.aff ?? {}).filter(([, v]) => v !== 1) as [Elem, number][];
+    const stat = (k: string, v: number, t: string) => tip(h('span', 'stat', h('i', '', k), String(Math.round(v))), t);
+    set(
+      into,
+      h('div', 'head',
+        h('div', `pic ${u.side}`, face(u)),
+        h('div', 'names',
+          h('b', '', u.name),
+          h('small', '', u.thing ? 'Can be broken' : `Level ${u.level}${kindOf(u) ? ` · ${kindOf(u)}` : ''}`),
+          u.thing ? null : h('small', 'dim', `${WEAPON[u.weapon]}${u.reach[1] > 1 ? `, range ${u.reach[0]} to ${u.reach[1]}` : ''}`),
+        ),
+      ),
+      h('div', 'line', h('i', '', 'HP'), bar('hp', u.hp, u.mhp, o.next), h('span', 'num', o.next !== undefined && o.next !== u.hp ? `${u.hp} → ${Math.max(0, o.next)}` : `${u.hp}/${u.mhp}`)),
+      u.mmp > 0 && u.side !== 'foe' && h('div', 'line', h('i', '', 'MP'), bar('mp', u.mp, u.mmp), h('span', 'num', `${u.mp}/${u.mmp}`)),
+      !u.thing && h('div', 'stats', stat('ATK', u.atk, 'Attack\nHow hard blows and arrows land.'), stat('MAG', u.mag, 'Magic\nHow hard spells land, and how well healing works.'), stat('DEF', u.def, 'Defense\nTaken off every blow.'), stat('RES', u.res, 'Resistance\nTaken off every spell.'), stat('SPD', u.spd, 'Speed\nHow soon the next turn comes.'), stat('MOVE', moveOf(u), `Move\nTiles in a turn. Climbs ${u.jump} steps at a time.`)),
+      u.st.length ? h('div', 'sts', u.st.map((q) => tip(h('span', `st ${STATUS[q.id].bad ? 'bad' : 'good'}`, STATUS[q.id].icon, ' ', STATUS[q.id].name, h('em', '', String(q.turns))), `${STATUS[q.id].name}\n${STATUS[q.id].desc}\n· ${q.turns} turn${q.turns === 1 ? '' : 's'} left`))) : null,
+      aff.length || (u.side === 'foe' && (u.perks.length || u.reaction))
+        ? h('div', 'perks',
+            aff.map(([e, v]) => h('span', v > 1 ? 'weakto' : 'strongto', `${v > 1 ? 'Weak to' : v < 0 ? 'Heals from' : 'Resists'} ${ELEM[e].toLowerCase()}`)),
+            [...u.perks, ...(u.reaction ? [u.reaction] : [])].filter((p) => PERKS[p]).slice(0, 4).map((p) => tip(h('span', 'perk', PERKS[p].name), `${PERKS[p].name}\n${PERKS[p].desc}`)),
+          )
+        : null,
+      foe && !o.hit && u.side === 'foe' && h('p', 'about', foe.desc),
+      o.extra ?? null,
+    );
+  }
+
+  // ------------------------------------------------------------------ over their heads
+
+  /** Bars and marks over everyone; `shown` is the health on screen, which lags behind the rules while things play. */
+  heads(b: Battle, active: string | null, now: number) {
+    const k = this.s.zoom;
+    for (const u of b.units) {
+      const a = this.s.actors.get(u.id);
+      if (!a) continue;
+      let t = this.tags.get(u.id);
+      if (!t) {
+        const hp = h('div', 'mini');
+        const st = h('div', 'marks');
+        const el = h('div', `tag ${u.side}${u.boss ? ' boss' : ''}`, st, hp);
+        this.tagsEl.append(el);
+        t = { el, hp, st, key: '' };
+        this.tags.set(u.id, t);
+      }
+      const show = !a.down && a.hp > 0 && a.group.visible;
+      t.el.style.display = show ? '' : 'none';
+      if (!show) continue;
+      const cast = b.pending.some((p) => p.by === u.id);
+      const key = `${a.hp}/${u.mhp}/${u.st.map((q) => q.id).join()}/${cast}/${active === u.id}/${u.asleep !== undefined}`;
+      if (key !== t.key) {
+        t.key = key;
+        const f = h('i');
+        f.style.width = `${Math.max(3, (a.hp / u.mhp) * 100)}%`;
+        set(t.hp, f);
+        t.hp.classList.toggle('low', a.hp <= u.mhp * 0.3);
+        set(t.st, cast ? h('span', 'casting', '…') : null, u.asleep !== undefined ? h('span', 'good', 'z') : null, u.st.map((q) => h('span', STATUS[q.id].bad ? 'bad' : 'good', STATUS[q.id].icon)));
+        t.el.classList.toggle('active', active === u.id);
+      }
+      const p = this.s.project(u.id, a.tall + 0.02);
+      if (p) t.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%) scale(${Math.min(1.25, Math.max(0.7, k)).toFixed(2)})`;
+    }
+    for (const [id, t] of this.tags) if (!byId(b, id)) t.el.remove(), this.tags.delete(id);
+    this.floats = this.floats.filter((f) => {
+      f.t = f.t || now;
+      const q = (now - f.t) / f.life;
+      if (q >= 1) return f.el.remove(), false;
+      const p = this.s.project(f.id, 1.2);
+      if (p) [f.x, f.y] = [p.x, p.y];
+      f.el.style.transform = `translate(${f.x.toFixed(1)}px, ${(f.y - 34 * (1 - (1 - q) ** 3)).toFixed(1)}px) translate(-50%, -50%) scale(${(q < 0.12 ? 0.6 + q * 5 : 1.05 - Math.min(0.05, q * 0.1)).toFixed(2)})`;
+      f.el.style.opacity = q > 0.72 ? String((1 - q) / 0.28) : '1';
+      return true;
+    });
+    if (!this.floats.length) this.stack.clear();
+  }
+  float(id: string, text: string, cls: string, slow = 1) {
+    const n = this.floats.filter((f) => f.id === id).length;
+    const el = h('div', `float ${cls}`, text);
+    el.style.marginTop = `${-n * 22}px`;
+    this.tagsEl.append(el);
+    this.floats.push({ el, id, t: 0, x: -999, y: -999, life: 1150 / slow });
+  }
+  get floating() {
+    return this.floats.length > 0;
+  }
+  clearTags() {
+    for (const t of this.tags.values()) t.el.remove();
+    this.tags.clear();
+    for (const f of this.floats) f.el.remove();
+    this.floats = [];
+  }
+
+  banner(text: string, cls = '') {
+    set(this.bannerEl, h('div', cls, text));
+    this.bannerEl.className = 'banner on';
+  }
+  unbanner() {
+    this.bannerEl.className = 'banner';
+  }
+
+  tile(title: string, notes: string[], height: number | null) {
+    this.ground.classList.toggle('on', !!title);
+    set(this.ground, h('b', '', title), height !== null && h('span', '', `Height ${height}`), notes.map((n) => h('small', '', n)));
+  }
+
+  /** What an order would do, on the right above the foe's card. */
+  forecast(b: Battle, hits: Hit[], wash?: (h: Hit) => string | null): Node[] {
+    return hits.slice(0, 5).map((q) => {
+      const t = byId(b, q.id)!;
+      const total = q.amount + (q.flank?.reduce((a, f) => a + f.amount, 0) ?? 0);
+      const heal = q.amount < 0;
+      return h('div', `fc ${heal ? 'heal' : ''}`,
+        h('div', 'fcn', img(faceUrl(t.look.startsWith('thing:') ? 'mon:wolf' : t.look), t.look.startsWith('thing:') ? 'hide' : ''), h('b', '', t.name), q.fell && h('em', 'fell', 'falls')),
+        h('div', 'fcv',
+          q.amount !== 0 && h('span', 'big', heal ? `+${-q.amount}` : String(q.amount)),
+          q.flank?.map((f) => h('span', 'plus', `+${f.amount} ${byId(b, f.by)?.name.split(' ')[0] ?? ''}`)),
+          !heal && h('span', 'pc', `${q.chance}%`),
+          q.amount !== 0 && h('span', 'after', `${t.hp} → ${Math.max(0, Math.min(t.mhp, t.hp - total))}`),
+        ),
+        q.notes.length || q.give.length || wash?.(q)
+          ? h('div', 'fcs', q.notes.map((n) => h('span', '', n)), q.give.map((g: StatusId) => h('span', STATUS[g].bad ? 'bad' : 'good', STATUS[g].name)), wash?.(q) && h('span', 'push', wash(q)))
+          : null,
+      );
+    });
+  }
+}
+export { alive };
