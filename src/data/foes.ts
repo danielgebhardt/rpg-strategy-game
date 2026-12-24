@@ -1,0 +1,123 @@
+/** Everyone the company fights. Stats at level 1 and per level, like the classes; `level` is set by the battle. */
+import type { AiKind, Elem, WeaponKind } from '../rules/types';
+import type { Grown } from './classes';
+
+export interface Phase {
+  /** starts when health falls to this share */
+  below: number;
+  /** said on screen: what it does, never how to beat it */
+  text: string;
+  skills?: string[];
+  perks?: string[];
+  /** drops these perks */
+  sheds?: string[];
+  reaction?: string;
+  atk?: number;
+  spd?: number;
+  move?: number;
+  ai?: AiKind;
+  /** changes how it is drawn */
+  look?: string;
+  /** brings these along, at the mark */
+  calls?: { foe: string; n: number; mark: string; level?: number };
+}
+export interface Foe {
+  id: string;
+  name: string;
+  look: string;
+  portrait?: string;
+  weapon: WeaponKind;
+  reach?: [number, number];
+  hp: Grown;
+  mp?: number;
+  atk: Grown;
+  mag?: Grown;
+  def: Grown;
+  res: Grown;
+  spd: number;
+  move: number;
+  jump: number;
+  eva: number;
+  skills: string[];
+  perks?: string[];
+  reaction?: string;
+  ai: AiKind;
+  boss?: boolean;
+  heavy?: boolean;
+  thing?: boolean;
+  aff?: Partial<Record<Elem, number>>;
+  gold?: number;
+  drop?: string;
+  phases?: Phase[];
+  /** a line or two for the card */
+  desc: string;
+}
+
+const f = (o: Partial<Foe> & Pick<Foe, 'id' | 'name' | 'look' | 'weapon' | 'desc'>): Foe => ({ hp: [28, 3.6], mp: 12, atk: [9, 1], mag: [4, 0.4], def: [6, 0.7], res: [4, 0.5], spd: 9.5, move: 4, jump: 2, eva: 6, skills: [], ai: 'bold', gold: 14, ...o });
+
+const LIST: Foe[] = [
+  // ------------------------------------------------------------------ the west road: dodgers, deserters, the Regent's men
+  f({ id: 'dodger', name: 'Toll Dodger', look: 'dodger', weapon: 'dagger', hp: [24, 3.2], spd: 10, eva: 10, desc: 'Would rather fight than pay. That says something about the toll, or about them.' }),
+  f({ id: 'dodgerbow', name: 'Dodger Archer', look: 'dodgerbow', weapon: 'bow', hp: [21, 2.8], atk: [9, 0.95], def: [4, 0.5], jump: 3, eva: 10, ai: 'archer', desc: 'Stands on things and shoots.' }),
+  f({ id: 'dodgerboss', name: 'Harl Two-Coats', look: 'harl', weapon: 'axe', hp: [40, 4], atk: [11, 1.1], def: [7, 0.8], skills: ['f_cleave', 'f_rally'], gold: 60, desc: 'Wears a western coat over an eastern one, and hopes nobody asks.' }),
+  f({ id: 'deserter', name: 'Deserter', look: 'deserter', weapon: 'sword', hp: [29, 3.8], atk: [9.5, 1.05], desc: 'Left the war, kept the sword.' }),
+  f({ id: 'deserterbow', name: 'Deserter Bowman', look: 'deserterbow', weapon: 'bow', hp: [23, 3], atk: [9, 1], def: [4, 0.55], ai: 'archer', jump: 3, skills: ['f_firearrow'], desc: 'Carries a pot of coals, which is a worry in a wheat field.' }),
+  f({ id: 'torcher', name: 'Torcher', look: 'torcher', weapon: 'staff', hp: [24, 3], atk: [7, 0.8], mag: [10, 1.05], def: [4, 0.5], res: [6, 0.7], spd: 9, skills: ['ember', 'f_oil'], ai: 'archer', aff: { fire: 0.5 }, gold: 20, desc: 'Burns things for money. Would do it for less.' }),
+  f({ id: 'bruiser', name: 'Bruiser', look: 'bruiser', weapon: 'hammer', hp: [40, 4.8], atk: [11, 1.15], def: [8, 0.85], res: [3, 0.4], spd: 8, move: 3, skills: ['f_shove'], eva: 0, gold: 24, desc: 'Slow. It has never once been a problem for him.' }),
+  f({ id: 'westsword', name: 'Western Regular', look: 'westsword', weapon: 'sword', hp: [32, 4], atk: [10, 1.05], def: [8, 0.85], skills: ['f_shieldup'], gold: 20, desc: 'Paid on the first of the month. Mostly.' }),
+  f({ id: 'westspear', name: 'Western Pikeman', look: 'westspear', weapon: 'spear', reach: [1, 2], hp: [32, 4], atk: [10, 1.1], def: [8, 0.8], spd: 9, skills: ['f_charge'], gold: 20, desc: 'Reaches over his friends to get at yours.' }),
+  f({ id: 'westbow', name: 'Western Crossbow', look: 'westbow', weapon: 'bow', reach: [2, 4], hp: [25, 3.1], atk: [10.5, 1.1], def: [6, 0.6], spd: 8.5, ai: 'archer', skills: ['f_aimed'], gold: 20, desc: 'Takes a while to load, and then you know about it.' }),
+  f({ id: 'westshield', name: 'Western Shieldbearer', look: 'westshield', weapon: 'sword', hp: [34, 4.4], atk: [9, 0.95], def: [9, 0.95], res: [5, 0.5], spd: 8, move: 3, eva: 0, perks: ['shieldfront', 'cover'], skills: ['f_shove'], ai: 'bold', gold: 26, desc: 'A door with a man behind it.' }),
+  f({ id: 'westpriest', name: 'Field Surgeon', look: 'westpriest', weapon: 'staff', hp: [24, 3], atk: [6, 0.7], mag: [9, 0.95], def: [5, 0.5], res: [8, 0.8], skills: ['f_mend'], ai: 'healer', gold: 24, drop: 'salve', desc: 'Not here to fight. Very much in the way.' }),
+  f({ id: 'corvin', name: 'Ser Corvin Hale', look: 'corvin', portrait: 'corvin', weapon: 'sword', hp: [70, 7], mp: 40, atk: [12, 1.15], def: [11, 1], res: [7, 0.7], spd: 9.5, move: 4, eva: 0, perks: ['shieldfront', 'steady'], reaction: 'counter', skills: ['f_charge', 'f_cleave', 'f_shieldup'], ai: 'bold', boss: true, gold: 180, drop: 'waxseal',
+    phases: [{ below: 0.45, text: 'Ser Corvin throws his shield aside and takes his sword in both hands.', sheds: ['shieldfront'], perks: ['bloodrush'], skills: ['whirl', 'f_charge', 'oldcut'], atk: 1.2, spd: 1.25, look: 'corvin2' }], desc: 'The Regent’s right hand. Behind that shield he has not been touched in eleven years.' }),
+
+  // ------------------------------------------------------------------ the east
+  f({ id: 'eastscout', name: 'Eastern Scout', look: 'eastscout', weapon: 'dagger', hp: [26, 3.4], atk: [9.5, 1.05], def: [5, 0.6], spd: 11, move: 5, jump: 3, eva: 14, perks: ['surefoot'], skills: ['f_poison'], gold: 18, desc: 'Knows the marsh better than you do.' }),
+  f({ id: 'eastbow', name: 'Eastern Longbow', look: 'eastbow', weapon: 'bow', reach: [2, 6], hp: [24, 3], atk: [9.5, 1.05], def: [4, 0.5], res: [5, 0.6], jump: 3, ai: 'archer', skills: ['f_firearrow'], gold: 20, desc: 'Six feet of yew, and a very long memory.' }),
+  f({ id: 'eastsword', name: 'Eastern Guard', look: 'eastsword', weapon: 'sword', hp: [31, 4], atk: [10, 1.1], def: [7, 0.8], res: [6, 0.6], spd: 10, reaction: 'counter', gold: 20, desc: 'Swears by a princess half the kingdom says isn’t there.' }),
+  f({ id: 'eastlance', name: 'Eastern Lancer', look: 'eastlance', weapon: 'spear', reach: [1, 2], hp: [32, 4], atk: [11, 1.15], def: [7, 0.8], res: [5, 0.5], jump: 5, skills: ['f_charge', 'vault'], gold: 24, desc: 'Sees a wall and thinks of it as a step.' }),
+  f({ id: 'eastwitch', name: 'Reed Witch', look: 'eastwitch', weapon: 'rod', hp: [22, 2.8], mp: 24, atk: [5, 0.5], mag: [10, 1.1], def: [4, 0.45], res: [8, 0.85], ai: 'archer', skills: ['spark', 'frost'], gold: 26, drop: 'tonic', desc: 'Prefers it when you stand in the water.' }),
+  f({ id: 'averilfoe', name: 'Averil Rook', look: 'averil', portrait: 'averil', weapon: 'spear', reach: [1, 2], hp: [74, 6], mp: 40, atk: [12, 1.15], def: [9, 0.9], res: [6, 0.6], spd: 11, move: 5, jump: 6, eva: 10, skills: ['thrust', 'vault', 'brace'], reaction: 'counter', boss: true, gold: 0, desc: 'A knight of the east, with orders she keeps rereading.' }),
+
+  // ------------------------------------------------------------------ the marsh and the wood
+  f({ id: 'wolf', name: 'Marsh Wolf', look: 'mon:wolf', weapon: 'claw', hp: [24, 3.4], atk: [9.5, 1.1], def: [4, 0.6], spd: 11.5, move: 6, jump: 3, eva: 12, perks: ['packhunter', 'surefoot'], skills: ['f_bite'], gold: 8, desc: 'Comes at you from two sides, because that has always worked.' }),
+  f({ id: 'alpha', name: 'Old Grey', look: 'mon:alpha', weapon: 'claw', hp: [46, 5], atk: [11, 1.15], def: [6, 0.8], spd: 11, move: 6, jump: 3, eva: 8, perks: ['packhunter', 'surefoot'], skills: ['f_howl', 'f_bite'], gold: 40, desc: 'The others look at him before they do anything.' }),
+  f({ id: 'boar', name: 'Thornback Boar', look: 'mon:boar', weapon: 'claw', hp: [40, 5], atk: [11, 1.2], def: [7, 0.8], res: [3, 0.4], spd: 8.5, move: 5, perks: ['charge'], skills: ['f_charge'], eva: 0, gold: 12, desc: 'Runs in a straight line. The trick is not being on it.' }),
+  f({ id: 'poacher', name: 'Poacher', look: 'poacher', weapon: 'bow', hp: [26, 3.2], atk: [10, 1.05], def: [5, 0.55], jump: 4, eva: 14, ai: 'archer', skills: ['pin', 'f_poison'], perks: ['surefoot'], gold: 18, desc: 'Used to work with Petra. Thinks she owes him.' }),
+  f({ id: 'bettfoe', name: 'Bett Crake', look: 'bett', portrait: 'bett', weapon: 'axe', hp: [66, 6], mp: 30, atk: [13, 1.2], def: [7, 0.75], spd: 10, move: 5, jump: 4, skills: ['hew', 'whirl', 'roar'], reaction: 'counter', boss: true, gold: 0, desc: 'Runs the wood, and everything that goes missing in it.' }),
+
+  // ------------------------------------------------------------------ out of the river
+  f({ id: 'sallowling', name: 'Sallowling', look: 'mon:sallow', weapon: 'claw', hp: [26, 3.4], atk: [8, 0.9], mag: [9, 1], def: [5, 0.6], res: [6, 0.6], spd: 8.5, move: 4, eva: 0, perks: ['swim', 'surefoot'], skills: ['f_grasp'], aff: { light: 1.5, dark: 0.5, ice: 0.7 }, gold: 0, desc: 'Pale, cold and wet. It seems to be looking for someone.' }),
+  f({ id: 'sallowtall', name: 'Tall Sallowling', look: 'mon:sallowtall', weapon: 'claw', reach: [1, 2], hp: [38, 4.6], atk: [10, 1.05], mag: [10, 1.05], def: [6, 0.7], res: [7, 0.7], spd: 8, move: 3, eva: 0, perks: ['swim'], skills: ['f_drag', 'f_grasp'], aff: { light: 1.5, dark: 0.5, ice: 0.7 }, gold: 0, desc: 'Its arms are the wrong length. It holds them out anyway.' }),
+  f({ id: 'sallowchild', name: 'Small Sallowling', look: 'mon:sallowsmall', weapon: 'claw', hp: [16, 2.2], atk: [7, 0.8], mag: [8, 0.9], def: [3, 0.4], res: [5, 0.5], spd: 11, move: 5, eva: 15, perks: ['swim'], skills: ['f_forget'], ai: 'archer', aff: { light: 1.5, dark: 0.5 }, gold: 0, desc: 'Hums something. You almost know the tune.' }),
+  f({ id: 'coat', name: 'The Man in the Coat', look: 'mon:coat', weapon: 'claw', reach: [1, 2], hp: [78, 7], mp: 60, atk: [11, 1.1], mag: [11, 1.1], def: [7, 0.8], res: [8, 0.8], spd: 9, move: 3, eva: 0, boss: true, heavy: true, perks: ['swim', 'rooted'], skills: ['f_drag', 'f_grasp', 'f_wail'], aff: { light: 1.3, dark: 0.5, ice: 0.7 }, gold: 60, drop: 'cellarkey',
+    phases: [{ below: 0.55, text: 'The water rises, and more of them stand up out of it.', calls: { foe: 'sallowchild', n: 2, mark: 'r' } }], desc: 'It has buttoned its coat wrong. It keeps trying to fix it.' }),
+
+  // ------------------------------------------------------------------ the Order of the Span
+  f({ id: 'orderguard', name: 'Spanwarden', look: 'orderguard', weapon: 'hammer', hp: [36, 4.4], atk: [10.5, 1.1], def: [9, 0.95], res: [8, 0.8], spd: 8.5, move: 3, skills: ['f_shove', 'f_shieldup'], gold: 26, desc: 'The Order builds the bridges. These are the people who stand on them.' }),
+  f({ id: 'orderchain', name: 'Linkbearer', look: 'orderchain', weapon: 'hammer', hp: [31, 4], atk: [10, 1.1], def: [7, 0.8], res: [7, 0.7], skills: ['f_chain', 'f_net'], gold: 28, desc: 'Swings a length of bridge chain, and does not let go of the other end.' }),
+  f({ id: 'orderchoir', name: 'Cantor', look: 'orderchoir', weapon: 'staff', hp: [25, 3.1], mp: 30, atk: [6, 0.6], mag: [10, 1.05], def: [5, 0.55], res: [10, 1], ai: 'archer', skills: ['f_smite', 'f_hymn', 'f_hush'], gold: 30, drop: 'tonic', desc: 'Sings the river to sleep every evening. It works on people too.' }),
+  f({ id: 'ordermend', name: 'Almsbrother', look: 'ordermend', weapon: 'staff', hp: [27, 3.3], mp: 30, atk: [6, 0.6], mag: [9, 0.95], def: [6, 0.6], res: [10, 1], ai: 'healer', skills: ['f_mend', 'bless'], gold: 28, drop: 'salts', desc: 'Oswin used to be one. He doesn’t like fighting them.' }),
+  f({ id: 'sapper', name: 'Order Sapper', look: 'sapper', weapon: 'dagger', hp: [27, 3.4], atk: [9, 1], def: [6, 0.65], res: [6, 0.6], spd: 9.5, move: 4, jump: 3, ai: 'goal', skills: [], perks: ['fireproof'], gold: 30, drop: 'firepot', desc: 'Knows exactly which stone to take out.' }),
+  f({ id: 'prior', name: 'Prior Wendel', look: 'prior', portrait: 'prior', weapon: 'staff', hp: [92, 7.5], mp: 80, atk: [8, 0.8], mag: [12, 1.15], def: [8, 0.85], res: [12, 1.1], spd: 9.5, move: 3, eva: 5, boss: true, skills: ['f_smite', 'f_hush', 'f_hymn'], perks: ['clearhead'], reaction: 'chill', gold: 220, drop: 'orderkey',
+    phases: [{ below: 0.6, text: 'The Prior closes his book, and the shelves start to move.', skills: ['f_smite', 'thornwall', 'f_wail'], calls: { foe: 'orderguard', n: 2, mark: 'r' } }], desc: 'Keeps the shelves in order. Will not say what is on them.' }),
+  f({ id: 'heron', name: 'The Heron', look: 'heron', portrait: 'heron', weapon: 'sword', hp: [120, 9], mp: 80, atk: [14, 1.25], mag: [8, 0.8], def: [9, 0.9], res: [9, 0.9], spd: 13, move: 6, jump: 8, eva: 20, boss: true, skills: ['settle', 'vault', 'dust'], reaction: 'slip', perks: ['steady', 'clearhead'], gold: 0, desc: 'Captain of the eastern vanguard. Nobody has seen her face.' }),
+  f({ id: 'ottoline', name: 'Dame Ottoline Vry', look: 'ottoline', portrait: 'ottoline', weapon: 'hammer', reach: [1, 2], hp: [130, 10], mp: 99, atk: [13, 1.25], mag: [12, 1.15], def: [10, 1], res: [10, 1], spd: 9, move: 4, jump: 3, eva: 0, boss: true, heavy: true, skills: ['f_cleave', 'f_smite', 'f_toll'], perks: ['rooted'], gold: 300, drop: 'bellclapper',
+    phases: [
+      { below: 0.66, text: 'She strikes the bell once. Everyone on her side is suddenly quicker on their feet.', skills: ['f_cleave', 'f_toll', 'f_peal'] },
+      { below: 0.33, text: 'She strikes the bell twice, and hangs her cloak on the rail.', skills: ['whirl', 'f_toll', 'f_smite'], atk: 1.15, spd: 1.25, perks: ['bloodrush'], look: 'ottoline2' },
+    ], desc: 'Rings the hours for the Order. Wears four rings on one hand, and doesn’t remember why.' }),
+
+  // ------------------------------------------------------------------ things that stand there and can be broken
+  f({ id: 'brace', name: 'Bridge Brace', look: 'thing:brace', weapon: 'claw', hp: [44, 3], mp: 0, atk: [0, 0], def: [6, 0.4], res: [4, 0.4], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Three hundred years old. It holds up more than it looks.' }),
+  f({ id: 'ram', name: 'Siege Ram', look: 'thing:ram', weapon: 'hammer', hp: [80, 8], atk: [14, 1.3], def: [12, 1], res: [3, 0.3], spd: 6, move: 2, jump: 1, eva: 0, heavy: true, ai: 'goal', skills: ['ram'], perks: ['rooted', 'steady'], aff: { fire: 1.7 }, gold: 60, desc: 'Oak, wet hides and forty angry men. The hides are drying out.' }),
+  f({ id: 'charge', name: 'Powder Keg', look: 'thing:keg', weapon: 'claw', hp: [10, 0], mp: 0, atk: [0, 0], def: [0, 0], res: [0, 0], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Wedged in under the arch. The fuse is short.' }),
+  f({ id: 'chapel', name: 'Winch', look: 'thing:winch', weapon: 'claw', hp: [36, 3], mp: 0, atk: [0, 0], def: [5, 0.4], res: [4, 0.4], spd: 0, move: 0, jump: 0, eva: 0, thing: true, heavy: true, ai: 'still', gold: 0, desc: 'Holds the gate shut.' }),
+
+  // ------------------------------------------------------------------ people to keep safe
+  f({ id: 'miller', name: 'Miller Agnes', look: 'miller', portrait: 'miller', weapon: 'staff', hp: [26, 3], atk: [5, 0.5], def: [5, 0.5], res: [5, 0.5], spd: 8, move: 3, ai: 'runner', desc: 'Has told them twice already that the mill isn’t for sale.' }),
+  f({ id: 'millhand', name: 'Mill Hand', look: 'millhand', weapon: 'staff', hp: [22, 2.6], atk: [5, 0.5], def: [4, 0.4], res: [4, 0.4], spd: 8.5, move: 3, ai: 'runner', desc: 'Is sixteen, and would like to be seventeen.' }),
+  f({ id: 'wagon', name: 'Toll Wagon', look: 'thing:wagon', weapon: 'claw', hp: [60, 5], mp: 0, atk: [0, 0], def: [8, 0.6], res: [6, 0.5], spd: 8, move: 2, jump: 1, eva: 0, heavy: true, thing: false, ai: 'runner', desc: 'A year of tolls, two barrels of salt fish and one friar.' }),
+];
+export const FOES: Record<string, Foe> = Object.fromEntries(LIST.map((e) => [e.id, e]));
