@@ -30,6 +30,10 @@ export class Overlay {
   group = new THREE.Group();
   private sets = new Map<Mark, THREE.InstancedMesh>();
   private cursor: THREE.Mesh;
+  /** where the cursor is, if it is on the field */
+  get at() {
+    return this.cursor.visible ? this.cursor.position : null;
+  }
   private dots: THREE.Mesh[] = [];
   private dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
   private dotGeo = new THREE.CircleGeometry(0.11, 10).rotateX(-Math.PI / 2);

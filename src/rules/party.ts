@@ -79,7 +79,7 @@ export function foeUnit(kind: string, id: string, level: number, x: number, y: n
   // the company grows by gear and talents as well as by levels, so foes make up for it from level 6 on
   const more = side === 'foe' && !e.thing ? Math.max(0, level - 5) : 0;
   const hp = Math.round(n(e.hp) * (1 + (e.boss ? 0.02 : 0.065) * more));
-  const hard = 1 + 0.032 * more;
+  const hard = 1 + 0.032 * more + 0.05 * Math.min(4, more);
   return {
     id, name: e.name, side, level, kind, look: e.look, portrait: e.portrait, x, y, dir, hp, mhp: hp, mp: e.mp ?? 0, mmp: e.mp ?? 0, ct: 0,
     atk: Math.round(n(e.atk) * hard), mag: Math.round(n(e.mag) * hard), def: n(e.def), res: n(e.res), spd: e.spd ? Math.round((e.spd + level * 0.08) * 10) / 10 : 0, move: e.move, jump: e.jump, eva: e.eva,

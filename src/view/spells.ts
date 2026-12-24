@@ -18,18 +18,19 @@ export interface Cast {
 }
 const mid = (c: Cast, [x, y]: [number, number], up = 0.6): V => ({ x: x + 0.5, y: topOf(c.s.field, x, y) + up, z: y + 0.5 });
 
-async function shot(c: Cast, o: { color?: number; arc?: number; ms?: number; trail?: number; model: THREE.Object3D; spin?: number }) {
+async function shot(c: Cast, o: { color?: number; arc?: number; ms?: number; trail?: number; streak?: number; model: THREE.Object3D; spin?: number }) {
   const { s, from, to } = c;
   const d = Math.hypot(to.x - from.x, to.z - from.z);
   const m = o.model;
   s.fx.group.add(m);
   const arc = o.arc ?? d * 0.12;
   let last = new THREE.Vector3(from.x, from.y, from.z);
-  await s.anim.run(o.ms ?? 90 + d * 45, (k) => {
+  await s.anim.run(o.ms ?? 110 + d * 42, (k) => {
     const p = new THREE.Vector3(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k + Math.sin(k * Math.PI) * arc, from.z + (to.z - from.z) * k);
     m.position.copy(p);
     if (o.spin) m.rotation.z += o.spin;
     else if (p.distanceToSquared(last) > 1e-5) m.lookAt(p.clone().add(p.clone().sub(last)));
+    if (o.streak) for (let q = 0; q < 3; q++) s.fx.emit(1, { x: last.x + (p.x - last.x) * (q / 3), y: last.y + (p.y - last.y) * (q / 3), z: last.z + (p.z - last.z) * (q / 3) }, o.streak, { v: 0, life: 190, size: 0.075, glow: 1.5, spread: { x: 0.01, y: 0.01, z: 0.01 }, wait: 1 });
     if (o.trail) s.fx.emit(2, p, o.trail, { v: 0.15, life: 260, size: 0.1, glow: 2.2, spread: { x: 0.05, y: 0.05, z: 0.05 } });
     last = p;
   }, linear);
@@ -48,9 +49,17 @@ function arrow(fire = false) {
   for (const m of [a, t, f]) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(m.geometry.getAttribute('position').count * 3).fill(1), 3));
   return g;
 }
+/** the star where a blow lands */
+const star = (c: Cast, at: V, color = 0xffe0a0, size = 1.7, ms = 230) => void c.s.fx.quad('hit', at, size, size, color, ms, { rot: Math.random() });
+/** the way from one point to another as it looks on the screen */
+const across = (c: Cast) => {
+  const [p, q] = [c.s.stage.project(c.from.x, c.from.y, c.from.z), c.s.stage.project(c.to.x, c.to.y, c.to.z)];
+  return Math.atan2(p.y - q.y, q.x - p.x);
+};
 const sparks = (c: Cast, at: V, color = 0xffe0a0, n = 12) => c.s.fx.emit(n, at, color, { v: 2.6, up: 1, g: 5, life: 360, size: 0.08, glow: 2.4 });
 const slash = (c: Cast, color: number, w = 1.9, rot = -0.5) => {
   void c.s.fx.quad('slash', c.to, w, w, color, 260, { rot, flip: c.s.stage.project(c.to.x, c.to.y, c.to.z).x < c.s.stage.project(c.from.x, c.from.y, c.from.z).x });
+  star(c, c.to, color, w * 0.75, 200);
   sparks(c, c.to);
 };
 const each = (c: Cast, f: (p: V, i: number) => void, gap = 45) => Promise.all(c.tiles.map((t, i) => c.s.anim.wait(1 + i * gap).then(() => f(mid(c, t), i))));
@@ -59,14 +68,23 @@ const PLAY: Record<string, (c: Cast) => Promise<unknown> | void> = {
   slash: (c) => slash(c, 0xfff0d8),
   chop: (c) => (slash(c, 0xffd0a0, 2.3, -1.2), c.s.stage.shake(0.1, 200)),
   bash: (c) => {
-    void c.s.fx.quad('ring', c.to, 2, 2, 0xffe8c0, 300);
-    c.s.fx.emit(16, c.to, 0xe8d8b8, { v: 3, life: 380, size: 0.12, g: 4 });
+    star(c, c.to, 0xffd890, 2.5, 280);
+    void c.s.fx.quad('ring', { ...c.to, y: c.to.y - 0.55 }, 2.8, 2.8, 0xffe8c0, 340, { flat: true });
+    c.s.fx.emit(20, c.to, 0xe8d8b8, { v: 3.4, life: 420, size: 0.13, g: 4 });
     c.s.stage.shake(0.14, 240);
   },
   thrust: (c) => {
-    const rot = Math.atan2(c.s.stage.project(c.from.x, c.from.y, c.from.z).y - c.s.stage.project(c.to.x, c.to.y, c.to.z).y, c.s.stage.project(c.to.x, c.to.y, c.to.z).x - c.s.stage.project(c.from.x, c.from.y, c.from.z).x);
-    void c.s.fx.quad('wind', c.to, 2.4, 0.9, 0xe0f0ff, 260, { rot });
-    sparks(c, c.to, 0xe0f0ff);
+    const rot = across(c);
+    // everyone on the line of a long thrust is run through at once
+    const far = c.tiles.length > 1 ? mid(c, c.tiles[c.tiles.length - 1]) : c.to;
+    const at = { x: (c.from.x + far.x) / 2, y: (c.from.y + far.y) / 2, z: (c.from.z + far.z) / 2 };
+    const d = Math.hypot(far.x - c.from.x, far.z - c.from.z);
+    void c.s.fx.quad('stab', at, d + 1.3, 0.85, 0xc8e4ff, 280, { rot });
+    for (const t of c.tiles.length > 1 ? c.tiles : [null]) {
+      const p = t ? mid(c, t) : c.to;
+      star(c, p, 0xc8e4ff, 1.3, 210);
+      sparks(c, p, 0xe0f0ff, 9);
+    }
   },
   sweep: (c) => each(c, (p, i) => (void c.s.fx.quad('slash', p, 1.7, 1.7, 0xfff0d8, 240, { rot: -0.2 + i * 0.3 }), sparks(c, p, 0xffe0a0, 7))),
   whirl: (c) => {
@@ -75,12 +93,17 @@ const PLAY: Record<string, (c: Cast) => Promise<unknown> | void> = {
   },
   bite: (c) => (void c.s.fx.quad('bite', c.to, 1.5, 1.5, 0xff6050, 330), c.s.fx.emit(10, c.to, 0xc03030, { v: 2, g: 6, life: 420, size: 0.09, glow: 1.1 })),
   quake: (c) => {
-    c.s.stage.shake(0.24, 420);
-    return each(c, (p) => c.s.fx.emit(12, { ...p, y: p.y - 0.5 }, 0xb09878, { v: 1.6, up: 2.8, g: 7, life: 560, size: 0.13, glow: 1 }), 20);
+    c.s.stage.shake(0.26, 460);
+    void c.s.fx.quad('ring', { ...c.to, y: c.to.y - 0.58 }, 4.2, 4.2, 0xe0c090, 460, { flat: true });
+    return each(c, (p, i) => {
+      for (let k = 0; k < 4; k++) void c.s.fx.spike({ x: p.x + Math.sin(k * 1.7 + i) * 0.3, y: p.y - 0.6, z: p.z + Math.cos(k * 1.7 + i) * 0.3 }, 0.34 + ((k * 7 + i * 3) % 5) * 0.06, 0x8a7660, 560 + k * 40, { lean: Math.sin(k * 3 + i) * 0.4, wide: 0.42 });
+      c.s.fx.emit(12, { ...p, y: p.y - 0.5 }, 0xb09878, { v: 1.8, up: 3, g: 7, life: 600, size: 0.14, glow: 1 });
+    }, 24);
   },
   arrow: async (c) => {
-    await shot(c, { model: arrow() });
-    sparks(c, c.to, 0xffffff, 7);
+    await shot(c, { model: arrow(), streak: 0xe8f0ff });
+    star(c, c.to, 0xf0f4ff, 1.25, 190);
+    sparks(c, c.to, 0xffffff, 8);
   },
   firearrow: async (c) => {
     await shot(c, { model: arrow(true), trail: 0xff8030 });
@@ -110,14 +133,23 @@ const PLAY: Record<string, (c: Cast) => Promise<unknown> | void> = {
       ),
     ),
   hook: async (c) => {
-    await shot(c, { model: arrow(), arc: 0.2 });
+    await shot(c, { model: arrow(), arc: 0.2, streak: 0xd0b880 });
+    // the rope goes taut
+    for (let k = 1; k < 12; k++) c.s.fx.emit(1, { x: c.from.x + ((c.to.x - c.from.x) * k) / 12, y: c.from.y + ((c.to.y - c.from.y) * k) / 12, z: c.from.z + ((c.to.z - c.from.z) * k) / 12 }, 0xd0b880, { v: 0, life: 420, size: 0.08, glow: 1.1, spread: { x: 0, y: 0, z: 0 }, wait: 1 });
+    star(c, c.to, 0xe0e0f0, 1.4, 220);
     sparks(c, c.to, 0xe0e0f0, 8);
   },
   net: async (c) => {
-    void c.s.fx.quad('ring', c.to, 2.6, 2.6, 0xe0d8b0, 380);
-    await each(c, (p) => c.s.fx.emit(8, p, 0xd8cca0, { v: 1.2, life: 420, size: 0.08, glow: 1 }), 30);
+    const w = c.tiles.length > 1 ? 3.1 : 1.5;
+    const y = c.to.y - 0.5;
+    await c.s.fx.quad('net', { ...c.to, y: y + 1.5 }, w, w, 0xe8d8a8, 260, { flat: true, each: (m, k) => (m.position.set(c.to.x, y + 1.7 * (1 - k * k), c.to.z), m.scale.set(w * (0.4 + 0.6 * k), 1, w * (0.4 + 0.6 * k)), ((m.material as THREE.ShaderMaterial).uniforms.uK.value = 0.14 + k * 0.3)) });
+    void c.s.fx.quad('net', { ...c.to, y: y + 0.05 }, w, w, 0xe8d8a8, 520, { flat: true, each: (m, k) => ((m.material as THREE.ShaderMaterial).uniforms.uK.value = 0.44 + k * 0.56) });
+    await each(c, (p) => c.s.fx.emit(7, { ...p, y: p.y - 0.4 }, 0xd8cca0, { v: 1.4, up: 0.8, g: 4, life: 380, size: 0.09, glow: 1 }), 12);
   },
-  trap: (c) => c.s.fx.emit(10, { ...c.to, y: c.to.y - 0.5 }, 0xb0a080, { v: 1, up: 1.4, g: 5, life: 360, size: 0.08, glow: 1 }),
+  trap: (c) => {
+    void c.s.fx.quad('mark', { ...c.to, y: c.to.y - 0.58 }, 1.3, 1.3, 0xffb060, 560, { flat: true, each: (m, k) => ((m.material as THREE.ShaderMaterial).uniforms.uK.value = k, m.scale.setScalar(1.7 - 0.6 * Math.min(1, k * 2))) });
+    c.s.fx.emit(16, { ...c.to, y: c.to.y - 0.5 }, 0xb0a080, { v: 1.2, up: 1.6, g: 5, life: 420, size: 0.1, glow: 1 });
+  },
   fire: async (c) => {
     await shot(c, { model: new THREE.Group(), trail: 0xff8030, arc: 0.5 });
     c.s.fx.glow(c.to, 0xff6a20, 3.4);
@@ -126,8 +158,8 @@ const PLAY: Record<string, (c: Cast) => Promise<unknown> | void> = {
   firebig: (c) => {
     c.s.stage.shake(0.18, 360);
     return each(c, (p) => {
-      c.s.fx.glow(p, 0xff5a18, 3.6, 520);
-      c.s.fx.emit(26, { ...p, y: p.y - 0.4 }, 0xff8a30, { v: 1.4, up: 3.4, life: 760, size: 0.2, glow: 2.8, drag: 1.6 });
+      c.s.fx.glow(p, 0xff5a18, 2.6, 460);
+      c.s.fx.emit(24, { ...p, y: p.y - 0.4 }, 0xff7a28, { v: 1.4, up: 3.4, life: 760, size: 0.17, glow: 2, drag: 1.6 });
     });
   },
   ice: (c) =>
@@ -144,17 +176,21 @@ const PLAY: Record<string, (c: Cast) => Promise<unknown> | void> = {
       c.s.stage.setWash(0, 0);
       await c.s.anim.wait(40);
     }
+    star(c, c.to, 0xa8c8ff, 1.8, 240);
+    void c.s.fx.quad('ring', { ...c.to, y: c.to.y - 0.58 }, 2.6, 2.6, 0x90b8ff, 380, { flat: true });
     c.s.fx.emit(20, c.to, 0xd0e4ff, { v: 3.4, life: 340, size: 0.09, glow: 3, shape: 1 });
   },
   storm: async (c) => {
-    c.s.fx.dim(0x101828, 0.35);
     await each(c, (p) => (void c.s.fx.quad('bolt', { ...p, y: p.y + 2.4 }, 1.3, 6, 0xc8dcff, 190), c.s.fx.light(p, 0xa0c0ff, 26, 180), c.s.fx.emit(8, p, 0xd0e4ff, { v: 3, life: 300, size: 0.08, glow: 3 })), 55);
     c.s.stage.shake(0.2, 300);
-    c.s.fx.dim(0, 0);
   },
   wind: (c) => each(c, (p) => (void c.s.fx.quad('wind', p, 2, 1.5, 0xd0ffe8, 420), c.s.fx.emit(6, p, 0xe0fff0, { v: 2, life: 420, size: 0.07, glow: 1.4 }))),
   wave: (c) => each(c, (p) => (void c.s.fx.quad('wave', p, 1.9, 1.5, 0x60b8e8, 480), c.s.fx.emit(10, p, 0xb0e4ff, { v: 1.4, up: 2, g: 6, life: 520, size: 0.1, glow: 1.4 }))),
-  thorns: (c) => each(c, (p) => c.s.fx.emit(16, { ...p, y: p.y - 0.5 }, 0x7ab050, { v: 1, up: 2.2, g: 5, life: 480, size: 0.12, glow: 1.2 })),
+  thorns: (c) =>
+    each(c, (p, i) => {
+      for (let k = 0; k < 6; k++) void c.s.anim.wait(1 + k * 28).then(() => c.s.fx.spike({ x: p.x + Math.sin(k * 2.4 + i) * 0.32, y: p.y - 0.6, z: p.z + Math.cos(k * 2.4 + i) * 0.32 }, 0.5 + ((k * 5 + i) % 4) * 0.09, k % 3 ? 0x4f7a34 : 0x6a5a30, 620, { lean: Math.sin(k * 2.9 + i) * 0.6, wide: 0.17 }));
+      c.s.fx.emit(12, { ...p, y: p.y - 0.5 }, 0x8ac060, { v: 1, up: 2.2, g: 5, life: 480, size: 0.11, glow: 1.2 });
+    }),
   dark: async (c) => {
     void c.s.fx.quad('eclipse', c.to, 2.2, 2.2, 0x8a50d8, 560);
     c.s.fx.emit(26, c.to, 0x7a48c0, { v: 0.4, inward: 1.6, spread: { x: 1, y: 1, z: 0.5 }, life: 520, size: 0.12, glow: 2 });
@@ -171,18 +207,17 @@ const PLAY: Record<string, (c: Cast) => Promise<unknown> | void> = {
     await c.s.anim.wait(180);
   },
   lightbig: (c) => {
-    void c.s.fx.quad('sun', c.from, 4.4, 4.4, 0xffd870, 700);
+    void c.s.fx.quad('sun', { ...c.from, y: c.from.y + 1.2 }, 3, 3, 0xffc860, 700);
+    void c.s.fx.quad('ring', { ...c.from, y: c.from.y - 0.5 }, 6, 6, 0xffe0a0, 640, { flat: true });
     c.s.fx.light(c.from, 0xffe8a0, 40, 600);
     return each(c, (p) => c.s.fx.emit(6, p, 0xfff0c0, { v: 1.4, up: 1, life: 520, size: 0.1, shape: 1, glow: 2.6 }), 14);
   },
   bell: async (c) => {
-    c.s.fx.dim(0x201810, 0.3);
     void c.s.fx.quad('ring', c.to, 4.6, 4.6, 0xffd890, 700);
     await c.s.anim.wait(120);
     void c.s.fx.quad('ring', c.to, 3.2, 3.2, 0xffe8b0, 520);
     c.s.stage.shake(0.2, 420);
     await each(c, (p) => (void c.s.fx.quad('beam', { ...p, y: p.y + 1.7 }, 0.9, 5, 0xffe0a0, 420), c.s.fx.emit(8, p, 0xfff0c0, { v: 1.6, life: 460, size: 0.1, glow: 2.4 })), 30);
-    c.s.fx.dim(0, 0);
   },
   heal: (c) => each(c, (p) => (c.s.fx.emit(18, { ...p, y: p.y - 0.4 }, 0x90f0a0, { v: 0.3, up: 1.7, life: 800, size: 0.11, shape: 1, glow: 2.2, drag: 0.6 }), c.s.fx.light(p, 0x90ffb0, 9, 500), void c.s.fx.quad('glow', p, 2, 2, 0x60d080, 520)), 25),
   raise: async (c) => {
@@ -195,7 +230,7 @@ const PLAY: Record<string, (c: Cast) => Promise<unknown> | void> = {
     void c.s.fx.quad('ring', { ...c.from, y: c.from.y + 0.4 }, 2.4, 2.4, 0xffe0a0, 460);
     return each(c, (p) => c.s.fx.emit(9, p, 0xffe0a0, { v: 0.4, up: 1.6, life: 560, size: 0.09, glow: 2 }), 20);
   },
-  smoke: (c) => each(c, (p) => c.s.fx.emit(24, p, 0xb8b0c0, { v: 1.4, up: 0.6, life: 640, size: 0.24, glow: 0.8, drag: 3 }), 20),
+  smoke: (c) => each(c, (p) => c.s.fx.emit(24, p, 0xa09aac, { v: 1.4, up: 0.6, life: 800, size: 0.34, glow: 0.6, drag: 3, shape: 2 }), 20),
   comet: (c) => {
     c.s.stage.shake(0.34, 500);
     void c.s.fx.quad('ring', { ...c.to, y: c.to.y - 0.4 }, 4.4, 4.4, 0xc0e0ff, 520, { flat: true });
@@ -212,4 +247,6 @@ export const SHOTS = new Set(['arrow', 'firearrow', 'volley', 'axe', 'hook']);
 export async function playSpell(look: string, c: Cast) {
   await (PLAY[look] ?? PLAY.slash)(c);
 }
+/** How dark it gets around each kind of magic, so that the magic is what shines. */
+export const GLOOM: Record<string, [number, number]> = { storm: [0x101828, 0.42], bolt: [0x101828, 0.34], bell: [0x201810, 0.34], light: [0x181420, 0.28], lightbig: [0x181420, 0.3], dark: [0x0c0618, 0.42], firebig: [0x180a08, 0.3], fire: [0x180a08, 0.22], ice: [0x081020, 0.28], wail: [0x081418, 0.34], raise: [0x101418, 0.28] };
 export { inQuad };

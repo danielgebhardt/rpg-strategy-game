@@ -44,7 +44,7 @@ const BASE: Klass[] = [
   }),
   base({
     id: 'shieldman', name: 'Shieldman', desc: 'A wall with a sense of humor. Takes blows meant for others and shoves people off things.', weapon: 'hammer',
-    hp: [42, 5], mp: [10, 0.8], atk: [11, 1.05], mag: [3, 0.3], def: [12, 1.1], res: [4, 0.5], spd: [8.5, 0.07], move: 3, jump: 2, eva: 8,
+    hp: [42, 5], mp: [10, 0.8], atk: [11, 1.05], mag: [3, 0.3], def: [12, 1.1], res: [4, 0.5], spd: [9, 0.08], move: 4, jump: 2, eva: 8,
     skills: [[1, 'bash'], [1, 'goad'], [3, 'rampart'], [6, 'quake'], [17, 'mountain']], perks: ['cover'], reaction: 'brace', talents: [[4, 'stout', 'rested'], [11, 'secondwind', 'laststand'], [15, 'shover', 'hearth']], into: ['bulwark', 'breaker'],
   }),
   base({

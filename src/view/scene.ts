@@ -404,7 +404,11 @@ export class Scene {
     this.fx.tick(ms * (this.anim.busy ? speed : 1));
     if (this.battle) U.uFocus.value.lerp(this.eye, k);
     else U.uFocus.value.copy(s.target);
+    if (this.battle) U.uField.value.set(this.field.w, this.field.h, -Math.sin(s.yaw), -Math.cos(s.yaw));
+    else U.uField.value.set(0, 0, 0, 0);
     let n = 0;
+    // the tile being pointed at comes first
+    if (this.battle && this.over.at) U.uWatch.value[n++].set(this.over.at.x, this.over.at.y + 0.2, this.over.at.z);
     for (const a of this.actors.values()) {
       if (a.down || n >= WATCH) continue;
       U.uWatch.value[n++].copy(a.group.position).y += a.tall * 0.45;

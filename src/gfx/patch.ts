@@ -12,6 +12,8 @@ export const U = {
   /** everyone on the field: what stands in front of them is cut away a little, too */
   uWatch: { value: Array.from({ length: WATCH }, () => new THREE.Vector3()) },
   uWatchN: { value: 0 },
+  /** the field's width and depth (0 = none), and which way the camera looks along x and z: what stands at the near edges thins out */
+  uField: { value: new THREE.Vector4() },
   uCloud: { value: 0 },
   uWind: { value: 1 },
   /** night lies east of this column (Mood.nightX); far away = nowhere */
@@ -85,7 +87,7 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts = {}): T {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vW; uniform float uTime; uniform vec3 uFocus; uniform float uFadeR; uniform vec3 uWatch[${WATCH}]; uniform int uWatchN; uniform float uCloud; uniform float uNightX;
+        varying vec3 vW; uniform float uTime; uniform vec3 uFocus; uniform float uFadeR; uniform vec3 uWatch[${WATCH}]; uniform int uWatchN; uniform vec4 uField; uniform float uCloud; uniform float uNightX;
         ${NIGHT_AT}
         float cHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float cNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -114,6 +116,15 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts = {}): T {
             float along = dot(rel, dir);
             if (far - along < 0.5) continue;
             k = max(k, 0.8 * smoothstep(0.95, 0.5, length(rel - dir * along)) * smoothstep(0.5, 0.9, far - along));
+          }
+          if (uField.x > 0.0) {
+            // how far in from the two edges next to the camera, and how much of the field lies behind this point
+            float edge = min(uField.z > 0.0 ? vW.x : uField.x - vW.x, uField.w > 0.0 ? vW.z : uField.y - vW.z);
+            vec3 way = normalize(rel);
+            vec2 hit = vW.xz + way.xz * max(0.0, (vW.y - uFocus.y + 0.6) / max(0.05, -way.y));
+            vec2 room = min(hit, uField.xy - hit);
+            float hides = smoothstep(0.0, 0.6, min(room.x, room.y)) * smoothstep(1.0, 1.8, distance(hit, vW.xz));
+            k = max(k, 0.62 * hides * smoothstep(3.0, 1.6, edge));
           }
           float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
           if (k > d) discard;
