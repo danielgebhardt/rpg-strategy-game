@@ -68,7 +68,7 @@ export const BATTLES1: BattleDef[] = [
     ],
     beats: [
       { id: 'behind', when: { round: 3 }, come: [{ foe: 'dodger', at: 'r', dir: 3 }, { foe: 'dodger', at: 'r', dir: 3 }],
-        say: [{ who: 'petra', text: 'Two more, behind us! They came up the far road while we were looking at these ones.' }, { who: 'ingram', text: 'Then somebody planned this. Joss, turn two of ours around. Nobody gets a back for free.' }] },
+        say: [{ who: 'petra', text: 'Two more, behind us! They came up the far road while we were watching the first ones.' }, { who: 'ingram', text: 'Then somebody planned this. Joss, turn two of ours around. Nobody gets a back for free.' }] },
       { id: 'harlhurt', when: { hp: 'harl', below: 0.5 }, say: [{ who: 'harl', mood: 'angry', text: 'It’s four coppers! We should have paid the four coppers!' }] },
     ],
     gold: 120,
@@ -283,7 +283,7 @@ export const BATTLES1: BattleDef[] = [
           { who: 'averil', mood: 'sad', text: '“Light the beacon. Burn the village of Tarrow. Leave no one who saw you.” There are people in Tarrow. I counted forty. They were hanging out laundry.' },
           { who: 'coyle', mood: 'angry', text: 'Rook! Light it, or step aside for somebody who will!' },
           { who: 'averil', text: 'I will do neither, Lieutenant. I believe that makes me a traitor. Sergeant, may I stand on your side? I can fill out the paperwork later.' },
-          { who: 'joss', text: 'Left of Dunstan. Mind the drop.' },
+          { who: 'joss', text: 'Stand to the left of Dunstan, and watch the edge.' },
         ] },
     ],
     gold: 260,
@@ -327,7 +327,7 @@ export const BATTLES1: BattleDef[] = [
     ],
     beats: [
       { id: 'second', when: { round: 3 }, come: [{ foe: 'westshield', at: 'w', dir: 1 }, { foe: 'westsword', at: 'w', dir: 1 }, { foe: 'eastwitch', at: 'e', dir: 3 }, { foe: 'eastlance', at: 'e', dir: 3 }],
-        say: [{ who: 'averil', text: 'That is the green horn. The whole eastern vanguard is behind those soldiers.' }, { who: 'petra', text: 'And the whole west is behind these ones. Whose side are we on, exactly?' }, { who: 'ingram', text: 'The bridge’s.' }] },
+        say: [{ who: 'averil', text: 'That is the green horn. The whole eastern vanguard is behind those soldiers.' }, { who: 'petra', text: 'And the whole west is behind the others. Whose side are we on, exactly?' }, { who: 'ingram', text: 'The bridge’s.' }] },
       { id: 'order', when: { round: 4 }, come: [{ foe: 'brace', at: 'x', id: 'b1' }, { foe: 'brace', at: 'x', id: 'b2' }, { foe: 'brace', at: 'x', id: 'b3' }], goals: [{ kind: 'break', ids: ['b1', 'b2', 'b3'] }], goalText: 'Break the three braces that hold the bridge up.',
         say: [
           { who: 'ingram', text: 'Listen to me. Whoever has this bridge in the morning will win the war by spring, and will do it by burning the other bank.' },

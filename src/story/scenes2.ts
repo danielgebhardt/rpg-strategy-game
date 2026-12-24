@@ -65,7 +65,7 @@ export const SCENES2: SceneDef[] = [
       joss: You have eleven months left, and I have the book.
       petra: I hate that book.
       > pose joss cast0
-      ~ Joss opens the ledger at the last page. He writes: “Bridge closed. Seven crossed. Captain I. Vale stayed.” He counts again and corrects the seven to a six.
+      ~ Joss opens the ledger at the last page. He writes: “Bridge closed. Everyone crossed. Captain I. Vale stayed.” He reads it again and strikes out the word “everyone.”
       > pose joss
       joss: He told me to look things up. I still don’t know what he meant. Let’s go and get dry.
     `,

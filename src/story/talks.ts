@@ -147,7 +147,7 @@ export const TALKS: TalkDef[] = [
     `,
   },
   {
-    id: 'sixdays', who: ['petra', 'oswin'], after: 'house', title: 'Counting', text: `
+    id: 'sixdays', who: ['petra', 'oswin'], after: 'house', until: 'osk', title: 'Counting', text: `
       petra: That’s one day gone, Brother.
       oswin: I know, Petra. I’m counting too.
       petra: I’ve known a lot of men who were about to tell me something. They mostly never did.
