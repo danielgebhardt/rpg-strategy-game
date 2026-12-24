@@ -156,7 +156,7 @@ export const SCENES1: SceneDef[] = [
       oswin: You must be the escort. I’m Brother Oswin, of the Order of the Span. I collect the tolls for the dead.
       dunstan: The dead pay a toll?
       oswin: Their families do. One copper for each name, so that the Order says it aloud on the bridges once a year. This wagon is everything your end of the river gave us, and some salt fish.
-      sorrel: Why does the wagon need five of us?
+      sorrel: Why does the wagon need four of us?
       petra: Because there are people in the reeds. I can see two, and I’m not supposed to be able to, so there are more.
       joss: Those are eastern colors. What would the east want with a wagon of coppers?
       oswin: I don’t think it’s the coppers they want, Sergeant. There are books on this wagon as well.
@@ -487,7 +487,7 @@ export const SCENES1: SceneDef[] = [
       petra (angry): Dunstan.
       > wait 500
       > pose bettfoe
-      bettfoe (happy): Five years. You great soft idiot.
+      bettfoe (happy): Five years. You big softhearted idiot.
       > walk bettfoe 9,4
       bettfoe: There are soldiers all over my wood. Red ones on Monday, green ones on Wednesday. They cut my trees and they scare the pigs. It isn’t fun anymore.
       joss: We have a bridge. It’s about to get a lot worse than this.
