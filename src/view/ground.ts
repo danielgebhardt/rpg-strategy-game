@@ -110,9 +110,17 @@ export function buildGround(f: Field, c: Ctx3): void {
         else quad(top, topMat, shade);
       }
       const base = u !== null ? u * HS - 0.75 : top;
+      const low = (a: number, b: number) => inside(x + a, y + b) && solidTop(x + a, y + b) < base - 0.3;
       for (const [dx, dy] of N4) {
         const to = solidTop(x + dx, y + dy);
         if (to >= base - 0.01) continue;
+        // light catches the rim of a drop, so that it shows from above, too
+        if (u === null && t !== 'roof' && !isWater(f, i) && low(dx, dy)) rim(g, topMat, x, y, dx, dy, base, low(dy, dx), low(-dy, -dx));
+        // a beach runs out under the water
+        if ((t === 'sand' || t === 'mud') && inside(x + dx, y + dy) && isWater(f, (y + dy) * f.w + x + dx)) {
+          const beach = (a: number, b: number) => inside(x + a, y + b) && (f.t[(y + b) * f.w + x + a] === 'sand' || f.t[(y + b) * f.w + x + a] === 'mud') && inside(x + a + dx, y + b + dy) && isWater(f, (y + b + dy) * f.w + x + a + dx);
+          slope(g, topMat, x, y, dx, dy, base, to, beach);
+        }
         const edge = !inside(x + dx, y + dy);
         const m = SIDE[t];
         // earth below the first step of anything built
@@ -150,6 +158,32 @@ function edgeOf(x: number, y: number, dx: number, dy: number, out = 0): [number,
   if (dy === -1) return [x + 1, y - out, x, y - out];
   if (dx === 1) return [x + 1 + out, y + 1, x + 1 + out, y];
   return [x - out, y, x - out, y + 1];
+}
+/** Sand going down into the water, drawn in at the ends where no other beach goes on beside it. */
+function slope(g: Geo, m: THREE.Material, x: number, y: number, dx: number, dy: number, hi: number, to: number, on: (a: number, b: number) => boolean) {
+  const [ax, az, bx, bz] = edgeOf(x, y, dx, dy);
+  const [tx, tz] = [Math.sign(bx - ax), Math.sign(bz - az)];
+  const out = 0.44;
+  const [ca, cb] = [on(-tx, -tz) ? 0 : 0.26, on(tx, tz) ? 0 : 0.26];
+  const lo = to + 0.01;
+  const shade = (_x: number, py: number) => 0.66 + 0.3 * ((py - lo) / (hi - lo));
+  const A: V3 = [ax + dx * out + tx * ca, lo, az + dy * out + tz * ca];
+  const B: V3 = [bx + dx * out - tx * cb, lo, bz + dy * out - tz * cb];
+  g.quad(m, [ax, hi, az], [bx, hi, bz], B, A, { uv: [dx ? az : ax, 0, 1, 0.6], shade });
+  if (ca) g.quad(m, [ax, hi, az], [ax, hi, az], A, [ax, lo, az], { uv: [0, 0, 0.4, 0.5], shade: 0.7, n: [-tx, 0.5, -tz] });
+  if (cb) g.quad(m, [bx, hi, bz], [bx, hi, bz], [bx, lo, bz], B, { uv: [0, 0, 0.4, 0.5], shade: 0.7, n: [tx, 0.5, tz] });
+}
+/** A lighter strip along the edge a tile drops off at; `l` and `r`: the drop goes on round that corner. */
+function rim(g: Geo, m: THREE.Material, x: number, y: number, dx: number, dy: number, hi: number, l: boolean, r: boolean) {
+  const w = 0.09;
+  const [ax, az, bx, bz] = edgeOf(x, y, dx, dy);
+  // towards the middle of the tile, a little short of a corner that has a strip of its own
+  const [ix, iz] = [-dx * w, -dy * w];
+  const [tx, tz] = [Math.sign(bx - ax), Math.sign(bz - az)];
+  const [ca, cb] = tx + tz > 0 ? [r, l] : [l, r];
+  const k = (on: boolean) => (on ? w : 0);
+  const p: V3[] = [[ax + ix + tx * k(ca), hi + 0.004, az + iz + tz * k(ca)], [bx + ix - tx * k(cb), hi + 0.004, bz + iz - tz * k(cb)], [bx, hi + 0.004, bz], [ax, hi + 0.004, az]];
+  g.quad(m, p[0], p[1], p[2], p[3], { uv: [dx ? az : ax, 0.3, 1, w], shade: 1.75, cast: false });
 }
 function side(g: Geo, m: THREE.Material, x: number, y: number, dx: number, dy: number, hi: number, lo: number, s: number) {
   const [ax, az, bx, bz] = edgeOf(x, y, dx, dy);

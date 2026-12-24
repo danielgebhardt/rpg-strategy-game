@@ -1,12 +1,17 @@
 /** Shader extras shared by every lit material: drifting cloud shade, wind, and a dithered window so nothing hides the party. */
 import * as THREE from 'three';
 
+/** how many can be looked out for */
+export const WATCH = 20;
 export const U = {
   uTime: { value: 0 },
   /** the leader's position (chest height) */
   uFocus: { value: new THREE.Vector3() },
   /** 0 = off */
   uFadeR: { value: 1.5 },
+  /** everyone on the field: what stands in front of them is cut away a little, too */
+  uWatch: { value: Array.from({ length: WATCH }, () => new THREE.Vector3()) },
+  uWatchN: { value: 0 },
   uCloud: { value: 0 },
   uWind: { value: 1 },
   /** night lies east of this column (Mood.nightX); far away = nowhere */
@@ -80,7 +85,7 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts = {}): T {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vW; uniform float uTime; uniform vec3 uFocus; uniform float uFadeR; uniform float uCloud; uniform float uNightX;
+        varying vec3 vW; uniform float uTime; uniform vec3 uFocus; uniform float uFadeR; uniform vec3 uWatch[${WATCH}]; uniform int uWatchN; uniform float uCloud; uniform float uNightX;
         ${NIGHT_AT}
         float cHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float cNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -92,14 +97,26 @@ export function patch<T extends THREE.Material>(m: T, o: PatchOpts = {}): T {
         ${
           o.fade
             ? `if (uFadeR > 0.0) {
-          vec3 dir = normalize(uFocus - cameraPosition);
           vec3 rel = vW - cameraPosition;
-          float along = dot(rel, dir);
-          float ahead = length(uFocus - cameraPosition) - along;
-          float off = length(rel - dir * along);
-          float k = smoothstep(uFadeR, uFadeR * 0.55, off) * smoothstep(0.55, 1.1, ahead);
+          float k = 0.0;
+          {
+            vec3 to = uFocus - cameraPosition;
+            float far = length(to);
+            vec3 dir = to / far;
+            float along = dot(rel, dir);
+            k = 0.93 * smoothstep(uFadeR, uFadeR * 0.55, length(rel - dir * along)) * smoothstep(0.55, 1.1, far - along);
+          }
+          for (int i = 0; i < ${WATCH}; i++) {
+            if (i >= uWatchN) break;
+            vec3 to = uWatch[i] - cameraPosition;
+            float far = length(to);
+            vec3 dir = to / far;
+            float along = dot(rel, dir);
+            if (far - along < 0.5) continue;
+            k = max(k, 0.8 * smoothstep(0.95, 0.5, length(rel - dir * along)) * smoothstep(0.5, 0.9, far - along));
+          }
           float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-          if (k * 0.93 > d) discard;
+          if (k > d) discard;
         }`
             : ''
         }`,

@@ -31,6 +31,8 @@ const AURA: Partial<Record<StatusId, number>> = { poison: 0x60c040, stun: 0xe0d0
 export class Playback {
   /** how the leap that has just begun lands */
   private leapt = 'vault';
+  /** where the last blow came from */
+  private from: { x: number; z: number } | null = null;
   constructor(private s: Scene, private hooks: Hooks) {}
 
   async play(b: Battle, evs: Ev[]) {
@@ -99,11 +101,23 @@ export class Playback {
         a.strike('hurt');
         const [x, z] = [a.group.position.x, a.group.position.z];
         hooks.refresh();
-        await s.anim.run(260, (k) => {
-          a.flash(k < 0.3 ? 0xffffff : 0xff4030, (1 - k) * 0.8);
-          const w = Math.sin(k * 26) * 0.06 * (1 - k);
-          a.group.position.x = x + w;
-          a.group.position.z = z - w;
+        // a blow stops the picture for an instant and rocks whoever it lands on, harder the more it takes
+        const weight = Math.min(1, e.n / Math.max(1, a.mhp * 0.45));
+        const [bx, bz] = this.from && !e.how ? [x - this.from.x, z - this.from.z] : [0, 0];
+        const bl = Math.hypot(bx, bz);
+        const back = bl > 0.1 ? 0.1 + 0.18 * weight : 0;
+        if (back) {
+          s.punch = Math.max(s.punch, 0.03 + 0.06 * weight);
+          if (weight > 0.35) s.stage.shake(0.05 + 0.12 * weight, 180);
+          a.flash(0xffffff, 0.95);
+          await s.anim.wait(35 + 45 * weight);
+        }
+        await s.anim.run(240, (k) => {
+          a.flash(k < 0.25 ? 0xffffff : 0xff4030, (1 - k) * 0.8);
+          const w = Math.sin(k * 26) * 0.05 * (1 - k);
+          const r = back * (k < 0.2 ? k / 0.2 : 1 - ((k - 0.2) / 0.8) ** 0.7);
+          a.group.position.x = x + w + (bl ? (bx / bl) * r : 0);
+          a.group.position.z = z - w + (bl ? (bz / bl) * r : 0);
         });
         a.group.position.x = x;
         a.group.position.z = z;
@@ -160,24 +174,47 @@ export class Playback {
       case 'walk': {
         const a = this.act(e.id);
         if (!a) return;
-        a.walk(true);
-        const far = e.path.length;
-        for (const [x, y] of e.path) {
-          const [x0, y0] = [a.x, a.y];
+        // one glide over the whole way, tile by tile inside it
+        const way: [number, number][] = [[a.x, a.y], ...e.path];
+        const pace = Math.max(112, 168 - e.path.length * 6);
+        const legs = e.path.map(([x, y], i) => {
+          const [x0, y0] = way[i];
           const [h0, h1] = [topOf(s.field, x0, y0), topOf(s.field, x, y)];
-          a.dir = x > x0 ? 1 : x < x0 ? 3 : y > y0 ? 2 : 0;
-          const jump = Math.abs(h1 - h0) > 0.15;
-          sfx('step');
-          s.look(x + 0.5, y + 0.5);
-          await anim.run(jump ? 210 : Math.max(105, 165 - far * 6), (k) => {
-            a.at(x0 + 0.5 + (x - x0) * k, h0 + (h1 - h0) * (jump ? (h1 > h0 ? Math.min(1, k * 1.7) : Math.max(0, k * 1.7 - 0.7)) : k), y0 + 0.5 + (y - y0) * k);
-            a.jump(jump ? Math.sin(k * Math.PI) * 0.28 : 0);
-          }, linear);
-          [a.x, a.y] = [x, y];
-          a.jump(0);
+          const hop = Math.abs(h1 - h0) > 0.15;
+          return { x0, y0, x, y, h0, h1, hop, ms: hop ? 190 + Math.min(120, Math.abs(h1 - h0) * 45) : pace };
+        });
+        const all = legs.reduce((q, l) => q + l.ms, 0);
+        let on = -1;
+        const arrive = (i: number) => {
+          const l = legs[i];
+          [a.x, a.y] = [l.x, l.y];
           a.settle();
-          if (s.field.t[y * s.field.w + x] === 'shallow') s.fx.emit(6, { x: x + 0.5, y: topOf(s.field, x, y) + 0.1, z: y + 0.5 }, 0xc0e8f0, { v: 0.8, up: 1.6, g: 6, life: 360, size: 0.07, glow: 1.2 });
-        }
+          if (l.hop) s.fx.emit(5, { x: l.x + 0.5, y: l.h1 + 0.05, z: l.y + 0.5 }, 0xc8bca0, { v: 0.9, up: 0.5, g: 3, life: 300, size: 0.08, glow: 0.9 });
+          if (s.field.t[l.y * s.field.w + l.x] === 'shallow') s.fx.emit(6, { x: l.x + 0.5, y: l.h1 + 0.1, z: l.y + 0.5 }, 0xc0e8f0, { v: 0.8, up: 1.6, g: 6, life: 360, size: 0.07, glow: 1.2 });
+        };
+        const begin = (i: number) => {
+          const l = legs[i];
+          a.dir = l.x > l.x0 ? 1 : l.x < l.x0 ? 3 : l.y > l.y0 ? 2 : 0;
+          sfx('step');
+          s.look(l.x + 0.5, l.y + 0.5);
+        };
+        a.walk(true);
+        await anim.run(all, (k) => {
+          let t = k * all;
+          let i = 0;
+          while (i < legs.length - 1 && t > legs[i].ms) t -= legs[i++].ms;
+          while (on < i) {
+            if (on >= 0) arrive(on);
+            begin(++on);
+          }
+          const l = legs[i];
+          const q = Math.min(1, t / l.ms);
+          const up = l.h1 > l.h0;
+          a.at(l.x0 + 0.5 + (l.x - l.x0) * q, l.h0 + (l.h1 - l.h0) * (l.hop ? (up ? Math.min(1, q * 1.6) : Math.max(0, (q - 0.4) / 0.6) ** 2) : q), l.y0 + 0.5 + (l.y - l.y0) * q);
+          a.jump(l.hop ? Math.sin(q * Math.PI) * 0.3 : 0);
+        }, linear);
+        a.jump(0);
+        if (legs.length) arrive(legs.length - 1);
         a.walk(false);
         a.dir = e.dir;
         return;
@@ -431,6 +468,7 @@ export class Playback {
       await s.anim.wait(180);
       return;
     }
+    this.from = k.kind === 'phys' ? { x: a.group.position.x, z: a.group.position.z } : null;
     const to = { x: e.x + 0.5, y: topOf(s.field, e.x, e.y) + 0.65, z: e.y + 0.5 };
     const tiles = e.tiles.length ? e.tiles : ([[e.x, e.y]] as [number, number][]);
     if (CASTS.has(look)) {
@@ -464,6 +502,7 @@ export class Playback {
     const [dx, dz] = [((to.x - p.x) / d) * go, ((to.z - p.z) / d) * go];
     a.strike('wind');
     await s.anim.run(170, (k) => a.group.position.set(p.x - dx * 0.35 * k, p.y, p.z - dz * 0.35 * k), outQuad);
+    this.from = { x: p.x, z: p.z };
     a.strike('strike');
     sfx(look === 'bash' || look === 'quake' ? 'swingbig' : 'swing');
     await s.anim.run(75, (k) => a.group.position.set(p.x - dx * 0.35 + dx * 1.35 * k, p.y, p.z - dz * 0.35 + dz * 1.35 * k), linear);
