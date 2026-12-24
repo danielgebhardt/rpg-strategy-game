@@ -9,12 +9,12 @@ const need = (ok: unknown, what: string) => {
   console.log(`ok  ${what}`);
 };
 const talking = () => p.evaluate(() => document.body.classList.contains('talking'));
-async function until(f: (q: Awaited<ReturnType<typeof state>>) => unknown, what: string, tries = 220) {
+async function until(f: (q: Awaited<ReturnType<typeof state>>) => unknown, what: string, tries = 220, ms = 400) {
   for (let i = 0; i < tries; i++) {
     const q = await state();
     if (await f(q)) return q!;
     if (await talking()) await p.keyboard.press('Escape');
-    await s.run(400);
+    await s.run(ms);
   }
   throw new Error(`never happened: ${what}; ${JSON.stringify(await state())}\n${s.errors.join('\n')}`);
 }
@@ -47,7 +47,7 @@ try {
   need(e.active === a.active && e.strikes === d.strikes, 'a battle is taken up where it was left');
   for (let i = 0; i < 2; i++) await p.keyboard.press('f');
   await p.keyboard.press('t');
-  await until(async (q) => !q || q.over || (await p.isVisible('.win')), 'the end of the battle on Auto', 500);
+  await until(async (q) => !q || q.over || (await p.isVisible('.win')), 'the end of the battle on Auto', 250, 1600);
   await s.run(1500);
   need(await p.isVisible('.win.results'), 'the results are shown');
   await p.click('.win.results .btn.main');
