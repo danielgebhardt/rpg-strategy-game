@@ -111,6 +111,7 @@ img { image-rendering: pixelated; }
 .cmd { position: relative; min-width: 88px; padding: 7px 9px 6px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid transparent; }
 .cmd b { font: 500 16px/1.15 var(--sans); white-space: nowrap; } .cmd small { font-size: 12.5px; color: var(--dim); white-space: nowrap; }
 .cmd kbd { margin-right: 6px; vertical-align: 2px; }
+.cmds.many { flex-wrap: nowrap; align-items: stretch; gap: 1px; } .many .cmd { min-width: 0; flex: 0 1 auto; padding: 7px 7px 6px; justify-content: space-between; } .many .cmd b { font-size: 15.5px; white-space: normal; text-wrap: balance; text-align: center; margin: auto 0; } .many .cmd kbd { margin-right: 5px; vertical-align: 1px; }
 .cmd.on { background: #d2a65a38; border-color: var(--brass); } .cmd.off { opacity: 0.48; }
 .hintline { font: 500 15px/1.25 var(--sans); text-align: center; background: #1b1412d0; padding: 5px 14px; border-radius: 14px; opacity: 0; }
 .hintline.on { opacity: 1; } .hintline.warn { background: #6e2a26e8; }

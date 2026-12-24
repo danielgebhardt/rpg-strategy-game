@@ -18,6 +18,12 @@ import { bedOf, FLOOR, topOf } from './space';
 import { buildThings } from './things';
 
 const Q = Math.PI / 2;
+/** half of what the camera sees from top to bottom, for each unit of distance */
+const TAN = Math.tan((20 * Math.PI) / 180);
+/** how far away the camera stands: usually, and at most for a field that doesn't fit */
+const NEAR = 17.5;
+const FAR = 22.5;
+const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 
 export class Scene {
   stage: Stage;
@@ -43,6 +49,7 @@ export class Scene {
   private again() {
     if (this.battle && !this.dragged) this.look(this.eye.x, this.eye.z);
   }
+  private size = 0;
   private fixed = new THREE.Group();
   private ground = new THREE.Group();
   private drawn = '';
@@ -76,6 +83,7 @@ export class Scene {
   load(f: Field, light: string, units: Unit[], view = 0) {
     this.clear();
     this.field = f;
+    this.fit.key = '';
     this.light = light;
     this.stage.skyBlur = 0;
     this.stage.shadowSpan = Math.max(f.w, f.h) * 0.75 + 3;
@@ -232,23 +240,73 @@ export class Scene {
     const top = topOf(f, Math.floor(clamp(cx, 0, f.w - 1)), Math.floor(clamp(cy, 0, f.h - 1))) * 0.7 + 0.5;
     this.eye.set(cx, top, cy);
     this.dragged = false;
-    const [x1, y1] = this.battle ? this.frame(cx, cy) : [cx, cy];
-    this.to.set(x1, top, y1);
+    if (this.battle) this.to.copy(this.frame(cx, cy, top));
+    else this.to.set(cx, top, cy);
     if (now) this.stage.target.copy(this.to), (this.stage.dist = this.distTo()), U.uFocus.value.copy(this.eye);
   }
-  /** The nearest place to stand over from which the field still fills the screen: at the usual distance most of a field fits, so the camera hardly has to move. */
-  private frame(x: number, y: number): [number, number] {
+  /** How far the field reaches across the screen, seen over this spot from so far away: left, right, foot and top, from -1 to 1. */
+  private spread(x: number, top: number, y: number, dist: number): [number, number, number, number] {
     const { stage: s, field: f } = this;
-    const [c, q] = [Math.cos(this.yawTo), Math.sin(this.yawTo)];
-    // half the field, and half of what the camera sees of it, across the screen and into it; the panels cover some
-    const [w, d] = [(f.w * Math.abs(c) + f.h * Math.abs(q)) / 2, (f.w * Math.abs(q) + f.h * Math.abs(c)) / 2];
-    const see = this.distTo() * Math.tan((20 * Math.PI) / 180);
-    const across = Math.max(0, w + 1 - (see * (s.cssW - 160)) / s.cssH);
-    const into = Math.max(0, d + 1 - (see * (s.cssH - 230)) / s.cssH / Math.sin(s.pitch));
-    const [dx, dy] = [x - f.w / 2, y - f.h / 2];
-    const a = clamp(dx * c - dy * q, -across, across);
-    const b = clamp(dx * q + dy * c, -into, into);
-    return [f.w / 2 + a * c + b * q, f.h / 2 - a * q + b * c];
+    const [c, q, cp, sp] = [Math.cos(this.yawTo), Math.sin(this.yawTo), Math.cos(s.pitch), Math.sin(s.pitch)];
+    const out: [number, number, number, number] = [9, -9, 9, -9];
+    const see = (px: number, py: number, pz: number) => {
+      const [dx, dy, dz] = [px - x, py - top, pz - y];
+      const near = (dist - (dx * q * cp + dy * sp + dz * c * cp)) * TAN;
+      const [h, v] = [((dx * c - dz * q) / near) * (s.cssH / s.cssW), (dy * cp - (dx * q + dz * c) * sp) / near];
+      out[0] = Math.min(out[0], h);
+      out[1] = Math.max(out[1], h);
+      out[2] = Math.min(out[2], v);
+      out[3] = Math.max(out[3], v);
+    };
+    for (let j = 0; j < f.h; j++)
+      for (let i = 0; i < f.w; i++) {
+        if (f.t[j * f.w + i] === 'void') continue;
+        const t = topOf(f, i, j);
+        // the corners of the tile, and the head and the health bar of whoever stands on it
+        for (const [u, v] of CORNERS) see(i + u, t, j + v);
+        see(i + 0.5, t + 1.9, j + 0.5);
+      }
+    return out;
+  }
+  /** What the panels leave of the screen, in the same measure. */
+  private room(): [number, number, number, number] {
+    const { cssW: w, cssH: h } = this.stage;
+    return [-1 + 40 / w, 1 - 40 / w, -1 + (2 * 88) / h, 1 - (2 * 100) / h];
+  }
+  /** Where to stand so that nobody is under a panel: right in the middle if all of the field fits, else no further from the action than need be. */
+  private frame(x: number, y: number, top: number): THREE.Vector3 {
+    const s = this.stage;
+    const [c, q, dist] = [Math.cos(this.yawTo), Math.sin(this.yawTo), this.distTo()];
+    const at = new THREE.Vector3(x, top, y);
+    const room = this.room();
+    const move = (lo: number, hi: number, from: number, to: number) => {
+      const [a, b] = [from - lo, to - hi];
+      return hi - lo <= to - from ? (a + b) / 2 : clamp(0, Math.min(a, b), Math.max(a, b));
+    };
+    for (let n = 0; n < 6; n++) {
+      const [l, r, b, t] = this.spread(at.x, at.y, at.z, dist);
+      const across = -move(l, r, room[0], room[1]) * dist * TAN * (s.cssW / s.cssH);
+      const into = (move(b, t, room[2], room[3]) * dist * TAN) / Math.sin(s.pitch);
+      at.x += across * c + into * q;
+      at.z += into * c - across * q;
+    }
+    return at;
+  }
+  /** A battle is seen from as near as shows all of the field, within reason: figures must stay easy to make out. */
+  private fit = { key: '', dist: NEAR };
+  private battleDist(): number {
+    const { stage: s, field: f } = this;
+    const key = `${this.yawTo.toFixed(2)} ${s.cssW} ${s.cssH} ${f.w} ${f.h} ${this.light}`;
+    if (this.fit.key !== key) {
+      const room = this.room();
+      let dist = NEAR;
+      for (; dist < FAR; dist += 0.25) {
+        const [l, r, b, t] = this.spread(f.w / 2, 1, f.h / 2, dist);
+        if (r - l <= room[1] - room[0] && t - b <= room[3] - room[2]) break;
+      }
+      this.fit = { key, dist };
+    }
+    return this.fit.dist;
   }
   lookAt(id: string) {
     const a = this.actors.get(id);
@@ -276,7 +334,7 @@ export class Scene {
     this.again();
   }
   private distTo() {
-    return 17.5 / this.zoom;
+    return (this.battle ? this.battleDist() : NEAR) / this.zoom;
   }
   get turning() {
     return Math.abs(this.yawTo - this.stage.yaw) > 0.01;
@@ -320,6 +378,8 @@ export class Scene {
     const s = this.stage;
     this.t += ms;
     TIME.value = this.t / 1000;
+    const size = s.cssW * 1e5 + s.cssH;
+    if (size !== this.size) (this.size = size), this.again();
     const k = 1 - Math.exp(-ms / 130);
     s.target.lerp(this.to, k);
     s.dist = lerp(s.dist, this.distTo() * (1 - this.punch), this.punch > 0.005 ? 1 - Math.exp(-ms / 45) : k);

@@ -3,7 +3,7 @@ import type { Obj, StatusId, Terrain, WeaponKind } from '../rules/types';
 
 export const STATUS: Record<StatusId, { name: string; desc: string; icon: string; bad: boolean }> = {
   poison: { name: 'Poisoned', desc: 'Loses health at the start of each turn.', icon: '☠', bad: true },
-  slow: { name: 'Slowed', desc: 'Turns come a third later.', icon: '▼', bad: true },
+  slow: { name: 'Slowed', desc: 'Turns come about a third less often.', icon: '▼', bad: true },
   haste: { name: 'Quick', desc: 'Turns come sooner.', icon: '▲', bad: false },
   stun: { name: 'Stunned', desc: 'Misses its next turn.', icon: '✷', bad: true },
   pinned: { name: 'Pinned', desc: 'Can’t move, and can’t dodge.', icon: '⚓', bad: true },
