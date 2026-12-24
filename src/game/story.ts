@@ -3,12 +3,14 @@ import { battleOf, BATTLES } from '../story/battles';
 import { LESSONS } from '../story/lessons';
 import { ROUTE, SIDES, SPOTS, FALLEN, sidesOwed, type Side, type Step } from '../story/route';
 import { SCENES } from '../story/scenes';
+import { LIVE } from '../story/live';
 import { newHero } from '../rules/party';
 import { levelFor, type BattleDef } from '../rules/setup';
 import { GEARS, nameOf } from '../data/items';
 import { fieldOf } from '../data/fields';
 import type { App } from './app';
 import { Fight } from './fight';
+import { playTrial } from './trials';
 import { Camp } from './camp';
 import { fade, Player } from './stage';
 import { flag, give, has, write, type Game } from './save';
@@ -38,9 +40,14 @@ export class Story {
       if (!next) {
         this.g = null;
         await this.backdrop();
-        next = await titlePage(this.app.ui);
+        const got = await titlePage(this.app.ui);
         await fade(true, 300);
         this.app.scene.sway = false;
+        if ('def' in got) {
+          await playTrial(this.app, got);
+          continue;
+        }
+        next = got;
       }
       this.g = next;
       this.app.talk.look = (who) => {
@@ -210,15 +217,17 @@ export class Story {
     let picked: string | null = null;
     const c = new Camp(this.app, g, {
       at: st.at, won, tier: BATTLES.filter((b) => won(b.id) && !SIDES.some((q) => q.battle === b.id)).length,
-      next: spot ? spot.name : 'The road goes on in chapter 3, which isn’t written yet.', chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
+      next: spot ? spot.name : `The road goes on in chapter ${LIVE + 1}, which isn’t written yet.`, chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
       out: async () => {
         const nodes: Node[] = [];
         const here = chapter?.n ?? 1;
         for (const b of BATTLES) {
           const p = SPOTS[b.id];
           const side = SIDES.find((q) => q.battle === b.id);
-          if (!p || b.chapter !== here) continue;
-          const kind = b.id === st.to ? 'main' : won(b.id) ? 'done' : side && this.open(g, side) ? 'side' : null;
+          // battles of earlier chapters are behind the company, but for side battles it can still get to
+          const near = !!side && !won(b.id) && this.open(g, side);
+          if (!p || (b.chapter !== here && !near)) continue;
+          const kind = b.id === st.to ? 'main' : won(b.id) ? 'done' : near ? 'side' : null;
           if (kind) nodes.push({ id: b.id, ...p, kind, def: b, deeds: g.done[b.id]?.deeds, level: b.level });
         }
         if (!nodes.length) return false;
@@ -235,6 +244,6 @@ export class Story {
     return 'stay';
   }
   private open(g: Game, q: Side) {
-    return !!g.done[q.after] && !(q.until && g.done[q.until]);
+    return !!g.done[q.after] && (!q.needs || g.party.some((p) => p.id === q.needs && !p.lost)) && !(q.until && g.done[q.until]);
   }
 }

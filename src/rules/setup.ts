@@ -57,10 +57,16 @@ export interface Beat {
   losses?: Loss[];
   /** takes the place of the battle's own; '' if there is nothing left to lose it by */
   lossText?: string;
+  /** whom `goal` foes go for from now on */
+  prey?: string;
   wake?: string[];
   /** wins at once */
   win?: boolean;
   leave?: string[];
+  /** foes who are on the company's side from now on */
+  turn?: string[];
+  /** everyone waiting in the wings comes in */
+  wings?: boolean;
   music?: string;
 }
 export interface DeedDef {
@@ -86,7 +92,10 @@ export interface BattleDef {
   without?: string[];
   /** which way the company faces */
   dir?: Dir;
-  guests?: { who: string; at: string | [number, number]; dir?: Dir; level?: number; ai?: AiKind }[];
+  /** one of the company goes in alone; the others who were placed wait in the wings for a beat to call them */
+  alone?: string;
+  /** people along for this battle only; `lead`: the player gives them their orders */
+  guests?: { who: string; at: string | [number, number]; dir?: Dir; level?: number; ai?: AiKind; lead?: boolean }[];
   foes: Place[];
   goals: Goal[];
   goalText: string;
@@ -98,6 +107,8 @@ export interface BattleDef {
   prey?: string;
   /** water that comes and goes on the tiles marked `~`; `up`: it starts high */
   tide?: { every: number; up?: boolean };
+  /** ground that falls away, a mark at a time, one a round */
+  crumble?: { marks: string; from: number };
   gold?: number;
   items?: string[];
   /** said on the way in and after */
@@ -144,17 +155,24 @@ export function newBattle(d: BattleDef, going: Going[], o: { seed?: number; bag?
     rng: (o.seed ?? 1) >>> 0, over: null, flee: d.flee, prey: d.prey, strikes: o.strikes ?? 3, gold: 0, drops: [], xp: {}, tide: d.tide ? { every: d.tide.every, up: !!d.tide.up } : undefined, round: 1, n: 1,
   };
   if (d.tide?.up) for (const [x, y] of b.field.marks.tide ?? []) b.field.t[y * b.field.w + x] = 'deep';
-  for (const g of going) b.units.push(heroUnit(g.hero, g.x, g.y, d.dir ?? 0));
+  if (d.crumble) b.crumble = { ...d.crumble };
+  // (someone else has to do it if the one it is meant for is wounded for good)
+  const alone = d.alone && (going.some((g) => g.hero.id === d.alone) ? d.alone : going[0]?.hero.id);
+  for (const g of going)
+    if (!alone || g.hero.id === alone) {
+      const [x, y] = alone ? (b.field.marks.a?.[0] ?? [g.x, g.y]) : [g.x, g.y];
+      b.units.push(heroUnit(g.hero, x, y, d.dir ?? 0));
+    } else (b.wings ??= []).push({ id: g.hero.id, x: g.x, y: g.y });
   for (const g of d.guests ?? []) {
     const [x, y] = spot(b, g.at);
     if (byId(b, g.who)) continue;
-    const u = heroUnit(newHero(g.who, Math.max(g.level ?? 1, d.level)), x, y, g.dir ?? d.dir ?? 0, 'guest');
-    u.ai = g.ai ?? 'bold';
+    const u = heroUnit(newHero(g.who, Math.max(g.level ?? 1, d.level)), x, y, g.dir ?? d.dir ?? 0, g.lead ? 'hero' : 'guest');
+    if (!g.lead) u.ai = g.ai ?? 'bold';
     b.units.push(u);
   }
   for (const p of d.foes) place(b, d, p);
   // a small head start for each, by speed, so that a line of equals doesn't all move at once
-  b.units.forEach((u, i) => (u.ct = u.thing ? 0 : Math.round(u.spd * 2 + ((i * 37) % 11) + (u.side === 'hero' ? 14 : 0))));
+  b.units.forEach((u, i) => (u.ct = u.thing ? 0 : Math.round(u.spd * 2 + ((i * 37) % 11) + (u.side === 'hero' ? 14 : 0)) + (u.perks.includes('ready') ? 200 : 0)));
   return b;
 }
 
@@ -219,7 +237,27 @@ export function beats(b: Battle, d: BattleDef, party: Hero[] = []): Ev[] {
       if (j.side === 'guest') byId(b, j.who)!.ai = 'bold';
       ids.push(j.who);
     }
+    if (q.wings) {
+      if (b.units.some((u) => u.side === 'hero' && u.hp * 2 >= u.mhp)) b.flags.push('clean');
+      for (const g of b.wings ?? []) {
+        const h = party.find((x) => x.id === g.id);
+        if (!h || byId(b, g.id)) continue;
+        const [x, y] = spot(b, [g.x, g.y]);
+        const u = heroUnit(h, x, y, d.dir ?? 0);
+        u.ct = 60;
+        b.units.push(u);
+        ids.push(g.id);
+      }
+      b.wings = undefined;
+    }
     if (ids.length) ev.push({ t: 'come', ids });
+    for (const id of q.turn ?? []) {
+      const u = byId(b, id);
+      if (!u || !alive(u)) continue;
+      Object.assign(u, { side: 'guest', ai: 'bold', st: [], worth: undefined, asleep: undefined });
+      b.pending = b.pending.filter((p) => p.by !== id);
+      ev.push({ t: 'side', id });
+    }
     for (const id of q.leave ?? []) {
       if (!byId(b, id)) continue;
       b.units = b.units.filter((u) => u.id !== id);
@@ -233,6 +271,7 @@ export function beats(b: Battle, d: BattleDef, party: Hero[] = []): Ev[] {
     }
     if (q.goals) (b.goals = structuredClone(q.goals)), (b.over = null);
     if (q.losses) b.losses = structuredClone(q.losses);
+    if (q.prey) b.prey = q.prey;
     if (q.win) {
       b.over = 'won';
       ev.push({ t: 'over', how: 'won' });

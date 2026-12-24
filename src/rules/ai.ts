@@ -1,5 +1,5 @@
 /** The computer's play, for foes, guests and the company on Auto: tries out every place it can reach and everything it could do from there. */
-import { COST, LEDGE, atkOf, calc, fallOf, forecast, legal, magOf, skillOf, speedOf, usable, whatIf } from './battle';
+import { COST, LEDGE, atkOf, calc, fallOf, forecast, legal, magOf, skillOf, speedOf, usable, walled, warm, whatIf } from './battle';
 import { alive, at, byId, dirTo, dist, distances, footing, friends, has, hasSt, inside, reach, unitAt } from './grid';
 import { STEP, type Battle, type Dir, type Hit, type Skill, type Unit } from './types';
 
@@ -55,10 +55,12 @@ function worthOf(b: Battle, u: Unit, s: Skill, h: Hit): number {
 const wanted = (b: Battle, t: Unit) => b.goals.some((g) => g.kind === 'break' && g.ids.includes(t.id));
 /** Where the company has to get to, as seen by this one: ways from there to every tile. */
 function road(b: Battle, u: Unit): Map<number, number> | null {
-  if (u.side !== 'hero') return null;
+  // a leader with somewhere to be keeps going, and strikes on the way
+  const off = u.side === 'foe' && u.boss && u.ai === 'goal' && b.prey?.startsWith('@') ? b.prey.slice(1) : null;
+  if (u.side !== 'hero' && !off) return null;
   const g = b.goals.find((q) => q.kind === 'reach');
-  if (g?.kind !== 'reach' || (g.who && g.who !== u.id)) return null;
-  const free = (b.field.marks[g.mark] ?? []).filter(([x, y]) => !unitAt(b, x, y) || unitAt(b, x, y) === u);
+  if (!off && (g?.kind !== 'reach' || (g.who && g.who !== u.id))) return null;
+  const free = (b.field.marks[off ?? (g as { mark: string }).mark] ?? []).filter(([x, y]) => !unitAt(b, x, y) || unitAt(b, x, y) === u);
   const ms = free.map(([x, y]) => distances(b, u, x, y));
   const out = new Map<number, number>();
   for (const m of ms) for (const [k, v] of m) out.set(k, Math.min(out.get(k) ?? 99, v));
@@ -92,6 +94,8 @@ function peril(b: Battle, u: Unit, x: number, y: number, threat: Map<string, num
   const i = at(b.field, x, y);
   if (b.field.fx[i]?.id === 'fire' && !has(u, 'fireproof')) v += u.mhp * 0.12 + 6;
   if (b.field.fx[i]?.id === 'ice') v += 1;
+  if (b.field.fx[i]?.id === 'crack') v += 60;
+  if (has(u, 'kindled')) v += warm(b, u) ? -14 : 0;
   for (const p of b.pending) {
     const by = byId(b, p.by);
     if (!by || friends(by, u) || p.on) continue;
@@ -121,14 +125,17 @@ export function think(b: Battle): Plan {
   const spots = b.moved ? [{ x: ox, y: oy, cost: 0, from: -1 }] : [...reach(b, u).values()];
   if (ai === 'runner') return run(b, u, spots);
 
-  const careful = u.side === 'hero' ? 0.28 : ai === 'archer' || ai === 'healer' ? 0.2 : 0.05;
+  // whoever must not fall hangs back until the way is clearer
+  const dear = u.side === 'hero' && b.losses.some((l) => l.kind === 'dead' && l.id === u.id);
+  const careful = u.side === 'hero' ? (dear ? 0.6 : 0.28) : ai === 'archer' || ai === 'healer' ? 0.2 : 0.05;
   const threat = new Map<string, number>();
   for (const o of enemies) threat.set(o.id, calc(b, o, skillOf('attack'), u).amount * careful);
   const way = road(b, u);
-  const on = (x: number, y: number) => (way ? Math.min(60, way.get(at(b.field, x, y)) ?? 60) * 1.4 : 0);
+  const pull = u.side === 'hero' ? 1.4 : 4;
+  const on = (x: number, y: number) => (way ? Math.min(60, way.get(at(b.field, x, y)) ?? 60) * pull : 0);
   const skills = b.acted ? [] : ['attack', ...u.skills, ...(u.side === 'hero' ? Object.keys(b.bag).filter((k) => b.bag[k] > 0).map((k) => `i_${k}`) : [])].map(skillOf).filter((s) => s && !usable(b, u, s) && s.rule !== 'swap' && s.rule !== 'trap');
   const forced = u.st.find((s) => s.id === 'taunt')?.by;
-  let best: Plan = { score: way ? -60 : 0 };
+  let best: Plan = { score: way ? -60 * (pull / 1.4) : 0 };
   const mpc = u.boss ? 0.05 : 0.45;
   for (const p of spots) {
     [u.x, u.y] = [p.x, p.y];
@@ -143,8 +150,9 @@ export function think(b: Battle): Plan {
           if (forced && s.on === 'foe' && h.id !== forced && byId(b, forced) && alive(byId(b, forced)!)) v -= 30;
           v += worthOf(b, u, s, h);
         }
-        if (s.rule === 'wall') v += enemies.some((o) => dist(o.x, o.y, x, y) <= 1) ? 5 : 0;
-        if (!hits.length && s.rule !== 'wall') continue;
+        const wall = s.rule === 'wall' || s.rule === 'stone';
+        if (wall) v += has(u, 'mason') ? (walled(b, u) ? 0 : 60) : enemies.some((o) => dist(o.x, o.y, x, y) <= 1) ? 5 : 0;
+        if (!hits.length && !wall) continue;
         // slow spells may land on nobody
         if (s.wait) v *= s.shape.kind === 'one' ? 0.95 : 0.72;
         v -= s.mp * mpc + (s.item ? (u.side === 'hero' ? 9 : 4) : 0);

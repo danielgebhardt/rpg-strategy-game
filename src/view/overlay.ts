@@ -10,6 +10,8 @@ const STYLE: Record<Mark, [color: number, fill: number, edge: number]> = {
   move: [0x4aa8ff, 0.3, 0.8], reach: [0xff6a50, 0.16, 0.5], aim: [0xff5038, 0.5, 1], help: [0x58e08a, 0.42, 1], danger: [0xb060e0, 0.1, 0.5], place: [0x4aa8ff, 0.34, 0.9], cast: [0xffb030, 0.32, 0.9], goal: [0xffe070, 0.2, 0.8], go: [0xffd860, 0.1, 0.7], keep: [0xff8a30, 0.16, 0.8], deed: [0xfff0c0, 0.08, 0.6],
 };
 const quad = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+/** One material for each kind of mark, kept for good: made anew at every turn, the graphics card would have to build its program again each time, which shows as a hitch. */
+const mats = new Map<Mark, THREE.ShaderMaterial>();
 function material(color: number, fill: number, edge: number, o: { ring?: boolean } = {}) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -41,8 +43,9 @@ export class Overlay {
   show(k: Mark, tiles: readonly (readonly [number, number])[]) {
     this.clear(k);
     if (!tiles.length) return;
-    const [c, fi, e] = STYLE[k];
-    const m = new THREE.InstancedMesh(quad, material(c, fi, e), tiles.length);
+    let mat = mats.get(k);
+    if (!mat) mats.set(k, (mat = material(...STYLE[k])));
+    const m = new THREE.InstancedMesh(quad, mat, tiles.length);
     const mx = new THREE.Matrix4();
     tiles.forEach(([x, y], i) => m.setMatrixAt(i, mx.makeTranslation(x + 0.5, topOf(this.f(), x, y) + 0.035, y + 0.5)));
     m.renderOrder = LASTING.includes(k) ? 2 : 3;
@@ -54,7 +57,6 @@ export class Overlay {
     for (const k of ks.length ? ks : [...this.sets.keys()].filter((k) => !LASTING.includes(k))) {
       const m = this.sets.get(k);
       if (!m) continue;
-      (m.material as THREE.Material).dispose();
       m.dispose();
       m.removeFromParent();
       this.sets.delete(k);

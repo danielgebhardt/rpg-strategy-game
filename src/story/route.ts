@@ -1,3 +1,5 @@
+import { LIVE } from './live';
+
 /** SPOILERS. The order of things, and where they are on the map. A step is a scene, a stay in camp, a battle, someone joining, or the start or end of a chapter. */
 export type Step =
   | { k: 'chapter'; n: number; title: string }
@@ -65,10 +67,39 @@ export const CH2: Step[] = [
   { k: 'battle', id: 'osk' },
   { k: 'scene', id: 'c2_mask' },
   { k: 'end', n: 2 },
-  // as far as the story goes for now: a camp to stay in, with the side battles still there
-  { k: 'camp', at: 'wood', to: 'next' },
 ];
-export const ROUTE: Step[] = [...CH1, ...CH2];
+export const CH3: Step[] = [
+  { k: 'chapter', n: 3, title: 'The Princess Nobody Remembers' },
+  { k: 'scene', id: 'c3_wagon' },
+  { k: 'battle', id: 'pass' },
+  { k: 'scene', id: 'c3_court' },
+  { k: 'camp', at: 'court', to: 'tourney' },
+  { k: 'scene', id: 'c3_lists' },
+  { k: 'battle', id: 'tourney' },
+  { k: 'scene', id: 'c3_plain' },
+  { k: 'camp', at: 'court', to: 'rivergate' },
+  { k: 'scene', id: 'c3_stairs' },
+  { k: 'battle', id: 'rivergate' },
+  { k: 'scene', id: 'c3_painting' },
+  { k: 'camp', at: 'court', to: 'firstbridge' },
+  { k: 'scene', id: 'c3_snow' },
+  { k: 'battle', id: 'firstbridge' },
+  { k: 'scene', id: 'c3_ninedays' },
+  { k: 'camp', at: 'court', to: 'duel' },
+  { k: 'scene', id: 'c3_ring' },
+  { k: 'battle', id: 'duel' },
+  { k: 'scene', id: 'c3_sorry' },
+  { k: 'camp', at: 'court', to: 'stagfield' },
+  { k: 'scene', id: 'c3_dawn' },
+  { k: 'battle', id: 'stagfield' },
+  { k: 'scene', id: 'c3_leave' },
+  { k: 'end', n: 3 },
+];
+export const ROUTE: Step[] = [
+  ...CH1, ...CH2, ...(LIVE > 2 ? CH3 : []),
+  // as far as the story goes for now: a camp to stay in, with the side battles still there. The next chapter's steps take its place.
+  { k: 'camp', at: LIVE > 2 ? 'court' : 'wood', to: 'next' },
+];
 
 /** Battles off the road: there from one battle on, and how far they are gone. */
 export interface Side {
@@ -79,14 +110,20 @@ export interface Side {
   until?: string;
   before?: string;
   scene?: string;
+  /** only there while this one is in the company */
+  needs?: string;
   /** joins the company afterwards */
   join?: string;
 }
 export const SIDES: Side[] = [
   { battle: 'cellar', after: 'marsh', until: 'bells', before: 'c1_cellar', scene: 'c1_coat' },
   { battle: 'wood', after: 'banners', until: 'bells', before: 'c1_wood', scene: 'c1_bett', join: 'bett' },
-  { battle: 'orchard', after: 'hollin', before: 'c2_orchard', scene: 'c2_porridge' },
-  { battle: 'ferry', after: 'weir', before: 'c2_ferry', scene: 'c2_osric', join: 'osric' },
+  { battle: 'orchard', after: 'hollin', until: 'stagfield', before: 'c2_orchard', scene: 'c2_porridge' },
+  { battle: 'ferry', after: 'weir', until: 'stagfield', before: 'c2_ferry', scene: 'c2_osric', join: 'osric' },
+  ...(LIVE > 2 ? [
+    { battle: 'stag', after: 'tourney', until: 'stagfield', before: 'c3_wood', scene: 'c3_antler' },
+    { battle: 'roofs', after: 'rivergate', until: 'stagfield', before: 'c3_roofs', scene: 'c3_jackdaw' },
+  ] : []),
 ];
 
 /** Battles off the road that are won, but whose scene hasn't been played or whose newcomer hasn't come yet. */
@@ -115,6 +152,14 @@ export const SPOTS: Record<string, Spot> = {
   weir: { x: 720, y: 455, name: 'The Weir', text: 'The Order is letting water down the river, a little at a time. It is on the way to the Eighth Bridge.' },
   heron: { x: 780, y: 395, name: 'The vanguard’s camp', text: 'The eastern army is between us and the bridge. We mean to go around it.' },
   osk: { x: 560, y: 492, name: 'Saint Osk’s Bridge', text: 'The Eighth Bridge. It is next on the list.' },
+  pass: { x: 838, y: 318, name: 'The Cleft', text: 'The road north goes between two cliffs. It is a bad place to be tied up in a wagon.' },
+  tourney: { x: 872, y: 192, name: 'The lists at Stagmere', text: 'Every knight in the east is here for the White Stag Tourney. The Princess would like us to enter it.' },
+  rivergate: { x: 800, y: 140, name: 'The River Gate', text: 'The water stairs under the palace. The guards have heard somebody singing down there at night.' },
+  firstbridge: { x: 640, y: 62, name: 'The First Bridge', text: 'The oldest bridge on the river, under the walls of the capital. The Order mended it last winter.' },
+  duel: { x: 985, y: 172, name: 'The Oath Ring', text: 'The Lord Marshal has sent Averil a glove. It is an old custom, and she has no intention of explaining it.' },
+  stagfield: { x: 742, y: 210, name: 'The causeway', text: 'Western banners at sunrise. The Princess has asked for her horse.' },
+  stag: { x: 1010, y: 262, name: 'The Queen’s Wood', text: 'A huntsman swears he has seen the white stag from the flags. He shot at it three times. He would like somebody to believe him.' },
+  roofs: { x: 925, y: 118, name: 'The rooftops of Stagmere', text: 'A thief called Jackdaw has been through our wagon. Tibb is missing something, and won’t say what.' },
   orchard: { x: 905, y: 610, name: 'Marrow’s orchard', text: 'Sorrel’s teacher lives in the hills to the south. Sorrel would like to go home for an hour.' },
   ferry: { x: 628, y: 432, name: 'The old landing', text: 'A ferryman is still rowing out every night. Nobody can say where he is rowing to.' },
 };

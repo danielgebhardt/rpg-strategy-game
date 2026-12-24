@@ -179,9 +179,10 @@ export class Hud {
       t.el.style.display = show ? '' : 'none';
       if (!show) continue;
       const cast = b.pending.some((p) => p.by === u.id);
-      const key = `${a.hp}/${u.mhp}/${u.st.map((q) => q.id).join()}/${cast}/${active === u.id}/${u.asleep !== undefined}`;
+      const key = `${a.hp}/${u.mhp}/${u.st.map((q) => q.id).join()}/${cast}/${active === u.id}/${u.side}/${u.asleep !== undefined}`;
       if (key !== t.key) {
         t.key = key;
+        for (const q of ['hero', 'foe', 'guest']) t.el.classList.toggle(q, q === u.side);
         const f = h('i');
         f.style.width = `${Math.max(3, (a.hp / u.mhp) * 100)}%`;
         set(t.hp, f);
@@ -230,9 +231,10 @@ export class Hud {
     this.bannerEl.className = 'banner';
   }
 
-  tile(title: string, notes: string[], height: number | null) {
+  /** `up`: how much higher it is than whoever's turn it is */
+  tile(title: string, notes: string[], height: number | null, up = 0) {
     this.ground.classList.toggle('on', !!title);
-    set(this.ground, h('b', '', title), height !== null && h('span', '', `Height ${height}`), notes.map((n) => h('small', '', n)));
+    set(this.ground, h('b', '', title), height !== null && h('span', '', `Height ${height}${up ? ` (${Math.abs(up)} ${up > 0 ? 'higher' : 'lower'})` : ''}`), notes.map((n) => h('small', '', n)));
   }
 
   /** What an order would do, on the right above the foe's card. */

@@ -1,5 +1,5 @@
 /** A battle as it is played: turns the player's clicks and keys into orders, and lets the rules and the screen do the rest. */
-import { act, advance, canUndo, COST, forecast, LEDGE, legal, move, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
+import { act, advance, canUndo, COST, forecast, LEDGE, legal, move, mpOf, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
 import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, footing, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
@@ -12,6 +12,7 @@ import { skillTip } from '../data/facts';
 import { GROUND, GROUND_NOTE, OBJ, DIRS } from '../data/words';
 import { CLASSES } from '../data/classes';
 import { CAST } from '../data/cast';
+import { FOES } from '../data/foes';
 import { Playback } from '../view/playback';
 import type { Scene } from '../view/scene';
 import { faceUrl } from '../view/figures';
@@ -20,6 +21,7 @@ import { Hud, type Command } from '../ui/hud';
 import { button, h, img, set } from '../ui/dom';
 import { ask, Win } from '../ui/window';
 import type { Talk } from '../ui/talk';
+import { portrait } from '../ui/portrait';
 import { tip } from '../ui/tips';
 import { playMusic, sfx } from '../audio';
 import { saveSettings, settings } from './settings';
@@ -83,6 +85,9 @@ export class Fight {
   private lessonEl = h('div', 'lesson');
   private heroTurns = 0;
   private places: Place[] = [];
+  /** pictures of people who arrive later, painted one at a time while the company is being placed */
+  private toCome: (() => void)[] = [];
+  private painted = 0;
   /** what the foes could hit as things stand, worked out once */
   private threats: [number, number][] | null = null;
 
@@ -110,8 +115,11 @@ export class Fight {
       first.forEach((p, i) => this.going.set(p.id, tiles[i]));
       this.b = this.fresh();
     }
+    this.s.battle = true;
     this.s.load(this.b.field, this.def.mood, this.b.units, this.def.map.view ?? 0);
     this.pb = this.playback();
+    this.s.warm();
+    this.toCome = looksToCome(this.def, o.party, talk.look);
     this.talk.onSpeak = (who) => who && this.s.actors.has(who) && this.s.lookAt(who);
   }
   private playback() {
@@ -185,11 +193,13 @@ export class Fight {
         await this.heroTurn(u);
       } else {
         const e = this.page(u);
+        // nothing to wait for with someone who only stands there
+        const idle = u.asleep !== undefined || u.ai === 'still';
         if (u.side === 'hero') {
           e.snap = JSON.stringify(b);
           this.o.keep?.(b, this.book);
         }
-        await this.s.anim.wait(u.side === 'foe' ? 260 : 160);
+        await this.s.anim.wait(idle ? 1 : u.side === 'foe' ? 260 : 160);
         if (this.dead) return;
         const evs = autoTurn(b, this.def, this.o.party);
         this.write(evs);
@@ -213,6 +223,7 @@ export class Fight {
   }
   dispose() {
     this.dead = true;
+    this.s.battle = false;
     this.hud.clearTags();
     this.hud.dispose();
     this.lessonEl.remove();
@@ -317,10 +328,10 @@ export class Fight {
     this.mode = 'deploy';
     this.hud.turns(this.b, order(this.b, 14));
     this.deployShow();
-    // the company, and as much of the field as fits
+    // the company; the camera sees to it that as much of the field as fits is there too
     const ts = startTiles(this.def);
-    const mid = (k: 0 | 1, size: number) => (ts.reduce((a, t) => a + t[k], 0) / ts.length + 0.5) * 0.62 + (size / 2) * 0.38;
-    this.s.look(mid(0, this.b.field.w), mid(1, this.b.field.h), true);
+    const mid = (k: 0 | 1) => ts.reduce((a, t) => a + t[k], 0) / ts.length + 0.5;
+    this.s.look(mid(0), mid(1), true);
     playMusic(this.def.music);
     return new Promise((r) => (this.begun = r));
   }
@@ -473,7 +484,7 @@ export class Fight {
     const list = ['attack', ...u.skills];
     list.forEach((id, i) => {
       const s = skillOf(id);
-      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${s.mp} MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
+      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${mpOf(u, s)} MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
     });
     const things = Object.values(b.bag).reduce((a, c) => a + c, 0);
     cs.push({ key: 'I', label: 'Items', sub: things ? `${things} in the bag` : 'none', no: b.acted ? 'Already acted' : things ? null : 'The bag is empty', on: this.mode === 'bag', tip: 'Items\nUse something from the bag instead of an attack.', run: () => this.bag() });
@@ -708,7 +719,8 @@ export class Fight {
     if (fx?.id === 'fire') notes.push('On fire: hurts whoever stands here');
     if (fx?.id === 'wall') notes.push('Thorns in the way');
     if (fx?.id === 'trap' && fx.side !== 'foe') notes.push('One of our traps');
-    this.hud.tile(GROUND[g], notes, f.z[i]);
+    const from = this.mode === 'deploy' ? null : this.u;
+    this.hud.tile(GROUND[g], notes, f.z[i], from ? f.z[i] - f.z[at(f, from.x, from.y)] : 0);
   }
 
   private hover(t: [number, number] | null) {
@@ -962,6 +974,7 @@ export class Fight {
   /** Every frame. */
   frame(now: number) {
     this.hud.heads(this.b, this.b.active, now);
+    if (this.toCome.length && !this.busy && now - this.painted > 90) (this.painted = now), this.toCome.shift()!();
   }
   readonly timed = true;
   get moving() {
@@ -971,4 +984,24 @@ export class Fight {
   get state() {
     return { mode: this.mode, busy: this.busy, lock: this.lock, dir: DIRS };
   }
+}
+
+/** Paints everyone who may still turn up in a battle, and the faces of those who speak in it, piece by piece: each takes long enough to stop the picture if it is left until they arrive. */
+function looksToCome(d: BattleDef, party: Hero[], as: (who: string) => string): (() => void)[] {
+  const looks = new Set<string>();
+  for (const q of d.beats ?? []) {
+    for (const p of q.come ?? []) looks.add(FOES[p.foe].look);
+    for (const j of q.join ?? []) {
+      const h = party.find((p) => p.id === j.who);
+      looks.add(h ? lookOf(h) : j.who);
+    }
+  }
+  for (const p of d.foes)
+    for (const ph of FOES[p.foe].phases ?? []) {
+      if (ph.look) looks.add(ph.look);
+      if (ph.calls) looks.add(FOES[ph.calls.foe].look);
+    }
+  const out = [...looks].filter((l) => !l.startsWith('thing:')).map((l) => () => void faceUrl(l));
+  for (const l of (d.beats ?? []).flatMap((q) => q.say ?? [])) if (l.who) out.push(() => void portrait(as(l.who), l.mood));
+  return out;
 }

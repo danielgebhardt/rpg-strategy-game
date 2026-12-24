@@ -1,4 +1,4 @@
-/** The first page: the name over a quiet river, and the choice that can only be made here. */
+/** The first page: the name over a quiet river, and the choice that can only be made here. Resolves to a game to play, or a test battle. */
 import { GAME_NAME } from '../name';
 import { keptByHand, latest, newGame, read, type Game } from '../game/save';
 import { sfx } from '../audio';
@@ -6,11 +6,13 @@ import { button, h, set } from './dom';
 import { openHelp, openSettings } from './pages';
 import { openSaves, pending, saveLine } from './saves';
 import { ask, Win } from './window';
+import { openTrials } from './trials';
+import type { Trial } from '../data/trials';
 
-export function titlePage(root: HTMLElement): Promise<Game> {
+export function titlePage(root: HTMLElement): Promise<Game | Trial> {
   return new Promise((r) => {
     const el = h('div', 'title');
-    const go = (g: Game) => {
+    const go = (g: Game | Trial) => {
       el.remove();
       r(g);
     };
@@ -32,6 +34,11 @@ export function titlePage(root: HTMLElement): Promise<Game> {
           sfx('ok');
           if ((await openSaves(null)) === 'load') go(pending.load!);
         }, 'Load'),
+        button('tb', async () => {
+          sfx('ok');
+          const t = await openTrials();
+          if (t) go(t);
+        }, 'Test battles', h('small', '', 'No story, and nothing is saved')),
         button('tb', () => openSettings(), 'Settings'),
         button('tb', () => openHelp(), 'How to play'),
       ),

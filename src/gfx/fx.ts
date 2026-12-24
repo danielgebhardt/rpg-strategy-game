@@ -42,6 +42,8 @@ const QUADS: Record<string, string> = {
   bite: `vec2 q = floor(p*26.0)/26.0; float open = mix(0.75,0.02,min(1.0,uK*2.2)); float t = abs(fract(q.x*2.5)-0.5)*2.0; float arch = 0.2*q.x*q.x; float e = abs(q.y)-open-arch; float m = step(0.0,e-t*0.34+0.0)*step(e,0.42)*step(abs(q.x),0.8); c = mix(uC,vec3(2.6),0.7)*m*smoothstep(1.0,0.6,uK);`,
 };
 
+const shardMat = (color: number) => new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.9, transparent: true, opacity: 0.92, flatShading: true });
+
 export class Fx {
   private ps: P[] = [];
   private pts: THREE.Points;
@@ -49,6 +51,31 @@ export class Fx {
   private col = new Float32Array(N * 4);
   private siz = new Float32Array(N * 2);
   group = new THREE.Group();
+  /** the first material of each kind, never thrown away: the graphics card then keeps its program for the next one */
+  private kept = new Map<string, THREE.Material>();
+  private keep<T extends THREE.Material>(kind: string, m: T): T {
+    if (!this.kept.has(kind)) this.kept.set(kind, m);
+    return m;
+  }
+  private toss(m: THREE.Material) {
+    for (const k of this.kept.values()) if (k === m) return;
+    m.dispose();
+  }
+  /** Has the programs of every effect built ahead of time, so that the first spell of each kind doesn't stop the picture. */
+  warm() {
+    const ms = Object.keys(QUADS).flatMap((k) => [this.card(k, 0.001, 0.001, 0), this.card(k, 0.001, 0.001, 0, true)]);
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), this.keep('shard', shardMat(0xffffff)));
+    this.group.add(shard);
+    this.dim(0, 0);
+    this.stage.warm();
+    for (const m of [...ms, shard]) this.drop(m);
+  }
+  /** Takes away whatever was still in the air when a battle was left. */
+  sweep() {
+    this.ps = [];
+    for (const m of [...this.group.children]) if (m !== this.pts && m !== this.veil) this.group.remove(m);
+    if (this.veil) this.veil.visible = false;
+  }
 
   constructor(private stage: Stage, private anim: Anim) {
     const g = new THREE.BufferGeometry();
@@ -141,12 +168,12 @@ export class Fx {
   }
 
   card(kind: string, w: number, h: number, color: number, flat = false) {
-    const mt = new THREE.ShaderMaterial({
+    const mt = this.keep(`${kind}${flat ? '/flat' : ''}`, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: flat, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { uK: { value: 0 }, uC: { value: new THREE.Color(color) }, uTime: U.uTime, uSeed: { value: Math.random() * 9 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `varying vec2 vUv; uniform float uK,uTime,uSeed; uniform vec3 uC; void main(){ vec2 p = vUv*2.0-1.0; vec3 c = vec3(0.0); ${QUADS[kind]} gl_FragColor = vec4(c,1.0); }`,
-    });
+    }));
     const g = new THREE.PlaneGeometry(1, 1);
     if (flat) g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, mt);
@@ -158,7 +185,7 @@ export class Fx {
   }
   drop(m: THREE.Mesh) {
     m.geometry.dispose();
-    (m.material as THREE.Material).dispose();
+    this.toss(m.material as THREE.Material);
     m.removeFromParent();
   }
 
@@ -194,7 +221,7 @@ export class Fx {
   }
 
   shard(at: V, size: number, color: number, ms: number, from: V, spin = 0, ease = inQuad): Promise<void> {
-    const m = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.9, transparent: true, opacity: 0.92, flatShading: true }));
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), this.keep('shard', shardMat(color)));
     m.scale.set(size * 0.3, size, size * 0.3);
     m.castShadow = true;
     this.group.add(m);
@@ -204,11 +231,7 @@ export class Fx {
         m.rotation.z = Math.atan2(from.x - at.x, from.y - at.y) * -1;
         m.rotation.y = spin * k;
       }, ease)
-      .then(() => {
-        m.geometry.dispose();
-        (m.material as THREE.Material).dispose();
-        m.removeFromParent();
-      });
+      .then(() => this.drop(m));
   }
 
   dispose() {

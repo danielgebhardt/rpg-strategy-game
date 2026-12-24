@@ -23,5 +23,6 @@ export const LIGHTS: Record<string, Light> = {
   hall: { mood: m({ sunFrom: [-0.5, 0.8, 0.45], sun: 0xffe0b0, sunPower: 1.8, sky: 0x8088a8, ground: 0x584840, ambient: 0.95, fog: 0x201c28, back: 0x18151f, cloud: 0, bloom: 0.7, vignette: 0.45, wind: 0 }), low: 0x201c28, high: 0x100e18, night: true, weather: 'motes' },
   forest: { mood: m({ sunFrom: [-0.45, 0.85, 0.4], sun: 0xf0e8b0, sunPower: 2.6, sky: 0x90c0a0, ground: 0x5a6a40, ambient: 0.95, fog: 0x88a890, back: 0x80a088, fogNear: 10, fogFar: 50, cloud: 0.8 }), low: 0xa8c4a0, high: 0x5a8a80, weather: 'leaves', amount: 0.35 },
   rain: { mood: m({ sunFrom: [-0.4, 0.85, 0.4], sun: 0xc0ccdc, sunPower: 1.5, sky: 0x90a4bc, ground: 0x586068, ambient: 1.2, saturation: 0.82, fog: 0x8a98a8, back: 0x8492a4, fogNear: 6, fogFar: 46, cloud: 0.5 }), low: 0x94a2b0, high: 0x5c6a7c },
+  snow: { mood: m({ sunFrom: [-0.6, 0.6, 0.45], sun: 0xe8f0ff, sunPower: 2.1, sky: 0xb8ccf0, ground: 0x8894a8, ambient: 1.15, saturation: 0.88, shadows: 0xd0dcff, fog: 0xc4d0e0, back: 0xb8c8dc, fogNear: 8, fogFar: 52, cloud: 0.4 }), low: 0xd0dcec, high: 0x8098bc, weather: 'snow', amount: 1 },
   autumn: { mood: m({ sunFrom: [0.6, 0.65, 0.45], sun: 0xffc880, sunPower: 3, sky: 0xa0b0d8, ground: 0x8a6848 }), low: 0xf0ccA0, high: 0x7a8cc0, weather: 'leaves', amount: 0.6 },
 };

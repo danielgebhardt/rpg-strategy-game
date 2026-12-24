@@ -76,6 +76,7 @@ export class Actor {
       const fig = figure(u.look);
       this.sprite = new Sprite3D(fig.sheet, { self: 0.2, blob: 0.72 });
       this.tall = fig.tall;
+      this.sprite.ghost(TEAM[u.side]);
       this.group.add(this.sprite);
     }
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -90,6 +91,10 @@ export class Actor {
     if (look === this.look || !this.sprite) return;
     this.look = look;
     this.sprite.setSheet(figure(look).sheet, 0.72);
+  }
+  setSide(side: Side) {
+    this.side = side;
+    (this.ring.material as THREE.MeshBasicMaterial).color.set(TEAM[side]);
   }
   /** Stands on its tile. */
   settle() {
@@ -120,7 +125,8 @@ export class Actor {
     this.pose = null;
     this.ring.visible = true;
   }
-  tick(ms: number, yaw: number, alive: boolean) {
+  /** `outline`: shows through whatever stands in front */
+  tick(ms: number, yaw: number, alive: boolean, outline = false) {
     this.t += ms;
     const [dx, dy] = STEP[this.dir];
     this.ring.rotation.y = -this.dir * (Math.PI / 2);
@@ -135,6 +141,7 @@ export class Actor {
     s.lift(this.hop);
     if (this.aura !== null && !this.down && alive) s.flash(this.aura, 0.16 + 0.12 * Math.sin(this.t / 260));
     s.blob.visible = !this.wet && !this.down;
+    s.outline = outline && !this.down;
   }
   /** a wash of colour, 0..1 */
   flash(color: number, a: number) {
