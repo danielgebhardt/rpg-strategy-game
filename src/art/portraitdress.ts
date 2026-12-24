@@ -3,20 +3,20 @@ import { ramp, type Ramp } from './charfig';
 import type { Build } from './figure';
 import type { Look } from './look';
 import { mix, type RGB } from './pixel';
-import type { Line, Mask, Painter } from './portraitkit';
+import type { Line, Pen, Shape } from './portraitkit';
 
 const LEATHER = 0x6a4830;
 const LINEN = 0xe6dcc8;
 
 export class Dress {
-  private body: Mask;
+  private body: Shape;
   private c: Ramp;
   private trim: Ramp;
   private w: number;
-  private p: Painter;
+  private p: Pen;
   private look: Look;
   private b: Build;
-  constructor(p: Painter, look: Look, b: Build) {
+  constructor(p: Pen, look: Look, b: Build) {
     this.p = p;
     this.look = look;
     this.b = b;
@@ -55,18 +55,13 @@ export class Dress {
       for (const l of [[4, 80, 1, 92, 2, 100], [10, 78, 7, 90], [93, 80, 97, 92, 96, 100]]) this.fold(l, r, 1, 2, m);
     }
   }
-  neck(skin: RGB) {
-    const { p, b } = this;
+  neck(skin: RGB, x0: number, x1: number) {
     const s = ramp(skin, 'skin');
-    const n = b.fem ? 1.6 : 0;
-    const thick = Math.max(0, (b.bulk ?? 1) - 1) * 6;
-    const m = p.blob([38 + n - thick, 44, 38.6 + n - thick, 60, 50 - 13 * Math.min(1, this.w ** 1.6), 72, 50, 84, 50 + 14 * Math.min(1, this.w ** 1.6), 72, 59.4 - n + thick, 62, 58.6 - n + thick * 0.6, 48]);
-    p.fill(m, s, { round: 5, t: 2.8, max: 4, amp: 0.8 });
-    // the shadow of the chin, the line of the throat, the collarbones
-    p.flat(p.blob([36, 44, 37.6, 55, 44, 60.6, 52, 64.6, 60, 60, 62, 48]), s[1], 0.72, m);
-    p.flat(p.stroke([43, 59, 48, 67, 51.6, 71.4], 1.1), s[1], 0.5, m);
-    p.flat(p.stroke([40, 73, 47, 74.4, 51, 73], 1), s[1], 0.55, m);
-    p.flat(p.stroke([54.6, 73, 59, 73.6, 63, 72], 1), s[1], 0.55, m);
+    const m = this.p.fill(this.p.blob([x0, 92, x0 + 1, 130, x0 - 12, 158, 84, 182, 108, 182, x1 + 16, 158, x1 + 1, 136, x1, 104]), s, { round: 0 });
+    // the shadow of the chin, and the collarbones
+    this.p.flat(this.p.blob([x0 - 4, 100, x0 + 1, 124, 82, 139, 104, 150, 124, 140, 122, 108]), s[2], 1, m);
+    this.p.ink([x0 - 2, 160, 84, 164, 94, 161], 1.5, s[1], undefined, 0.8, m);
+    this.p.ink([103, 161, 111, 163, 120, 159], 1.5, s[1], undefined, 0.8, m);
   }
 
   clothes(skin: RGB) {
@@ -107,21 +102,22 @@ export class Dress {
       const steel = ramp(b.plates ?? 0x98a2b0, 'metal');
       if (b.torso === 'mail') {
         const iron = ramp(mix(b.plates ?? 0x98a2b0, 0x505868, 0.4), 'metal');
-        p.fill(body, iron, { round: 7, fold: (x, y) => ((x + (y >> 1)) % 3 === 0 ? -1 : (x + (y >> 1)) % 3 === 1 && y % 2 ? 1 : 0) });
+        p.fill(body, iron, { round: 7 });
+        this.rings(iron);
         this.collar(ramp(mix(this.look.clothes, 0x201828, 0.2)));
       } else {
-        p.fill(body, steel, { round: 8, max: 5, amp: 1.6 });
-        const chest = p.fill(this.blob([24, 78, 38, 74, 52, 77, 66, 74, 77, 77.6, 79, 104, 22, 104]), steel, { round: 9, amp: 1.7 });
+        p.fill(body, steel, { round: 8 });
+        const chest = p.fill(this.blob([24, 78, 38, 74, 52, 77, 66, 74, 77, 77.6, 79, 104, 22, 104]), steel, { round: 9 });
         p.flat(this.blob([53.6, 77, 60, 76, 60, 104, 54.4, 104]), steel[2], 0.8, chest);
         p.flat(this.line([53, 77.4, 53.8, 100], 1.1), steel[5], 0.8, chest);
         p.flat(this.line([30, 82, 28.6, 90, 29, 98], 2), steel[5], 0.75, chest);
-        for (const [a, d] of [[4, 0], [0, 1]]) p.fill(this.blob([37.4 - a, 64 + a, 45, 70 + a * 1.4, 53, 71.6 + a * 1.5, 60, 69.4 + a * 1.4, 62.6 + a, 63 + a, 66 + a, 69 + a, 60, 76 + a, 52, 78 + a, 43, 76.6 + a, 34 - a, 70 + a]), steel, { round: 2, amp: 1.7, t: 3 - d * 0 });
+        for (const [a, d] of [[4, 0], [0, 1]]) p.fill(this.blob([37.4 - a, 64 + a, 45, 70 + a * 1.4, 53, 71.6 + a * 1.5, 60, 69.4 + a * 1.4, 62.6 + a, 63 + a, 66 + a, 69 + a, 60, 76 + a, 52, 78 + a, 43, 76.6 + a, 34 - a, 70 + a]), steel, { round: 2, t: 3 - d * 0 });
         p.flat(this.line([36.4, 69.6, 44, 74.8, 53, 76.2, 61, 73.8, 64.6, 68.6], 0.9), this.trim[4], 0.9);
       }
     } else if (b.torso === 'leathers') {
       const bare = b.bare;
       const sk = ramp(skin, 'skin');
-      p.fill(p.without(body, this.blob([39, 60, 39.6, 69, 46, 76, 51.8, 82, 57.4, 75.4, 61.6, 69, 60, 60])), bare ? sk : ramp(mix(this.look.clothes, LINEN, 0.45)), { round: 7, ...(bare ? { max: 4 } : {}) });
+      p.fill(p.without(body, this.blob([39, 60, 39.6, 69, 46, 76, 51.8, 82, 57.4, 75.4, 61.6, 69, 60, 60])), bare ? sk : ramp(mix(this.look.clothes, LINEN, 0.45)), { round: 7,  });
       if (bare) {
         p.flat(this.line([14, 86, 17, 92, 17, 100], 1.4), sk[1], 0.7, body);
         p.flat(this.line([86, 86, 84, 92, 84, 100], 1.4), sk[1], 0.7, body);
@@ -141,6 +137,12 @@ export class Dress {
       p.flat(this.line([51.4, 82, 51.8, 100], 1), c[1], 0.8);
     }
     this.over();
+  }
+  /** Mail: rows of little arcs. */
+  private rings(r: Ramp) {
+    const d: string[] = [];
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 27; i++) d.push(`M${i * 8 - 8 + (j % 2) * 4} ${148 + j * 6.4}q4 5.6 8 0l0 1.4q-4 5 -8 0Z`);
+    this.p.flat({ d: d.join(''), thin: 1 }, r[1], 0.85, this.body);
   }
   private collar(r: Ramp) {
     const { p } = this;
@@ -200,7 +202,7 @@ export class Dress {
       const g = ramp(b.chain, 'metal');
       const at = (u: number): [number, number] => [50 + (u - 0.5) * 37 * this.w, 71 + (1 - (u * 2 - 1) ** 2) * 16];
       for (let i = 0; i <= 14; i++) p.fill(p.oval(...at(i / 14), i % 2 ? 2 : 2.9, i % 2 ? 1.6 : 2.3), g, { round: 1, t: i % 2 ? 2.4 : 3.2 });
-      p.fill(p.oval(50, 90.4, 4.8, 4.8), g, { round: 2, t: 3.2, amp: 1.6 });
+      p.fill(p.oval(50, 90.4, 4.8, 4.8), g, { round: 2, t: 3.2 });
       p.flat(p.oval(50, 90.4, 2.2, 2.2), g[1], 0.8);
     }
     if (b.dusty) for (let i = 0; i < 26; i++) p.flat(p.oval(14 + ((i * 41) % 73), 77 + ((i * 29) % 18), 0.5 + (i % 3) * 0.25, 0.6), 0xe8e4d8, 0.65, this.body);
@@ -224,10 +226,10 @@ export class Dress {
       const cx = 50 + side * Math.min(35.5, 35.5 * this.w);
       const put = (l: Line, dy: number) => l.map((v, i) => (i % 2 ? 73 + (v + dy) * k : cx - side * v * k * (side > 0 ? 0.86 : 1)));
       for (const dy of small ? [9] : [13, 6.6]) {
-        const m = p.fill(p.blob(put([-13.6, 13, -13.4, 5, -4, 2, 8, 2.4, 12.6, 6, 11.4, 11, 2, 15, -7, 16], dy)), r, { round: 3, amp: 1.6, t });
+        const m = p.fill(p.blob(put([-13.6, 13, -13.4, 5, -4, 2, 8, 2.4, 12.6, 6, 11.4, 11, 2, 15, -7, 16], dy)), r, { round: 3, t });
         p.flat(p.stroke(put([-12, 13.6, -4, 14, 4, 12.6, 11, 9.4], dy), 1), r[5], 0.55, m);
       }
-      const m = p.fill(p.blob(put([-14.6, 14.6, -14, 7, -9, 1.4, -1, -1.4, 8, -0.6, 13.6, 4, 14, 9, 8, 12.4, -1, 15, -9, 17], 0)), r, { round: 5, amp: 1.7, t });
+      const m = p.fill(p.blob(put([-14.6, 14.6, -14, 7, -9, 1.4, -1, -1.4, 8, -0.6, 13.6, 4, 14, 9, 8, 12.4, -1, 15, -9, 17], 0)), r, { round: 5, t });
       p.flat(p.stroke(put([-13.6, 14, -5, 14, 4, 11.6, 13, 7.6], 0), 1), r[5], 0.7, m);
       p.flat(p.stroke(put([-13.4, 12.4, -5, 12.6, 4, 10.2, 12.6, 6.2], 0), 0.9), r[1], 0.6, m);
       p.flat(p.stroke(put(side < 0 ? [-9, 5, -4, 2, 2, 1.4] : [8, 3, 4, 1.4, -1, 1.6], 0), 1.8), r[5], 0.9, m);

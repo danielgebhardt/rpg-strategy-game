@@ -1,113 +1,102 @@
 /**
- * The painter behind the portraits. Shapes are masks with soft edges (how much of each pixel they cover); a shape is
- * filled in a few flat tones, picked by pretending it is a rounded body lit from the top left. Seams between shapes are drawn
- * one pixel wide in the darkest tone of what they go round, and the figure gets a hard outline at the end.
+ * The pen behind the portraits: shapes with an ink line round them, a flat colour and one flat shadow, light from the top left.
+ * The picture is an SVG of 200 × 200 units, so it is sharp at any size.
  */
 import type { Ramp } from './charfig';
-import { mix, PixelCanvas, type RGB } from './pixel';
+import { mix, type RGB } from './pixel';
 
-export const SIZE = 96;
-export type Mask = Float32Array;
+export const SIZE = 200;
+export const INK = 0x2a1a22;
 /** x, y, x, y, ... of a smooth line */
 export type Line = number[];
+export interface Shape {
+  d: string;
+  /** cut out of it */
+  holes?: string[];
+  /** only the part inside these */
+  within?: Shape[];
+  /** its smaller side, for the weight of its line */
+  thin: number;
+}
+/**
+ * What the numbers of a drawing mean. `raw`: units of the picture. `head` and `body`: a grid of 96 × 96 on which hats, clothes and most
+ * hair are laid out; it is stretched to where the features sit.
+ */
+export type Grid = 'raw' | 'head' | 'body';
 
-const at = (x: number, y: number) => y * SIZE + x;
-const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-
-/** A tone of a ramp, also between two of them. */
+const n1 = (v: number) => (Math.round(v * 10) / 10).toString();
+export const hex = (c: RGB) => `#${c.toString(16).padStart(6, '0')}`;
 export function tone(r: Ramp, t: number): RGB {
-  t = clamp(t, 0, r.length - 1);
+  t = Math.max(0, Math.min(r.length - 1, t));
   const i = Math.floor(t);
   return i === t ? r[i] : mix(r[i], r[i + 1], t - i);
 }
+/** A lock of hair: full at its root, then running out in a point. */
+export const TAPER = (t: number) => (t < 0.18 ? 0.82 + t : 1 - ((t - 0.18) / 0.82) ** 1.35);
+/** A stroke of the brush: thin, full, thin. */
+export const SWELL = (t: number) => Math.sin(Math.PI * (0.08 + t * 0.84));
 
-/** Points along a smooth line through the ones given. */
-function smooth(l: Line, closed: boolean, step = 6): [number, number][] {
+function curve(l: Line, closed: boolean): string {
   const n = l.length / 2;
-  const p = (i: number): [number, number] => {
-    const k = closed ? (i + n) % n : clamp(i, 0, n - 1);
+  const p = (i: number) => {
+    const k = closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i));
     return [l[k * 2], l[k * 2 + 1]];
   };
-  const out: [number, number][] = [];
+  let d = `M${n1(l[0])} ${n1(l[1])}`;
   for (let i = 0; i < (closed ? n : n - 1); i++) {
-    const [a, b, c, d] = [p(i - 1), p(i), p(i + 1), p(i + 2)];
-    for (let s = 0; s < step; s++) {
-      const t = s / step;
-      const f = (k: 0 | 1) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
-      out.push([f(0), f(1)]);
-    }
+    const [a, b, c, e] = [p(i - 1), p(i), p(i + 1), p(i + 2)];
+    d += `C${n1(b[0] + (c[0] - a[0]) / 6)} ${n1(b[1] + (c[1] - a[1]) / 6)} ${n1(c[0] - (e[0] - b[0]) / 6)} ${n1(c[1] - (e[1] - b[1]) / 6)} ${n1(c[0])} ${n1(c[1])}`;
   }
-  if (!closed) out.push(p(n - 1));
-  return out;
+  return closed ? `${d}Z` : d;
 }
+const straight = (l: Line) => `M${l.map((v, i) => n1(v) + (i % 2 && i < l.length - 1 ? 'L' : ' ')).join('')}Z`;
+const thinOf = (l: Line) => {
+  const [xs, ys] = [l.filter((_, i) => i % 2 === 0), l.filter((_, i) => i % 2 === 1)];
+  return Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+};
 
 export interface FillOpts {
-  /** the tone where the light neither falls nor fails (3 = the colour itself) */
+  /** the tone of its lit side (3 = the colour itself) */
   t?: number;
-  /** how round it is: pixels from its edge to where it is flat */
+  /** how far the shadow comes in from the right and from below */
   round?: number;
-  /** how many tones the light adds and takes */
-  amp?: number;
-  /** only where this mask is */
-  clip?: Mask;
-  /** the dark line at its rim, 0 to 1 */
+  /** weight of the ink line against the usual; 0 = none */
   edge?: number;
-  max?: number;
-  min?: number;
-  /** changes the tone at a pixel */
-  fold?: (x: number, y: number) => number;
+  clip?: Shape;
 }
 
-export class Painter {
-  private rgb = new Float32Array(SIZE * SIZE * 3);
-  private a = new Float32Array(SIZE * SIZE);
-  /** the shape is moved, turned and grown by this (the head) */
-  private m = [1, 0, 0, 1, 0, 0];
-  private scale = 1;
+export class Pen {
+  private out: string[] = [];
+  private ids = 0;
+  grid: Grid = 'raw';
 
-  /** Everything painted in `f` is grown by `s` and turned by `turn` round (cx, cy), then moved. */
-  within(cx: number, cy: number, s: number, turn: number, dx: number, dy: number, f: () => void) {
-    const [m, k] = [this.m, this.scale];
-    const [c, q] = [Math.cos(turn) * s, Math.sin(turn) * s];
-    this.m = [c, q, -q, c, cx + dx - c * cx + q * cy, cy + dy - q * cx - c * cy];
-    this.scale = s;
+  on(grid: Grid, f: () => void) {
+    const was = this.grid;
+    this.grid = grid;
     f();
-    this.m = m;
-    this.scale = k;
+    this.grid = was;
   }
-  private put(l: Line): Line {
-    const [a, b, c, d, e, f] = this.m;
-    const o: Line = [];
-    for (let i = 0; i < l.length; i += 2) o.push(a * l[i] + c * l[i + 1] + e, b * l[i] + d * l[i + 1] + f);
-    return o;
+  put(l: Line): Line {
+    if (this.grid === 'raw') return l;
+    const head = this.grid === 'head';
+    return l.map((v, i) =>
+      head
+        ? i % 2 ? 86 + (v - 39.6) * (v < 39.6 ? 1.93 : 2.47) : 89 + (v - 44) * (v < 44 ? 2.5 : 2.16)
+        : i % 2 ? 200 - (96 - v) * 1.8 : 96 + (v - 50) * 2);
+  }
+  /** Everything drawn in `f`, grown by `s`, turned round (cx, cy) by so many degrees and moved. */
+  within(cx: number, cy: number, s: number, deg: number, dx: number, dy: number, f: () => void) {
+    this.out.push(`<g transform="translate(${n1(dx)} ${n1(dy)}) rotate(${n1(deg)} ${cx} ${cy}) translate(${n1(cx * (1 - s))} ${n1(cy * (1 - s))}) scale(${s})">`);
+    f();
+    this.out.push('</g>');
   }
 
   // ------------------------------------------------------------------ shapes
-  /** Inside a closed line, smooth unless `sharp`. */
-  blob(l: Line, sharp = false): Mask {
+  blob(l: Line, sharp = false): Shape {
     const q = this.put(l);
-    const pts = sharp ? q.reduce<[number, number][]>((o, v, i) => (i % 2 ? o : [...o, [v, q[i + 1]]]), []) : smooth(q, true);
-    const out = new Float32Array(SIZE * SIZE);
-    const ROWS = 4;
-    const ys = pts.map((q) => q[1]);
-    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y < Math.min(SIZE, Math.max(...ys)); y++)
-      for (let r = 0; r < ROWS; r++) {
-        const sy = y + (r + 0.5) / ROWS;
-        const xs: number[] = [];
-        for (let i = 0; i < pts.length; i++) {
-          const [ax, ay] = pts[i];
-          const [bx, by] = pts[(i + 1) % pts.length];
-          if ((ay <= sy && by > sy) || (by <= sy && ay > sy)) xs.push(ax + ((sy - ay) / (by - ay)) * (bx - ax));
-        }
-        xs.sort((u, v) => u - v);
-        for (let i = 0; i + 1 < xs.length; i += 2) {
-          const [x0, x1] = [Math.max(0, xs[i]), Math.min(SIZE, xs[i + 1])];
-          for (let x = Math.floor(x0); x < x1; x++) out[at(x, y)] += Math.max(0, Math.min(x + 1, x1) - Math.max(x, x0)) / ROWS;
-        }
-      }
-    return out;
+    return { d: sharp ? straight(q) : curve(q, true), thin: thinOf(q) };
   }
-  oval(cx: number, cy: number, rx: number, ry: number, turn = 0): Mask {
+  oval(cx: number, cy: number, rx: number, ry: number, turn = 0): Shape {
     const l: Line = [];
     for (let i = 0; i < 12; i++) {
       const [c, s] = [Math.cos((i / 12) * Math.PI * 2) * rx, Math.sin((i / 12) * Math.PI * 2) * ry];
@@ -115,135 +104,93 @@ export class Painter {
     }
     return this.blob(l);
   }
-  /** A brush stroke; `wide` gives its width from its start (0) to its end (1). */
-  stroke(l: Line, wide: number | ((t: number) => number)): Mask {
-    const pts = smooth(this.put(l), false, 8);
-    const out = new Float32Array(SIZE * SIZE);
-    const w = (t: number) => (typeof wide === 'number' ? wide : wide(t)) * this.scale;
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const [ax, ay] = pts[i];
-      const [bx, by] = pts[i + 1];
-      const [r0, r1] = [w(i / (pts.length - 1)) / 2, w((i + 1) / (pts.length - 1)) / 2];
-      const m = Math.max(r0, r1) + 1;
-      const len = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
-      for (let y = Math.max(0, Math.floor(Math.min(ay, by) - m)); y < Math.min(SIZE, Math.max(ay, by) + m); y++)
-        for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - m)); x < Math.min(SIZE, Math.max(ax, bx) + m); x++) {
-          const u = clamp(((x + 0.5 - ax) * (bx - ax) + (y + 0.5 - ay) * (by - ay)) / len);
-          const r = r0 + (r1 - r0) * u;
-          const d = Math.hypot(x + 0.5 - ax - (bx - ax) * u, y + 0.5 - ay - (by - ay) * u);
-          // a line thinner than a pixel is a fainter pixel
-          const v = clamp(r - d + 0.5) * Math.min(1, r * 2.2);
-          if (v > out[at(x, y)]) out[at(x, y)] = v;
-        }
-    }
-    return out;
-  }
-  both(a: Mask, b: Mask): Mask {
-    return a.map((v, i) => Math.max(v, b[i]));
-  }
-  inside(a: Mask, b: Mask): Mask {
-    return a.map((v, i) => v * b[i]);
-  }
-  without(a: Mask, b: Mask): Mask {
-    return a.map((v, i) => v * (1 - b[i]));
-  }
-
-  // ------------------------------------------------------------------ paint
-  private lay(i: number, c: RGB, v: number) {
-    if (v <= 0) return;
-    const a = this.a[i];
-    const n = v + a * (1 - v);
-    for (let k = 0; k < 3; k++) {
-      const s = (c >> (16 - 8 * k)) & 255;
-      this.rgb[i * 3 + k] = (s * v + this.rgb[i * 3 + k] * a * (1 - v)) / n;
-    }
-    this.a[i] = n;
-  }
-  /** One flat colour; `a` = how strongly. */
-  flat(m: Mask, c: RGB, a = 1, clip?: Mask) {
-    for (let i = 0; i < m.length; i++) if (m[i] > 0.02) this.lay(i, c, m[i] * a * (clip ? clip[i] : 1));
-  }
-  /** A shape as a rounded body in the tones of its colour. Returns the mask, to paint more within it. */
-  fill(m: Mask, r: Ramp, o: FillOpts = {}): Mask {
-    const { t = 3, round = 5, amp = 1.2, edge = 0.8, max = 5, min = 1 } = o;
-    const k = Math.max(1, Math.round(round * this.scale));
-    const box = bounds(m, k * 2 + 2);
-    const h = blur(blur(m, k, box), Math.max(1, k >> 1), box);
-    for (let y = box[1]; y <= box[3]; y++)
-      for (let x = box[0]; x <= box[2]; x++) {
-        const i = at(x, y);
-        const v = m[i] * (o.clip ? o.clip[i] : 1);
-        if (v <= 0.02) continue;
-        const g = (a: number, b: number) => h[at(clamp(a, 0, SIZE - 1), clamp(b, 0, SIZE - 1))];
-        const lit = ((g(x + 1, y) - g(x - 1, y)) * 0.62 + (g(x, y + 1) - g(x, y - 1)) * 0.78) * k * 1.5;
-        const q = Math.round(clamp(t + lit * amp + (o.fold ? o.fold(x, y) : 0), min, max));
-        let c = tone(r, q);
-        if (edge) {
-          // the rim: strong on the side away from the light, faint toward it
-          const n = (a: number, b: number) => (a < 0 || b < 0 || a >= SIZE || b >= SIZE ? 1 : m[at(a, b)]);
-          const dark = n(x + 1, y) < 0.45 || n(x, y + 1) < 0.45;
-          const light = n(x - 1, y) < 0.45 || n(x, y - 1) < 0.45;
-          if (dark || light) c = mix(c, r[0], edge * (dark ? 0.9 : 0.55));
-        }
-        this.lay(i, c, v);
+  /** A line with a width that may change from its start (0) to its end (1). */
+  stroke(l: Line, wide: number | ((t: number) => number)): Shape {
+    const q = this.put(l);
+    const k = this.grid === 'raw' ? 1 : 2;
+    const n = q.length / 2;
+    const g = (i: number) => {
+      i = Math.max(0, Math.min(n - 1, i));
+      return [q[i * 2], q[i * 2 + 1]];
+    };
+    const pts: [number, number][] = [];
+    const STEPS = n > 2 ? 6 : 8;
+    for (let i = 0; i < n - 1; i++)
+      for (let s = 0; s < STEPS + (i === n - 2 ? 1 : 0); s++) {
+        const t = s / STEPS;
+        const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
+        const f = (e: 0 | 1) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t);
+        pts.push([f(0), f(1)]);
       }
-    return m;
+    const [left, right]: Line[] = [[], []];
+    let most = 0;
+    pts.forEach(([x, y], i) => {
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(pts.length - 1, i + 1)];
+      const m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const u = i / (pts.length - 1);
+      const w = Math.max(0, ((typeof wide === 'number' ? wide : wide(u)) * k) / 2);
+      most = Math.max(most, w * 2);
+      const [nx, ny] = [(-(b[1] - a[1]) / m) * w, ((b[0] - a[0]) / m) * w];
+      left.push(x + nx, y + ny);
+      right.unshift(x - nx, y - ny);
+    });
+    return { d: straight([...left, ...right]), thin: most };
+  }
+  both(a: Shape, b: Shape): Shape {
+    return { ...a, d: a.d + b.d };
+  }
+  inside(a: Shape, b: Shape): Shape {
+    return { ...a, within: [...(a.within ?? []), b] };
+  }
+  without(a: Shape, b: Shape): Shape {
+    return { ...a, holes: [...(a.holes ?? []), b.d] };
   }
 
-  /** The finished picture: hard edges, a dark outline, and nothing see-through. */
-  render(): PixelCanvas {
-    const p = new PixelCanvas(SIZE, SIZE);
-    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && this.a[at(x, y)] >= 0.5;
-    const col = (i: number): RGB => (Math.round(this.rgb[i * 3]) << 16) | (Math.round(this.rgb[i * 3 + 1]) << 8) | Math.round(this.rgb[i * 3 + 2]);
-    for (let y = 0; y < SIZE; y++)
-      for (let x = 0; x < SIZE; x++) {
-        if (on(x, y)) p.px(x, y, col(at(x, y)));
-        else
-          for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]])
-            if (on(x + dx, y + dy)) {
-              p.px(x, y, mix(mix(col(at(x + dx, y + dy)), 0x1c1228, 0.72), 0x1c1228, 0.3));
-              break;
-            }
-      }
-    return p;
+  // ------------------------------------------------------------------ drawing
+  /** Draws `body` only where the shape is; `own` = also cut by its own outline. */
+  private cut(s: Shape, own: boolean, body: string): string {
+    if (own) {
+      const id = `c${this.ids++}`;
+      this.out.push(`<clipPath id="${id}"><path d="${s.d}"/></clipPath>`);
+      body = `<g clip-path="url(#${id})">${body}</g>`;
+    }
+    if (s.holes) {
+      const id = `m${this.ids++}`;
+      this.out.push(`<mask id="${id}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="320" height="320"><path d="M-60-60H260V260H-60Z" fill="#fff"/>${s.holes.map((d) => `<path d="${d}" fill="#000"/>`).join('')}</mask>`);
+      body = `<g mask="url(#${id})">${body}</g>`;
+    }
+    for (const w of s.within ?? []) body = this.cut(w, true, body);
+    return body;
   }
-}
+  flat(s: Shape, c: RGB, a = 1, clip?: Shape) {
+    let body = this.cut(s, false, `<path d="${s.d}" fill="${hex(c)}"${a < 1 ? ` opacity="${n1(a * 10) === '10' ? 1 : Math.round(a * 100) / 100}"` : ''}/>`);
+    if (clip) body = this.cut(clip, true, body);
+    this.out.push(body);
+  }
+  fill(s: Shape, r: Ramp, o: FillOpts = {}): Shape {
+    const { t = 3, round = 5, edge = 1 } = o;
+    const by = Math.min(round * 1.5, s.thin * 0.24);
+    const lit = tone(r, Math.min(3.4, t));
+    const dark = tone(r, Math.min(3.4, t) - 1);
+    let body = `<path d="${s.d}" fill="${hex(dark)}"/><path d="${s.d}" fill="${hex(lit)}" transform="translate(${n1(-by)} ${n1(-by * 0.7)})"/>`;
+    body = this.cut(s, true, body);
+    const w = edge ? (s.thin < 9 ? 1.5 : s.thin < 22 ? 1.9 : 2.3) : 0;
+    if (w) {
+      const line = (d: string) => `<path d="${d}" fill="none" stroke="${hex(INK)}" stroke-width="${w}" stroke-linejoin="round"/>`;
+      body += this.cut({ ...s, d: s.d }, false, line(s.d));
+      for (const h of s.holes ?? []) body += this.cut({ d: s.d, thin: 0 }, true, line(h));
+    }
+    if (o.clip) body = this.cut(o.clip, true, body);
+    this.out.push(body);
+    return s;
+  }
+  /** A stroke of ink. */
+  ink(l: Line, w: number, c: RGB = INK, prof: (t: number) => number = SWELL, a = 1, clip?: Shape) {
+    this.flat(this.stroke(l, (t) => w * prof(t)), c, a, clip);
+  }
 
-type Box = [x0: number, y0: number, x1: number, y1: number];
-/** Where a mask has anything, and `by` pixels round that. */
-function bounds(m: Mask, by: number): Box {
-  let [x0, y0, x1, y1] = [SIZE, SIZE, -1, -1];
-  for (let i = 0; i < m.length; i++)
-    if (m[i] > 0) {
-      const x = i % SIZE;
-      const y = (i / SIZE) | 0;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      y1 = y;
-    }
-  return [Math.max(0, x0 - by), Math.max(0, y0 - by), Math.min(SIZE - 1, x1 + by), Math.min(SIZE - 1, y1 + by)];
-}
-function blur(m: Mask, r: number, [x0, y0, x1, y1]: Box): Mask {
-  const n = 2 * r + 1;
-  const [a, b] = [new Float32Array(m.length), new Float32Array(m.length)];
-  // the picture's own rim is not an edge: what is cut off there goes on
-  const e = (v: number) => (v < 0 ? 0 : v >= SIZE ? SIZE - 1 : v);
-  for (let y = y0; y <= y1; y++) {
-    let s = 0;
-    for (let x = x0 - r; x <= x0 + r; x++) s += m[at(e(x), y)];
-    for (let x = x0; x <= x1; x++) {
-      a[at(x, y)] = s / n;
-      s += m[at(e(x + r + 1), y)] - m[at(e(x - r), y)];
-    }
+  svg(): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE * 2}" height="${SIZE * 2}" viewBox="0 0 ${SIZE} ${SIZE}">${this.out.join('')}</svg>`;
   }
-  for (let x = x0; x <= x1; x++) {
-    let s = 0;
-    for (let y = y0 - r; y <= y0 + r; y++) s += a[at(x, e(y))];
-    for (let y = y0; y <= y1; y++) {
-      b[at(x, y)] = s / n;
-      s += a[at(x, e(y + r + 1))] - a[at(x, e(y - r))];
-    }
-  }
-  return b;
 }
