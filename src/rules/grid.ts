@@ -6,7 +6,7 @@ export const inside = (f: Field, x: number, y: number) => x >= 0 && y >= 0 && x 
 export const dist = (ax: number, ay: number, bx: number, by: number) => Math.abs(ax - bx) + Math.abs(ay - by);
 
 /** Things one can't stand on or walk through. */
-const SOLID: ReadonlySet<Obj> = new Set<Obj>(['tree', 'pine', 'dead', 'rock', 'wall', 'fence', 'crate', 'barrel', 'oil', 'pillar', 'well', 'cart', 'hay', 'stump', 'lamp', 'grave', 'statue', 'table', 'tent', 'bell', 'shelf', 'post', 'boat', 'stall', 'brace', 'winch', 'beacon', 'house']);
+const SOLID: ReadonlySet<Obj> = new Set<Obj>(['tree', 'pine', 'dead', 'rock', 'wall', 'fence', 'crate', 'barrel', 'oil', 'pillar', 'well', 'cart', 'hay', 'stump', 'lamp', 'grave', 'statue', 'table', 'tent', 'bell', 'shelf', 'post', 'boat', 'stall', 'brace', 'winch', 'beacon', 'house', 'mill']);
 /** How tall they are, for what they block: arrows and spells fly over anything lower than two steps. */
 export const solid = (o: Obj | null) => o !== null && SOLID.has(o);
 /** Things a blow can break. */

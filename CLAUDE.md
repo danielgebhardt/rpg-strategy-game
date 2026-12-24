@@ -19,6 +19,9 @@
 - `src/game/`: `app.ts` (clock, mouse, keys), `fight.ts` (a battle as it is played), `story.ts` (walks the route: a loss goes back to the last camp of the chapter), `camp.ts`, `stage.ts` (plays scenes), `save.ts` (one autosave and three slots; `mend` puts a save right), `log.ts`, `settings.ts`. `src/ui/`: panels in HTML (`style.css`).
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
 
+- `src/data/trials.ts`: the test battles on the first page (own maps, a company made by `rules/outfit.ts`, no story, never saved), played by `src/game/trials.ts`; `npx tsx tools/sims.ts trials`, `npx tsx e2e/trials.ts`, `tools/shots.ts <dir> trial:<n>`.
+- `src/story/live.ts`: `LIVE` is the last chapter the game shows. Chapter 3 is written but parked behind it (`battles3.ts`, `scenes3.ts`; camp talks still missing); chapter 4 is planned in `SPOILERS-chapters-3-4.md`.
+
 ## Rules to keep
 - Permanent losses are chosen at New Game and locked. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
 - Bosses: little health, different mechanics each, a hint before the battle and none during it, a visible sign when something about them changes. Charms change a rule and never just add a number.
