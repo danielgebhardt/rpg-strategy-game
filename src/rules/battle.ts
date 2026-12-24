@@ -626,6 +626,8 @@ export function move(b: Battle, x: number, y: number): Ev[] {
   const path = pathTo(b, u, x, y);
   const ev: Ev[] = [];
   if (!path || !path.length || b.moved) return ev;
+  // a blow can't be taken back, but a walk after it can
+  b.from = { x: u.x, y: u.y, dir: u.dir };
   const went: [number, number][] = [];
   for (const [px, py] of path) {
     u.dir = dirTo(u.x, u.y, px, py, u.dir);
@@ -644,7 +646,7 @@ export function move(b: Battle, x: number, y: number): Ev[] {
 }
 const unitsElse = (b: Battle, u: Unit) => b.units.some((o) => o !== u && alive(o) && o.x === u.x && o.y === u.y);
 
-export const canUndo = (b: Battle) => b.moved && !!b.from && !b.acted;
+export const canUndo = (b: Battle) => b.moved && !!b.from;
 /** Takes a walk back, if nothing has come of it yet. */
 export function undo(b: Battle): boolean {
   const u = byId(b, b.active!);

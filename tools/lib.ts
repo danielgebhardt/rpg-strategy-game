@@ -22,8 +22,8 @@ export interface Shell {
   page: Page;
   browser: Browser;
   errors: string[];
-  /** lets the game's clock run by so many ms, drawing only the last picture */
-  run: (ms: number, step?: number) => Promise<void>;
+  /** lets the game's clock run by so many ms, drawing only the last picture, or none (drawing is what takes the time) */
+  run: (ms: number, step?: number, draw?: boolean) => Promise<void>;
   shot: (file: string) => Promise<void>;
   stop: () => Promise<void>;
 }
@@ -43,20 +43,20 @@ export async function open(o: { w?: number; h?: number; scale?: number; storage?
     a.manual = true;
     a.scene.stage.autoQuality = false;
   });
-  const run = (ms: number, step = 40) =>
-    page.evaluate(async ([ms, step]) => {
+  const run = (ms: number, step = 40, draw = true) =>
+    page.evaluate(async ([ms, step, draw]) => {
       const a = (window as never as { __nb: { app: { step: (n: number) => void; scene: { field?: unknown; stage: { render: (d: number) => void } } } } }).__nb.app;
       const st = a.scene.stage;
       const real = st.render;
       if (!a.scene.field) return;
       for (let t = 0; t < ms; t += step) {
-        const last = t + step >= ms;
+        const last = draw && t + step >= ms;
         st.render = last ? real : () => {};
         a.step(step);
         // promises between the steps
         await new Promise((r) => setTimeout(r, 0));
       }
       st.render = real;
-    }, [ms, step]);
+    }, [ms, step, draw] as const);
   return { page, browser, errors, run, shot: async (file) => void (await page.screenshot({ path: file })), stop: async () => (await browser.close(), site.stop()) };
 }

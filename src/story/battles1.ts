@@ -251,7 +251,7 @@ export const BATTLES1: BattleDef[] = [
     ],
     beats: [
       { id: 'knighted', when: { hp: 'averilfoe', below: 0.5 }, leave: ['averilfoe'], join: [{ who: 'averil', at: 'v' }], come: [{ foe: 'eastsword', at: 'r', id: 'coyle', name: 'Lieutenant Coyle', lv: 1, drop: 'beaconash' }, { foe: 'eastwitch', at: 'r' }],
-        goals: [{ kind: 'rout' }], goalText: 'Defeat Lieutenant Coyle and the rest.', losses: [],
+        goals: [{ kind: 'rout' }], goalText: 'Defeat Lieutenant Coyle and the rest.', losses: [], lossText: '',
         say: [
           { who: 'averil', text: 'Stop. Please. I have read my orders eleven times now, and they still say the same thing.' },
           { who: 'joss', text: 'What do they say?' },
