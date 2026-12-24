@@ -341,7 +341,7 @@ export const TRIALS: Trial[] = [
           '..................',
         ],
       },
-      foes: [{ foe: 'westrider', at: 'r', dir: 1 }, { foe: 'hound', at: 'r' }, { foe: 'westspear', at: 'g' }, { foe: 'westshield', at: 'g' }, { foe: 'westbow', at: 'b' }, { foe: 'eastbow', at: 'a', name: 'Lookout' }, { foe: 'eastbow', at: 'a', name: 'Lookout' }, { foe: 'eastwitch', at: 'x', name: 'Snow Witch' }, { foe: 'westrider', at: 'c', id: 'chief', name: 'The Captain', lv: 2 }],
+      foes: [{ foe: 'westrider', at: 'r', dir: 1 }, { foe: 'hound', at: 'r' }, { foe: 'westspear', at: 'g' }, { foe: 'westshield', at: 'g' }, { foe: 'westbow', at: 'b' }, { foe: 'eastbow', at: 'a', name: 'Lookout' }, { foe: 'eastwitch', at: 'x', name: 'Snow Witch' }, { foe: 'westrider', at: 'c', id: 'chief', name: 'The Captain', lv: 2 }],
       goals: [{ kind: 'rout' }], goalText: 'Defeat them all.',
       deeds: [{ id: 'fall', text: 'Knock two foes off a ledge', ok: (b) => (b.tally.dropped ?? 0) >= 2 }, by(11), whole],
     },
