@@ -250,7 +250,7 @@ export const BATTLES1: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'cureall' },
     ],
     beats: [
-      { id: 'knighted', when: { hp: 'averilfoe', below: 0.5 }, leave: ['averilfoe'], join: [{ who: 'averil', at: 'v' }], come: [{ foe: 'eastsword', at: 'r', id: 'coyle', name: 'Lieutenant Coyle', lv: 1 }, { foe: 'eastwitch', at: 'r' }],
+      { id: 'knighted', when: { hp: 'averilfoe', below: 0.5 }, leave: ['averilfoe'], join: [{ who: 'averil', at: 'v' }], come: [{ foe: 'eastsword', at: 'r', id: 'coyle', name: 'Lieutenant Coyle', lv: 1, drop: 'beaconash' }, { foe: 'eastwitch', at: 'r' }],
         goals: [{ kind: 'rout' }], goalText: 'Defeat Lieutenant Coyle and the rest.', losses: [],
         say: [
           { who: 'averil', text: 'Stop. Please. I have read my orders eleven times now, and they still say the same thing.' },
@@ -289,7 +289,7 @@ export const BATTLES1: BattleDef[] = [
         '......................', '......................', '......................', '..p................q..', '......................', 'ww....g...x.dd....eeee', 'www......ddd.d...eeeee', 'ww.....g.dd.x.x...eeee', '......................', '..p...............q...', '......................', '......................', '......................',
       ],
     },
-    guests: [{ who: 'ingram', at: 'g', level: 10, dir: 3 }],
+    guests: [{ who: 'ingram', at: 'g', level: 13, dir: 3 }],
     foes: [
       { foe: 'westsword', at: 'w', dir: 1 }, { foe: 'westspear', at: 'w', dir: 1 }, { foe: 'westsword', at: 'w', dir: 1 }, { foe: 'westbow', at: 'p', dir: 1 },
       { foe: 'eastsword', at: 'e', dir: 3 }, { foe: 'eastlance', at: 'e', dir: 3 }, { foe: 'eastscout', at: 'e', dir: 3 }, { foe: 'eastbow', at: 'q', dir: 3 },

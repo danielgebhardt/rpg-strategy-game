@@ -57,6 +57,7 @@ const PEOPLE: Record<string, One> = {
   sapper: [{ hair: 0x3a3030, clothes: 0x5a5048, pants: 0x3c3634, hat: 'bandana', hatColor: ORDER, accent: 0xff9040 }, { hair: 'short', beard: 'short', torso: 'leathers', apron: 0x4a3a30, weapon: 'dagger', bag: 0x8a3020 }],
   prior: [{ hair: 0xc8c4bc, clothes: 0x3c3a4c, pants: 0x3a3440, accent: BRASS, hat: 'circlet', staff: 0x4a3a30 }, { hair: 'long', beard: 'full', old: true, torso: 'robe', tabard: ORDER, cape: 0x2c2a3c, weapon: 'staff', tall: 1.1 }],
   heron: [{ hair: 0x5a3a24, clothes: 0xc8d4d8, pants: 0x3a444c, hat: 'mask', hatColor: 0xf0f4f4, accent: 0xd8a848 }, { hair: 'tied', fem: true, torso: 'coat', cape: 0x8aa4b0, weapon: 'sword', plates: 0x9ab0bc, tall: 1.06 }],
+  wren: [{ hair: 0x5a3a24, clothes: 0xc8d4d8, pants: 0x3a444c, accent: 0xd8a848 }, { hair: 'tied', fem: true, torso: 'coat', cape: 0x8aa4b0, weapon: 'sword', plates: 0x9ab0bc, tall: 1.06 }],
   ottoline: [{ hair: 0xd8d0c8, clothes: 0x4a4458, pants: 0x3a3440, accent: BRASS, staff: 0x5a4438 }, { hair: 'bun', fem: true, old: true, torso: 'plate', plates: 0xc8b070, tabard: ORDER, cape: 0x3a3448, weapon: 'hammer', steel: 0xd8a848, bulk: 1.18, tall: 1.12 }],
   ottoline2: [{ hair: 0xd8d0c8, clothes: 0x4a4458, pants: 0x3a3440, accent: BRASS, staff: 0x5a4438 }, { hair: 'long', fem: true, old: true, torso: 'plate', plates: 0xc8b070, tabard: ORDER, weapon: 'hammer', steel: 0xd8a848, bulk: 1.18, tall: 1.12 }],
 

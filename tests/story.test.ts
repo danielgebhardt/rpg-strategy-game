@@ -52,6 +52,8 @@ describe('the route', () => {
   it('names only things that exist, and goes to each battle from its own camp', () => {
     let camp = '';
     for (const s of ROUTE) {
+      // a chapter may open with a battle, before there is any camp
+      if (s.k === 'chapter') camp = '';
       if (s.k === 'scene') expect(SCENES[s.id], s.id).toBeTruthy();
       if (s.k === 'join') expect(CAST[s.who]).toBeTruthy();
       if (s.k === 'camp') {

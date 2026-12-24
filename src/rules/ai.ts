@@ -43,12 +43,26 @@ function worthOf(b: Battle, u: Unit, s: Skill, h: Hit): number {
     if (!footing(b.field, x, y, t)) v += t.mhp * 0.2 + 8;
     else if (drop > 2) v += t.mhp * 0.07 * (drop - 1);
   }
-  if (t.thing) v *= 0.35;
+  if (t.thing) v *= u.side !== 'foe' && wanted(b, t) ? 1.6 : 0.35;
   // people running away are less of a worry than people with swords
   if (t.ai === 'runner') v *= t.heavy ? 0.75 : 0.5;
   if (b.prey === t.id && u.ai === 'goal') v = v * 2.5 + 20;
   if (t.asleep !== undefined) v *= 0.6;
   return v;
+}
+
+/** What the company has to break to win. */
+const wanted = (b: Battle, t: Unit) => b.goals.some((g) => g.kind === 'break' && g.ids.includes(t.id));
+/** Where the company has to get to, as seen by this one: ways from there to every tile. */
+function road(b: Battle, u: Unit): Map<number, number> | null {
+  if (u.side !== 'hero') return null;
+  const g = b.goals.find((q) => q.kind === 'reach');
+  if (g?.kind !== 'reach' || (g.who && g.who !== u.id)) return null;
+  const free = (b.field.marks[g.mark] ?? []).filter(([x, y]) => !unitAt(b, x, y) || unitAt(b, x, y) === u);
+  const ms = free.map(([x, y]) => distances(b, u, x, y));
+  const out = new Map<number, number>();
+  for (const m of ms) for (const [k, v] of m) out.set(k, Math.min(out.get(k) ?? 99, v));
+  return out;
 }
 
 /** Tiles worth aiming at from where the unit stands. */
@@ -110,9 +124,11 @@ export function think(b: Battle): Plan {
   const careful = u.side === 'hero' ? 0.28 : ai === 'archer' || ai === 'healer' ? 0.2 : 0.05;
   const threat = new Map<string, number>();
   for (const o of enemies) threat.set(o.id, calc(b, o, skillOf('attack'), u).amount * careful);
+  const way = road(b, u);
+  const on = (x: number, y: number) => (way ? Math.min(60, way.get(at(b.field, x, y)) ?? 60) * 1.4 : 0);
   const skills = b.acted ? [] : ['attack', ...u.skills, ...(u.side === 'hero' ? Object.keys(b.bag).filter((k) => b.bag[k] > 0).map((k) => `i_${k}`) : [])].map(skillOf).filter((s) => s && !usable(b, u, s) && s.rule !== 'swap' && s.rule !== 'trap');
   const forced = u.st.find((s) => s.id === 'taunt')?.by;
-  let best: Plan = { score: 0 };
+  let best: Plan = { score: way ? -60 : 0 };
   const mpc = u.boss ? 0.05 : 0.45;
   for (const p of spots) {
     [u.x, u.y] = [p.x, p.y];
@@ -133,7 +149,7 @@ export function think(b: Battle): Plan {
         if (s.wait) v *= s.shape.kind === 'one' ? 0.95 : 0.72;
         v -= s.mp * mpc + (s.item ? (u.side === 'hero' ? 9 : 4) : 0);
         const safe = s.leap ? peril(b, u, x, y, threat) : bad;
-        const total = v - safe - p.cost * 0.12 + (ai === 'archer' ? b.field.z[at(b.field, p.x, p.y)] * 0.35 : 0) + near(b, u);
+        const total = v - safe - p.cost * 0.12 + (ai === 'archer' ? b.field.z[at(b.field, p.x, p.y)] * 0.35 : 0) + near(b, u) - on(s.leap ? x : p.x, s.leap ? y : p.y);
         if (v > 1 && total > best.score + (best.act ? 0 : -999)) best = { move: p.x === ox && p.y === oy ? undefined : [p.x, p.y], act: { skill: s.id, x, y }, score: total };
       }
     }
@@ -146,6 +162,14 @@ export function think(b: Battle): Plan {
   }
   if (b.moved) return { score: 0, dir: facing(b, u, [ox, oy]) };
   // nobody in reach: walk
+  if (way) {
+    let [low, pick] = [Infinity, undefined as [number, number] | undefined];
+    for (const p of spots) {
+      const v = on(p.x, p.y) + peril(b, u, p.x, p.y, threat) * 0.2;
+      if (v < low) [low, pick] = [v, p.x === ox && p.y === oy ? undefined : [p.x, p.y]];
+    }
+    return { move: pick, dir: facing(b, u, pick ?? [ox, oy]), score: 0 };
+  }
   if (ai === 'guard' && u.hp >= u.mhp && !enemies.some((o) => dist(o.x, o.y, ox, oy) <= u.move + u.reach[1] + 1)) return { score: 0, dir: facing(b, u, [ox, oy]) };
   const goal = aimFor(b, u, ai, enemies);
   if (!goal) return { score: 0 };
@@ -184,7 +208,8 @@ function aimFor(b: Battle, u: Unit, ai: string, enemies: Unit[]): [number, numbe
     const f = b.units.filter((o) => o !== u && alive(o) && friends(o, u) && !o.thing).sort((p, q) => p.hp / p.mhp - q.hp / q.mhp)[0];
     if (f) return [f.x, f.y];
   }
-  const live = enemies.filter((o) => !o.thing || u.side !== 'foe');
+  const live = enemies.filter((o) => !o.thing || (u.side !== 'foe' && wanted(b, o)));
+  if (!live.length) live.push(...enemies);
   const forced = u.st.find((s) => s.id === 'taunt')?.by;
   const t = live.find((o) => o.id === forced) ?? live.sort((p, q) => dist(p.x, p.y, u.x, u.y) - dist(q.x, q.y, u.x, u.y) || p.hp - q.hp)[0];
   return t ? [t.x, t.y] : null;

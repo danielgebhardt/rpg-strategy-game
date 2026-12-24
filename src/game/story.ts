@@ -4,7 +4,7 @@ import { LESSONS } from '../story/lessons';
 import { ROUTE, SIDES, SPOTS, FALLEN, type Side, type Step } from '../story/route';
 import { SCENES } from '../story/scenes';
 import { newHero } from '../rules/party';
-import type { BattleDef } from '../rules/setup';
+import { levelFor, type BattleDef } from '../rules/setup';
 import { GEARS, nameOf } from '../data/items';
 import { fieldOf } from '../data/fields';
 import type { App } from './app';
@@ -115,8 +115,9 @@ export class Story {
       }
     }
   }
+  /** The last camp of this chapter. There is none before a chapter's first battle: leaving that one goes to the title, and Continue starts it again. */
   private campBefore(g: Game) {
-    for (let i = Math.min(g.step, ROUTE.length - 1); i >= 0; i--) if (ROUTE[i].k === 'camp') return i;
+    for (let i = Math.min(g.step, ROUTE.length - 1); i >= 0 && ROUTE[i].k !== 'chapter'; i--) if (ROUTE[i].k === 'camp') return i;
     return null;
   }
   private toCamp(g: Game): boolean {
@@ -141,11 +142,9 @@ export class Story {
   private async battle(g: Game, def0: BattleDef, resume = false): Promise<'won' | 'left' | 'title'> {
     const { app } = this;
     // a battle fought again keeps up with the company
-    const up = g.party.filter((p) => !p.lost);
-    const mean = up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length);
     const again = !!g.done[def0.id];
     const def: BattleDef = {
-      ...def0, level: again ? Math.max(def0.level, Math.round(mean)) : def0.level, beats: again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats,
+      ...def0, level: levelFor(def0, g.party, again), beats: again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats,
       ...(g.lasting ? {
         beats: (again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats)?.map((q) => (q.losses ? { ...q, losses: [...q.losses, { kind: 'dead' as const, id: 'joss' }] } : q)),
         losses: [...(def0.losses ?? []), { kind: 'dead' as const, id: 'joss' }], lossText: [def0.lossText, 'Joss must not fall.'].filter(Boolean).join(' ') } : {}),

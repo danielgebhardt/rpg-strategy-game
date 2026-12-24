@@ -76,10 +76,13 @@ export const lookOf = (h: Hero) => (CLASSES[h.klass].from ? `${h.id}:${h.klass}`
 export function foeUnit(kind: string, id: string, level: number, x: number, y: number, dir: Dir, side: Side = 'foe'): Unit {
   const e = FOES[kind];
   const n = (v: readonly [number, number] | undefined) => (v ? Math.round(g(v, level)) : 0);
-  const hp = n(e.hp);
+  // the company grows by gear and talents as well as by levels, so foes make up for it from level 6 on
+  const more = side === 'foe' && !e.thing ? Math.max(0, level - 5) : 0;
+  const hp = Math.round(n(e.hp) * (1 + (e.boss ? 0.02 : 0.065) * more));
+  const hard = 1 + 0.032 * more;
   return {
     id, name: e.name, side, level, kind, look: e.look, portrait: e.portrait, x, y, dir, hp, mhp: hp, mp: e.mp ?? 0, mmp: e.mp ?? 0, ct: 0,
-    atk: n(e.atk), mag: n(e.mag), def: n(e.def), res: n(e.res), spd: e.spd ? Math.round((e.spd + level * 0.08) * 10) / 10 : 0, move: e.move, jump: e.jump, eva: e.eva,
+    atk: Math.round(n(e.atk) * hard), mag: Math.round(n(e.mag) * hard), def: n(e.def), res: n(e.res), spd: e.spd ? Math.round((e.spd + level * 0.08) * 10) / 10 : 0, move: e.move, jump: e.jump, eva: e.eva,
     weapon: e.weapon, reach: e.reach ?? REACH[e.weapon] ?? [1, 1], skills: [...e.skills], reaction: e.reaction, perks: [...(e.perks ?? [])], st: [], ai: e.ai, boss: e.boss, heavy: e.heavy, thing: e.thing, aff: e.aff,
     worth: { xp: 0, gold: e.thing || side !== 'foe' ? 0 : Math.round((e.gold ?? 0) * (1 + level * 0.12)), drop: e.drop },
   };

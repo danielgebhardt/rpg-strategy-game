@@ -110,4 +110,113 @@ export const TALKS: TalkDef[] = [
       joss: Brown ink and a white wax seal. I’ve only ever seen one kind of letter like that, and it comes from people who fix bridges.
     `,
   },
+  // ------------------------------------------------------------------ chapter 2
+  {
+    id: 'stripes', who: ['petra', 'joss'], after: 'wash', title: 'Time served', text: `
+      petra: I had a chance to run, you know. On the beach. It was dark, and everyone was drowning.
+      joss: I noticed that you didn’t.
+      petra: I was busy. Your friar was lying on my foot.
+      joss: I could write that down as good behavior.
+      petra: How much is that worth?
+      joss: A week.
+      petra: I saved a holy man from the sea!
+      joss: It’s a river. A week and a half.
+    `,
+  },
+  {
+    id: 'supper', who: ['tibb', 'dunstan'], after: 'hollin', title: 'One sock', text: `
+      tibb: What’s she like? The person who sews names in socks.
+      dunstan: She’s small. She’s very loud. She once chased a bull out of the kitchen with a ladle.
+      tibb: Did she win?
+      dunstan: The bull still won’t look at her. Why do you ask?
+      tibb: I like to know who I’m carrying. I know a lot about Maud. She pressed flowers in the prayer book, and she was left-handed.
+      dunstan: What do you think yours are like? Your people?
+      tibb (sad): I think they bought good boots. That’s all I’ve got. Somebody made sure that my feet were dry.
+    `,
+  },
+  {
+    id: 'thief', who: ['averil', 'tibb'], after: 'hollin', title: 'The code of thieves', text: `
+      averil: Tibb, I believe you have my other glove.
+      tibb: It says “A. Rook” on the inside.
+      averil: Yes. That’s how I know that it’s mine.
+      tibb: You could have two names on it. Yours and somebody’s.
+      averil: Whose?
+      tibb: Whoever finds it. Then if you got lost, they’d both know to look for each other.
+      averil: ...You may keep the glove.
+      tibb: I already wrote “Tibb” in it.
+    `,
+  },
+  {
+    id: 'sixdays', who: ['petra', 'oswin'], after: 'house', title: 'Counting', text: `
+      petra: That’s one day gone, Brother.
+      oswin: I know, Petra. I’m counting too.
+      petra: I’ve known a lot of men who were about to tell me something. They mostly never did.
+      oswin: What did you do with them?
+      petra: I left.
+      oswin: And yet you’re mending my sandal.
+      petra (angry): You walk too slowly with it flapping. Don’t make it into something.
+      oswin: I’ll tell you all of it. I’m only trying to find an order to say it in that lets me go on being your friend at the end.
+      petra: ...Hold still. There’s a nail in this.
+    `,
+  },
+  {
+    id: 'twosons', who: ['dunstan', 'joss'], after: 'weir', title: 'Two sons', text: `
+      dunstan: I’ve been thinking that it’s better this way.
+      joss: How could it be better?
+      dunstan: She isn’t worried. She used to lie awake about me. Now she’s sleeping all night. That’s something.
+      joss: Dunstan.
+      dunstan (sad): I keep thinking that there’s an extra chair at the table, and they don’t know why.
+      joss: Tell me about the farm. All of it. The bull, the plow and the roof.
+      dunstan: Why?
+      joss: So that I can write it down.
+    `,
+  },
+  {
+    id: 'scarf', who: ['sorrel', 'tibb'], after: 'orchard', title: 'An orange scarf', text: `
+      tibb: Did it hurt? When she didn’t know you?
+      sorrel: Yes. Then she made me porridge, and it was burnt, and that hurt more.
+      tibb: I’d like that. Somebody to be sad about.
+      sorrel: You can have half of mine. She’s mean, she cheats at cards, and she’ll teach you to talk to pigs.
+      tibb: Really?
+      sorrel (happy): You’d have to be her student, though. That would make me your elder. You’d have to carry my things.
+      tibb: I’m already carrying your things.
+      sorrel: That’s... Tibb, give me back my hat.
+    `,
+  },
+  {
+    id: 'shoulder', who: ['averil', 'joss'], after: 'heron', title: 'Left shoulder', text: `
+      averil: She was right. You do drop your left shoulder.
+      joss: Nobody’s ever told me that. How would she know after one fight?
+      averil: She wouldn’t. It took me a month to see it. One would have to have trained with you for years.
+      joss: I learned from the Captain, and from hitting a post behind our house.
+      averil: By yourself?
+      joss: Yes. I think so. There were two sticks, though. I remember that there were always two sticks.
+      averil: Perhaps you kept a spare.
+      joss: That must be it.
+    `,
+  },
+  {
+    id: 'bett2', who: ['bett', 'averil'], after: 'hollin', title: 'How knights sleep', text: `
+      bett: Is it true that knights sleep standing up?
+      averil: No. Horses do. We’re often seen together, so I understand the confusion.
+      bett (happy): You’re funny.
+      averil: I’m told that I’m not.
+      bett: Who told you that?
+      averil: Everyone. It was at a dinner.
+      bett: Well, they’re not here, and I am. Want to learn how to throw an axe?
+      averil: At what?
+      bett: See, that’s the first thing anybody sensible asks. You’ll do fine.
+    `,
+  },
+  {
+    id: 'farside', who: ['osric', 'oswin'], after: 'ferry', title: 'The far side', text: `
+      osric: You don’t sleep much, Brother.
+      oswin: Neither do you.
+      osric: I’m old. What’s your excuse?
+      oswin: I was a friend to someone powerful. He told me everything, because I was the one person who could never repeat it. That was my whole job.
+      osric: That’s a heavy cargo.
+      oswin: I thought that if I carried it far enough, there’d be somewhere to put it down.
+      osric: Forty years on the water, and I’ll tell you what I know. You don’t put it down. You just get to the other bank, and somebody helps you unload.
+    `,
+  },
 ];

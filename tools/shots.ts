@@ -5,26 +5,11 @@
  */
 import { mkdirSync } from 'node:fs';
 import { open } from './lib';
-import { newHero } from '../src/rules/party';
-import { newGame } from '../src/game/save';
+import { saveAt } from './saves';
 import { ROUTE } from '../src/story/route';
 const [dir = '/tmp/shots', ...whats] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 const [w, h] = [Number(process.env.W ?? 1440), Number(process.env.H ?? 790)];
-export function saveAt(step: number, level = Number(process.env.LV ?? 0)) {
-  const g = newGame(false);
-  let won = 0;
-  for (const s of ROUTE.slice(0, step)) {
-    if (s.k === 'join') g.party.push(newHero(s.who));
-    if (s.k === 'battle') (g.done[s.id] = { deeds: [], rounds: 6 }), won++;
-  }
-  for (const p of g.party) Object.assign(p, newHero(p.id, level || won + 1), { xp: 40 });
-  if (process.env.PARTY) g.party = process.env.PARTY.split(',').map((id) => newHero(id, level || won + 1));
-  g.step = step;
-  g.gold = 900;
-  g.bag = { salve: 4, tonic: 2, salts: 1, millstone: 1, oldboots: 1, marchblade: 1, leathers: 1 };
-  return g;
-}
 for (const what of whats) {
   const [k, arg = ''] = what.split(':');
   const stepOf = (a: string) => (/^\d+$/.test(a) ? Number(a) : ROUTE.findIndex((s) => 'id' in s && s.id === a));

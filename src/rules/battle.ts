@@ -909,7 +909,7 @@ export function check(b: Battle, ev: Ev[]) {
     b.losses.some((l) => {
       if (l.kind === 'dead') return !!byId(b, l.id) && !alive(byId(b, l.id)!);
       if (l.kind === 'late') return roundOf(b) > l.rounds;
-      return b.units.some((u) => u.side === 'foe' && alive(u) && !u.thing && on(b, u, l.mark));
+      return b.units.some((u) => u.side === 'foe' && u.ai === 'goal' && alive(u) && on(b, u, l.mark));
     });
   if (lost) {
     b.over = 'lost';

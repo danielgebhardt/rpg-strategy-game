@@ -38,7 +38,37 @@ export const CH1: Step[] = [
   { k: 'scene', id: 'c1_fall' },
   { k: 'end', n: 1 },
 ];
-export const ROUTE: Step[] = [...CH1];
+export const CH2: Step[] = [
+  { k: 'chapter', n: 2, title: 'The Far Bank' },
+  { k: 'scene', id: 'c2_shore' },
+  { k: 'battle', id: 'wash' },
+  { k: 'scene', id: 'c2_morning' },
+  { k: 'camp', at: 'wood', to: 'hollin' },
+  { k: 'scene', id: 'c2_town' },
+  { k: 'join', who: 'tibb' },
+  { k: 'battle', id: 'hollin' },
+  { k: 'scene', id: 'c2_tibb' },
+  { k: 'camp', at: 'wood', to: 'house' },
+  { k: 'scene', id: 'c2_wall' },
+  { k: 'battle', id: 'house' },
+  { k: 'scene', id: 'c2_shelves' },
+  { k: 'camp', at: 'wood', to: 'weir' },
+  { k: 'scene', id: 'c2_weir' },
+  { k: 'battle', id: 'weir' },
+  { k: 'scene', id: 'c2_letter' },
+  { k: 'camp', at: 'wood', to: 'heron' },
+  { k: 'scene', id: 'c2_taken' },
+  { k: 'battle', id: 'heron' },
+  { k: 'scene', id: 'c2_jossie' },
+  { k: 'camp', at: 'wood', to: 'osk' },
+  { k: 'scene', id: 'c2_osk' },
+  { k: 'battle', id: 'osk' },
+  { k: 'scene', id: 'c2_mask' },
+  { k: 'end', n: 2 },
+  // as far as the story goes for now: a camp to stay in, with the side battles still there
+  { k: 'camp', at: 'wood', to: 'next' },
+];
+export const ROUTE: Step[] = [...CH1, ...CH2];
 
 /** Battles off the road: there from one battle on, and how far they are gone. */
 export interface Side {
@@ -55,6 +85,8 @@ export interface Side {
 export const SIDES: Side[] = [
   { battle: 'cellar', after: 'marsh', until: 'bells', before: 'c1_cellar', scene: 'c1_coat' },
   { battle: 'wood', after: 'banners', until: 'bells', before: 'c1_wood', scene: 'c1_bett', join: 'bett' },
+  { battle: 'orchard', after: 'hollin', before: 'c2_orchard', scene: 'c2_porridge' },
+  { battle: 'ferry', after: 'weir', before: 'c2_ferry', scene: 'c2_osric', join: 'osric' },
 ];
 
 /** Where things are on the map, in its own pixels (1200 × 700). */
@@ -73,6 +105,14 @@ export const SPOTS: Record<string, Spot> = {
   bells: { x: 585, y: 560, name: 'The Ninth Bridge', text: 'The bells are ringing on both banks. Everyone is coming here.' },
   cellar: { x: 705, y: 612, name: 'The Toll House Inn', text: 'Hanna says her cellar is flooding from below, and that something down there is moving the barrels.' },
   wood: { x: 330, y: 470, name: 'Poachers’ Wood', text: 'Petra has had a note. It is from Bett Crake, it is three words long, and one of them is “coward”.' },
+  wash: { x: 655, y: 612, name: 'The east bank', text: 'Somewhere below the bridge, in the dark.' },
+  hollin: { x: 735, y: 560, name: 'Hollin Ford', text: 'The nearest town, two miles from the bridge. It has an inn, a market and dry socks.' },
+  house: { x: 850, y: 515, name: 'The chapter house', text: 'The Order of the Span keeps a house in the hills here. According to Tibb it has no door, and people still come out of it.' },
+  weir: { x: 720, y: 455, name: 'The Weir', text: 'The Order is letting water down the river, a little at a time. It is on the way to the Eighth Bridge.' },
+  heron: { x: 780, y: 395, name: 'The vanguard’s camp', text: 'The eastern army is between us and the bridge. We mean to go around it.' },
+  osk: { x: 595, y: 492, name: 'Saint Osk’s Bridge', text: 'The Eighth Bridge. It is next on the list.' },
+  orchard: { x: 905, y: 610, name: 'Marrow’s orchard', text: 'Sorrel’s teacher lives in the hills to the south. Sorrel would like to go home for an hour.' },
+  ferry: { x: 660, y: 520, name: 'The old landing', text: 'A ferryman is still rowing out every night. Nobody can say where he is rowing to.' },
 };
 
 /** Bridges that are down by now, 1 to 9. The first one stood broken for nine days last winter, and nobody has said so yet. */

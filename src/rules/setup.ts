@@ -40,7 +40,7 @@ export type When =
   | { hp: string; below: number }
   /** a hero stands on a mark, or within so many tiles of someone */
   | { enter: string }
-  | { near: string; tiles: number }
+  | { near: string; tiles: number; who?: string }
   | { broke: string }
   | { done: string };
 export interface Beat {
@@ -92,7 +92,8 @@ export interface BattleDef {
   beats?: Beat[];
   flee?: string;
   prey?: string;
-  tide?: { every: number };
+  /** water that comes and goes on the tiles marked `~`; `up`: it starts high */
+  tide?: { every: number; up?: boolean };
   gold?: number;
   items?: string[];
   /** said on the way in and after */
@@ -106,6 +107,13 @@ const spot = (b: Battle, p: string | [number, number]): [number, number] => {
   if (free) return free;
   const [x, y] = all[0] ?? [0, 0];
   return shore(b, x, y) ?? [x, y];
+};
+
+/** The level a battle is fought at: the one it is made for, or a level under the company's own if they have done more than they had to. Fought again, it keeps up with them. */
+export const levelFor = (d: BattleDef, party: Hero[], again = false) => {
+  const up = party.filter((p) => !p.lost);
+  const mean = up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length);
+  return Math.max(d.level, Math.round(mean) - (again ? 0 : 1));
 };
 
 export function place(b: Battle, d: { level: number }, p: Place): string {
@@ -128,13 +136,14 @@ export interface Going {
 export function newBattle(d: BattleDef, going: Going[], o: { seed?: number; bag?: Record<string, number>; strikes?: number } = {}): Battle {
   const b: Battle = {
     id: d.id, field: fieldOf(d.map), units: [], now: 0, turn: 0, active: null, moved: false, acted: false, from: null, pending: [], goals: structuredClone(d.goals), losses: structuredClone(d.losses ?? []), flags: [], tally: {}, bag: { ...(o.bag ?? {}) },
-    rng: (o.seed ?? 1) >>> 0, over: null, flee: d.flee, prey: d.prey, strikes: o.strikes ?? 3, gold: 0, drops: [], xp: {}, tide: d.tide ? { every: d.tide.every, up: false } : undefined, round: 1, n: 1,
+    rng: (o.seed ?? 1) >>> 0, over: null, flee: d.flee, prey: d.prey, strikes: o.strikes ?? 3, gold: 0, drops: [], xp: {}, tide: d.tide ? { every: d.tide.every, up: !!d.tide.up } : undefined, round: 1, n: 1,
   };
+  if (d.tide?.up) for (const [x, y] of b.field.marks.tide ?? []) b.field.t[y * b.field.w + x] = 'deep';
   for (const g of going) b.units.push(heroUnit(g.hero, g.x, g.y, d.dir ?? 0));
   for (const g of d.guests ?? []) {
     const [x, y] = spot(b, g.at);
     if (byId(b, g.who)) continue;
-    const u = heroUnit(newHero(g.who, g.level ?? d.level), x, y, g.dir ?? d.dir ?? 0, 'guest');
+    const u = heroUnit(newHero(g.who, Math.max(g.level ?? 1, d.level)), x, y, g.dir ?? d.dir ?? 0, 'guest');
     u.ai = g.ai ?? 'bold';
     b.units.push(u);
   }
@@ -158,7 +167,7 @@ const met = (b: Battle, w: When): boolean => {
   if ('enter' in w) return b.units.some((u) => u.side === 'hero' && alive(u) && (b.field.marks[w.enter] ?? []).some(([x, y]) => x === u.x && y === u.y));
   if ('near' in w) {
     const t = byId(b, w.near);
-    return !!t && alive(t) && b.units.some((u) => u.side === 'hero' && alive(u) && dist(u.x, u.y, t.x, t.y) <= w.tiles);
+    return !!t && alive(t) && b.units.some((u) => u.side === 'hero' && (!w.who || u.id === w.who) && alive(u) && dist(u.x, u.y, t.x, t.y) <= w.tiles);
   }
   if ('broke' in w) return (b.tally[`broke:${w.broke}`] ?? 0) > 0;
   return b.flags.includes(w.done);
