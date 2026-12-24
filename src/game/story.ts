@@ -1,7 +1,7 @@
 /** The campaign: goes along the route step by step, and keeps the save up with it. */
 import { battleOf, BATTLES } from '../story/battles';
 import { LESSONS } from '../story/lessons';
-import { ROUTE, SIDES, SPOTS, FALLEN, type Side, type Step } from '../story/route';
+import { ROUTE, SIDES, SPOTS, FALLEN, sidesOwed, type Side, type Step } from '../story/route';
 import { SCENES } from '../story/scenes';
 import { newHero } from '../rules/party';
 import { levelFor, type BattleDef } from '../rules/setup';
@@ -64,18 +64,14 @@ export class Story {
       if (g.fight && !BATTLES.some((b) => b.id === g.fight!.id)) delete g.fight;
       if (g.fight) {
         const id = g.fight.id;
-        const side = SIDES.find((q) => q.battle === id);
         const main = ROUTE[g.step];
-        const r = await this.battle(g, battleOf(id), true);
-        if (r === 'title') return null;
-        if (main?.k === 'battle' && main.id === id) r === 'won' ? g.step++ : this.toCamp(g);
-        else if (r === 'won' && side?.scene && !has(g, `scene:${side.scene}`)) await this.scene(g, side.scene);
-        if (r !== 'won' && !this.campBefore(g)) return null;
+        // once won, the route sees by itself that it can go on
+        if ((await this.battle(g, battleOf(id), true)) === 'left' && main?.k === 'battle' && main.id === id && !this.toCamp(g)) return null;
         continue;
       }
       g.step = Math.min(g.step, ROUTE.length - 1);
       const st: Step | undefined = ROUTE[g.step];
-      write('auto', g);
+      this.keep(g);
       if (!st) return null;
       switch (st.k) {
         case 'chapter':
@@ -87,23 +83,19 @@ export class Story {
           g.step++;
           break;
         case 'join': {
-          if (!g.party.some((p) => p.id === st.who)) {
-            const up = g.party.filter((p) => !p.lost);
-            const mean = up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length);
-            g.party.push(newHero(st.who, Math.max(1, Math.round(mean))));
-          }
+          this.join(g, st.who);
           for (const i of st.items ?? []) give(g, i);
           g.step++;
           break;
         }
         case 'battle': {
-          const r = await this.battle(g, battleOf(st.id));
-          if (r === 'title') return null;
-          if (r === 'won') g.step++;
+          // won already: the page was closed over its results
+          if (g.done[st.id] || (await this.battle(g, battleOf(st.id))) === 'won') g.step++;
           else if (!this.toCamp(g)) return null;
           break;
         }
         case 'camp': {
+          await this.owed(g);
           const r = await this.camp(g, st);
           if (r === 'title') return null;
           if (r === 'load') return pending.load;
@@ -128,6 +120,28 @@ export class Story {
     g.step = i;
     return true;
   }
+  private join(g: Game, who: string) {
+    if (g.party.some((p) => p.id === who)) return;
+    const up = g.party.filter((p) => !p.lost);
+    g.party.push(newHero(who, Math.max(1, Math.round(up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length)))));
+  }
+  /** What comes after a battle off the road, unless it has been already: its scene, and whoever joins. Asked at every camp, so that closing the page in between loses nothing. */
+  private async owed(g: Game) {
+    for (const q of sidesOwed(g)) {
+      // too late for the scene once the company has moved on
+      if (q.scene && !has(g, `scene:${q.scene}`) && !(q.until && g.done[q.until])) await this.scene(g, q.scene);
+      if (q.join) this.join(g, q.join);
+      this.keep(g);
+    }
+  }
+  private full = false;
+  private keep(g: Game) {
+    if (write('auto', g)) this.full = false;
+    else if (!this.full) {
+      this.full = true;
+      void ask('This game can’t be saved', 'The browser has no room left for the save, or doesn’t allow this page to keep one. Until that changes, closing the page loses everything since the last save.', ['All right']);
+    }
+  }
   private async scene(g: Game, id: string) {
     const d = SCENES[id];
     if (!d) throw new Error(`no scene ${id}`);
@@ -141,7 +155,7 @@ export class Story {
     flag(g, `scene:${id}`);
   }
 
-  private async battle(g: Game, def0: BattleDef, resume = false): Promise<'won' | 'left' | 'title'> {
+  private async battle(g: Game, def0: BattleDef, resume = false): Promise<'won' | 'left'> {
     const { app } = this;
     // a battle fought again keeps up with the company
     const again = !!g.done[def0.id];
@@ -160,7 +174,7 @@ export class Story {
         def, party: g.party, bag, resume: from ? { b: from.b, book: from.book } : undefined, lessons: def.id === 'bridge' && !again ? LESSONS : undefined,
         keep: (b, book) => {
           g.fight = { id: def.id, b, book };
-          write('auto', g);
+          this.keep(g);
         },
         struck: () => void g.strikes++,
       });
@@ -173,7 +187,7 @@ export class Story {
       if (e.how === 'won') {
         playMusic('victory');
         const out = settle(g, def, e.b);
-        write('auto', g);
+        this.keep(g);
         await showResults(def, e.b, out);
       }
       await fade(true);
@@ -181,7 +195,7 @@ export class Story {
       f.dispose();
       Win.closeAll();
       if (e.how === 'again') continue;
-      write('auto', g);
+      this.keep(g);
       return e.how === 'won' ? 'won' : 'left';
     }
   }
@@ -213,13 +227,8 @@ export class Story {
     if (e !== 'out') return e;
     if (picked === st.to) return 'on';
     const side = SIDES.find((q) => q.battle === picked);
-    const first = !g.done[picked!];
-    if (first && side?.before) await this.scene(g, side.before);
-    const r = await this.battle(g, battleOf(picked!));
-    if (r === 'won' && first && side?.scene) await this.scene(g, side.scene);
-    if (r === 'won' && first && side?.join) {
-      if (!g.party.some((p) => p.id === side.join)) g.party.push(newHero(side.join, Math.max(1, Math.round(g.party.reduce((a, p) => a + p.level, 0) / g.party.length))));
-    }
+    if (!g.done[picked!] && side?.before) await this.scene(g, side.before);
+    await this.battle(g, battleOf(picked!));
     return 'stay';
   }
   private open(g: Game, q: Side) {
