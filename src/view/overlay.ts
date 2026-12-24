@@ -16,12 +16,12 @@ function material(color: number, fill: number, edge: number, o: { ring?: boolean
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     uniforms: { uC: { value: new THREE.Color(color) }, uF: { value: fill }, uE: { value: edge }, uT: TIME },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 p = vec4(position,1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix*p;\n#endif\ngl_Position = projectionMatrix*modelViewMatrix*p; }',
-    fragmentShader: `varying vec2 vUv; uniform vec3 uC; uniform float uF,uE,uT; void main(){ vec2 p = abs(vUv-0.5)*2.0; float m = max(p.x,p.y); ${
+    vertexShader: 'varying vec2 vUv; varying float vS; void main(){ vUv = uv; vS = 0.0; vec4 p = vec4(position,1.0);\n#ifdef USE_INSTANCING\nvS = instanceMatrix[1][1]-1.0; p = instanceMatrix*p;\n#endif\ngl_Position = projectionMatrix*modelViewMatrix*p; }',
+    fragmentShader: `varying vec2 vUv; varying float vS; uniform vec3 uC; uniform float uF,uE,uT; void main(){ vec2 p = abs(vUv-0.5)*2.0; float m = max(p.x,p.y); ${
       o.ring
         ? 'float c = step(0.55, min(p.x,p.y)+0.001); float b = step(0.8+0.05*sin(uT*5.0), m)*step(m,0.96)*c; float a = b*uE + step(m,0.96)*uF;'
         : 'if (m > 0.95) discard; float b = step(0.87, m); float g = 0.85+0.15*sin(uT*2.6); float a = mix(uF*g*(0.7+0.5*m), uE*g, b);'
-    } if (a < 0.01) discard; gl_FragColor = vec4(uC*1.15, a); }`,
+    } if (a < 0.01) discard; gl_FragColor = vec4(uC*mix(1.15, 0.5, vS), mix(a, min(1.0, a*1.35+0.12), vS)); }`,
   });
 }
 export const TIME = { value: 0 };
@@ -47,7 +47,13 @@ export class Overlay {
     if (!mat) mats.set(k, (mat = material(...STYLE[k])));
     const m = new THREE.InstancedMesh(quad, mat, tiles.length);
     const mx = new THREE.Matrix4();
-    tiles.forEach(([x, y], i) => m.setMatrixAt(i, mx.makeTranslation(x + 0.5, topOf(this.f(), x, y) + 0.035, y + 0.5)));
+    const f = this.f();
+    const white = (i: number) => f.t[i] === 'snow' || f.fx[i]?.id === 'ice';
+    tiles.forEach(([x, y], i) => {
+      // on white ground a mark has to be darker to be seen; a flat tile has no use for its height, so that says it
+      mx.makeScale(1, white(y * f.w + x) ? 2 : 1, 1).setPosition(x + 0.5, topOf(f, x, y) + 0.035, y + 0.5);
+      m.setMatrixAt(i, mx);
+    });
     m.renderOrder = LASTING.includes(k) ? 2 : 3;
     m.frustumCulled = false;
     this.sets.set(k, m);
