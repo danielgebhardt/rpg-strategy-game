@@ -7,7 +7,7 @@ export const LEGEND: Record<string, [Terrain, Obj | null]> = {
   '~': ['shallow', null], w: ['deep', null], ' ': ['void', null],
   T: ['grass', 'tree'], P: ['grass', 'pine'], D: ['grass', 'dead'], B: ['grass', 'bush'], R: ['grass', 'rock'], S: ['grass', 'stump'], F: ['grass', 'fence'], G: ['grass', 'grave'], h: ['grass', 'hay'], E: ['shallow', 'reeds'], V: ['mud', 'reeds'], X: ['mud', 'dead'],
   c: ['dirt', 'crate'], b: ['dirt', 'barrel'], o: ['dirt', 'oil'], A: ['dirt', 'cart'], L: ['road', 'lamp'], O: ['stone', 'well'], a: ['dirt', 'tent'], M: ['road', 'stall'], y: ['dirt', 'boat'], q: ['grass', 'post'],
-  W: ['stone', 'wall'], I: ['stone', 'pillar'], U: ['stone', 'statue'], H: ['stone', 'house'], C: ['floor', 'crate'], K: ['floor', 'barrel'], Q: ['floor', 'oil'], t: ['floor', 'table'], z: ['floor', 'shelf'], i: ['floor', 'pillar'], l: ['floor', 'lamp'], g: ['stone', 'lamp'], j: ['stone', 'crate'], e: ['stone', 'beacon'], x: ['planks', 'crate'], u: ['planks', 'oil'], p: ['planks', 'lamp'], n: ['stone', 'bell'],
+  W: ['stone', 'wall'], I: ['stone', 'pillar'], U: ['stone', 'statue'], H: ['stone', 'house'], C: ['floor', 'crate'], K: ['floor', 'barrel'], Q: ['floor', 'oil'], t: ['floor', 'table'], z: ['floor', 'shelf'], i: ['floor', 'pillar'], l: ['floor', 'lamp'], g: ['stone', 'lamp'], j: ['stone', 'crate'], e: ['stone', 'beacon'], x: ['planks', 'crate'], u: ['planks', 'oil'], p: ['planks', 'lamp'], n: ['stone', 'bell'], m: ['grass', 'mill'],
 };
 
 export interface MapDef {

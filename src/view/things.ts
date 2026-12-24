@@ -86,6 +86,8 @@ function draw(o: Obj, c: Ctx3, a: At, f: Field) {
       return bell(c, x, y, z);
     case 'beacon':
       return beacon(c, x, y, z);
+    case 'mill':
+      return mill(c, x, y, z, r(1) < 0.5 ? 0 : HALF, r(2));
     case 'winch':
     case 'brace':
       return;
@@ -237,6 +239,45 @@ function bell(c: Ctx3, x: number, y: number, z: number) {
   g.box(W('timberH'), x, y + 1.6, z, 1.05, 0.16, 0.18);
   g.lathe(W('gold', { color: 0xc89858 }), x, y + 0.86, z, [[0.33, 0], [0.27, 0.08], [0.2, 0.34], [0.17, 0.52], [0.06, 0.64], [0.02, 0.66]], 12);
   g.lathe(W('metal'), x, y + 0.76, z, [[0.02, 0], [0.07, 0.05], [0.02, 0.14]], 6);
+}
+/** A windmill on a stone foot. The sails look along the map, never across a corner, so that they show from every side the camera stands on. */
+function mill(c: Ctx3, x: number, y: number, z: number, ry: number, turn: number) {
+  const { g } = c;
+  g.push(x, y, z, ry);
+  g.lathe(W('brick'), 0, -0.2, 0, [[0.47, 0], [0.45, 0.3], [0.41, 0.72]], 8, { uvW: 3 });
+  g.lathe(W('base'), 0, 0.5, 0, [[0.46, 0], [0.46, 0.07], [0.4, 0.08]], 8);
+  g.lathe(W('plaster'), 0, 0.56, 0, [[0.4, 0], [0.27, 1.5]], 8, { uvW: 3 });
+  // corner posts and a belt, as on the houses
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    limb(g, W('timber'), [Math.cos(a) * 0.405, 0.56, Math.sin(a) * 0.405], [Math.cos(a) * 0.275, 2.06, Math.sin(a) * 0.275], 0.03, 0.026, 4);
+  }
+  g.lathe(W('timber'), 0, 1.26, 0, [[0.352, 0], [0.346, 0.07]], 8);
+  g.lathe(W('timber'), 0, 2.02, 0, [[0.34, 0], [0.34, 0.08], [0.28, 0.09]], 8);
+  g.lathe(W('roofRed'), 0, 2.08, 0, [[0.37, 0], [0.31, 0.2], [0.17, 0.42], [0.02, 0.55]], 10, { uvW: 2 });
+  g.box(W('timber'), 0, 0, 0.43, 0.34, 0.62, 0.08);
+  g.box(W('lumber'), 0, 0, 0.45, 0.25, 0.56, 0.07);
+  const lit = c.night;
+  for (const [q, h, d] of [[0, 1.02, 0.36], [Math.PI, 1.02, 0.36], [HALF, 1.55, 0.31], [-HALF, 1.55, 0.31]]) {
+    g.push(0, h, 0, q);
+    g.box(W('timber'), 0, -0.03, d, 0.22, 0.27, 0.05);
+    g.box(flat(lit ? 0x503010 : 0x2c3a4c, lit ? 0xe89038 : 0x10202c), 0, 0, d + 0.02, 0.15, 0.2, 0.05);
+    g.pop();
+  }
+  // the shaft and four sails, canvas on a lattice
+  limb(g, W('timber'), [0, 2.2, 0], [0, 2.26, 0.52], 0.06, 0.055, 6);
+  g.push(0, 2.26, 0.5, 0, 1, 0, 0.35 + turn * 0.9);
+  g.box(W('metal'), 0, -0.08, 0, 0.16, 0.16, 0.12);
+  for (let k = 0; k < 4; k++) {
+    g.push(0, 0, 0, 0, 1, 0, k * HALF);
+    g.box(W('timber'), 0, 0.04, 0, 0.05, 1.02, 0.045);
+    g.quad(W('linen', { double: true }), [0.02, 1.02, 0.02], [0.27, 1.02, 0.05], [0.25, 0.26, 0.05], [0.02, 0.26, 0.02]);
+    g.box(W('timber'), 0.27, 0.24, 0.04, 0.025, 0.8, 0.025);
+    for (const q of [0.24, 0.44, 0.63, 0.82, 1.01]) g.box(W('timber'), 0.14, q, 0.055, 0.28, 0.022, 0.02);
+    g.pop();
+  }
+  g.pop();
+  g.pop();
 }
 function beacon(c: Ctx3, x: number, y: number, z: number) {
   const { g } = c;

@@ -1,13 +1,12 @@
-/** Horses and those who ride them. The rider is an ordinary person (figure.ts) sitting down; the horse paints its parts between the rider's. */
+/** Horses and those who ride them, and two big beasts built the same way. The rider is an ordinary person (figure.ts) sitting down; the horse paints its parts between the rider's. */
 import { cap, ell, Fig, poly, ramp, type Pt } from './charfig';
 import { person, type Build, type Frame, type Pose } from './figure';
 import type { Look } from './look';
 import { lookFor } from './people';
 import { mix, PixelCanvas, type RGB } from './pixel';
 
-export const RW = 120;
-export const RH = 104;
-const GY = RH - 10;
+const RW = 120;
+const RH = 104;
 const K = 0.72;
 /** longer than it is deep, so that the head and the tail stand clear of the rider */
 const LONG = 1.18;
@@ -30,14 +29,28 @@ interface Horse {
   stout?: number;
   bare?: boolean;
   drip?: boolean;
+  /** not a horse at all */
+  kind?: 'stag' | 'bull';
 }
+/** How the three kinds are put together: top of the head, nose and the root of the neck (forward, up), thickness of legs, neck and head, and how far the head drops to charge. */
+const SHAPE = {
+  horse: { poll: [16.8, 34.4], nose: [24.4, 25], root: [9.4, 22], crest: [12, 30], leg: 1, neck: 4.7, head: 4.1, muzzle: 2.7, low: 0 },
+  stag: { poll: [15.6, 33.4], nose: [22.8, 28.2], root: [8.8, 21.6], crest: [12.6, 28], leg: 0.72, neck: 4.8, head: 3.1, muzzle: 1.8, low: 13 },
+  bull: { poll: [15.4, 24.6], nose: [21.4, 15.4], root: [7.6, 21], crest: [12, 26], leg: 1.06, neck: 6.4, head: 4.7, muzzle: 3.5, low: 6 },
+} as const;
 interface Mounted {
-  look: Look;
-  build: Build;
+  /** nobody rides it without these */
+  look?: Look;
+  build?: Build;
   horse: Horse;
   /** in place of living colours */
   pale?: RGB;
-  /** world height of the rider's head */
+  /** size of the picture, where it needs a bigger one */
+  w?: number;
+  h?: number;
+  /** rows of it below the middle of the tile, 10 unless its legs reach further forward */
+  under?: number;
+  /** world height of the head */
   tall: number;
 }
 
@@ -103,16 +116,18 @@ function hold(k: Frame, b: Build): Partial<Pose> {
 }
 
 function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
-  const f = new Fig(RW, RH, -1);
+  const f = new Fig(m.w ?? RW, m.h ?? RH, -1);
+  const GY = f.h - (m.under ?? 10);
   const o = m.horse;
+  const S = SHAPE[o.kind ?? 'horse'];
   const s = o.size;
   const g = gait(k);
   const d = back ? -1 : 1;
-  const cx = RW / 2 - 4;
+  const cx = f.w / 2 - 1;
   const thick = o.stout ?? 1;
   const P = (side: number, fwd: number, up: number, stiff = false): Pt => {
     const u = up + (stiff ? 0 : g.bob + (fwd + 9) * g.pitch);
-    const q = fwd * LONG + g.on - (stiff ? 0 : (up - 16) * g.pitch * 0.5);
+    const q = fwd * LONG + (o.kind ? g.on / 2 : g.on) - (stiff ? 0 : (up - 16) * g.pitch * 0.5);
     return [cx + ((back ? side : -side) + q) * K * s, GY - u * s + (side + q * d) * K * 0.36 * s];
   };
   const coat = ramp(o.coat);
@@ -131,9 +146,9 @@ function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
       const a = P(side * 0.9, fwd, 15);
       const kn = P(side, fwd + lf * 0.55 + (fore ? 1.2 : -0.6) * (lu > 2 ? 2.4 : 1), 8 + lu * 0.8, !fore || g.pitch < 0.1);
       const ft = P(side, fwd + lf * (lu > 2 && fore ? 0.7 : 1) - (fore ? 0 : 0.6), 1.4 + lu, !fore || g.pitch < 0.1);
-      f.paint(cap(a[0], a[1], (fore ? 3.2 : 3.9) * s * thick, kn[0], kn[1], 2 * s), coat, { d: far, fold: drips });
-      f.paint(cap(kn[0], kn[1], 1.8 * s, ft[0], ft[1] - 0.8 * s, 1.5 * s), o.socks !== undefined ? ramp(o.socks) : coat, { d: far, fold: drips });
-      f.paint(ell(ft[0] + 0.5 * s, ft[1] + 0.6 * s, 2.2 * s, 1.6 * s), hoof, { d: far });
+      f.paint(cap(a[0], a[1], (fore ? 3.2 : 3.9) * s * thick * (0.4 + 0.6 * S.leg), kn[0], kn[1], 2 * s * S.leg), coat, { d: far, fold: drips });
+      f.paint(cap(kn[0], kn[1], 1.8 * s * S.leg, ft[0], ft[1] - 0.8 * s, 1.5 * s * S.leg), o.socks !== undefined ? ramp(o.socks) : coat, { d: far, fold: drips });
+      f.paint(ell(ft[0] + 0.5 * s, ft[1] + 0.6 * s, 2.2 * s * (0.3 + 0.7 * S.leg), 1.6 * s), hoof, { d: far });
     });
   leg(-3.4, 8, g.legs[1], front(-12, -12.5));
   leg(-3.6, -9, g.legs[3], front(-12.5, -12));
@@ -144,7 +159,14 @@ function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
   add(-8, () => {
     const a = P(0, 8, 18);
     const b = P(0, -8, 18.4);
-    f.paint(cap(a[0], a[1], 6 * s * thick, b[0], b[1], 6.4 * s * thick), coat, { fold: drips && ((x, y) => (y > GY - 14 * s ? drips(x, y) : 0)) });
+    if (!o.kind) return f.paint(cap(a[0], a[1], 6 * s * thick, b[0], b[1], 6.4 * s * thick), coat, { fold: drips && ((x, y) => (y > GY - 14 * s ? drips(x, y) : 0)) });
+    // deep in the chest, tucked up behind, with a shoulder and a haunch
+    const hair = (x: number, y: number) => (Math.sin(x * 0.9 + y * 0.55) + Math.sin(x * 0.37 - y * 0.8) > 1.62 ? -1 : 0);
+    const stag = o.kind === 'stag';
+    f.paint(cap(a[0], a[1] + (stag ? 1 : 0) * s, (stag ? 7 : 6.4) * s * thick, b[0], b[1] - (stag ? 1.4 : 0) * s, (stag ? 5.2 : 6) * s * thick), coat, { fold: hair });
+    const [h, q] = [P(3.6, -9.4, 18.6), P(3.8, 7.6, 18.4)];
+    f.paint(ell(h[0], h[1], 4.6 * s * thick, 5.8 * s * (0.5 + thick * 0.5)), coat, { fold: hair });
+    if (!back) f.paint(ell(q[0], q[1], 4 * s * thick, 5.6 * s * (0.5 + thick * 0.5)), coat, { fold: hair });
   });
   if (o.cloth !== undefined)
     add(-7.6, () => {
@@ -183,6 +205,18 @@ function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
   // tail
   add(back ? 2.6 : -11, () => {
     const a = P(0, -14, 21);
+    if (o.kind === 'stag') {
+      // a white scut
+      const e = P(0, -17, k === 'strike' || k === 'hurt' ? 24 : 18.6);
+      return f.paint(cap(a[0], a[1], 2.4 * s, e[0], e[1], 1.5 * s), mane);
+    }
+    if (o.kind === 'bull') {
+      // a rope with a tuft, never quite still
+      const [e, t] = [P(g.tail * 0.6, -17, 14 + g.tail * 0.4), P(g.tail * 1.2, -17.6 - g.tail * 0.6, 6.4 + g.tail)];
+      f.paint(cap(a[0], a[1], 1.2 * s, e[0], e[1], 1 * s), coat);
+      f.paint(cap(e[0], e[1], 1 * s, t[0], t[1], 0.9 * s), coat);
+      return f.paint(cap(t[0], t[1], 1.6 * s, t[0] - 0.4, t[1] + 3 * s, 0.9 * s), mane);
+    }
     const b = P(0, -17.4 - g.tail * 0.7, 16 + g.tail * 0.5);
     const c = P(0, -17 - g.tail * 1.5, 6 + g.tail * 1.1);
     const fold = (x: number, y: number) => (Math.sin(x * 1.7 + y * 0.3) > 0.6 ? -1 : 0);
@@ -191,16 +225,20 @@ function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
   });
 
   // neck and head
-  const poll = P(0, 16.8, 34.4 + g.nod);
-  const nose = P(0, 24.4 + Math.max(0, -g.nod) * 0.3, 25 + g.nod * 1.9);
+  const drop = k === 'strike' ? S.low : k === 'wind' || k === 'guard' ? S.low * 0.6 : 0;
+  const poll = P(0, S.poll[0] + drop * 0.45, S.poll[1] + g.nod - drop);
+  const nose = P(0, S.nose[0] + Math.max(0, -g.nod) * 0.3 + drop * 0.1, S.nose[1] + g.nod * 1.9 - drop * 1.15);
   add(back ? -9 : 1.6, () => {
-    const a = P(0, 9.4, 22);
-    const crest = P(0, 12, 30 + g.nod * 0.4);
+    const a = P(0, S.root[0], S.root[1]);
+    const crest = P(0, S.crest[0], S.crest[1] + g.nod * 0.4 - drop * 0.5);
     if (back) {
-      f.paint(cap(poll[0], poll[1], 3 * s, nose[0], nose[1], 2.1 * s), coat, {});
+      f.paint(cap(poll[0], poll[1], S.head * 0.74 * s, nose[0], nose[1], S.muzzle * 0.78 * s), coat, {});
       ears();
+      horns(1);
+      horns(-1);
     }
-    f.paint(cap(a[0], a[1], 4.7 * s * thick, poll[0], poll[1] + 1 * s, 3 * s), coat);
+    f.paint(cap(a[0], a[1], S.neck * s * thick, poll[0], poll[1] + 1 * s, (o.kind === 'bull' ? 4.6 : 3) * s), coat, { fold: ruff });
+    if (o.kind) return;
     // the mane stands along the crest and falls to the near side
     for (let i = 0; i < 7; i++) {
       const t = i / 6;
@@ -209,15 +247,63 @@ function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
       f.paint(cap(x, y, 1.9 * s, x - (1.6 + g.tail * 0.35) * s, y + 4.6 * s, 1 * s), mane, { d: i % 2 ? 0 : -1 });
     }
   });
+  /** longer hair on the neck of a stag, folds of skin on a bull's */
+  function ruff(x: number, y: number) {
+    if (o.kind === 'stag') return Math.sin(x * 1.3 + y * 0.35) > 0.72 ? -1 : Math.sin(x * 0.9 - y * 0.5) > 0.86 ? 1 : 0;
+    return o.kind === 'bull' && Math.sin(x * 1.1 - y * 0.25) > 0.86 ? -1 : 0;
+  }
+  function beastFace(along: (t: number, side: number) => Pt) {
+    if (o.kind === 'bull') {
+      // a curly forelock and a ring
+      for (const [i, j] of [[-2, -2], [0.6, -2.8], [2.6, -1.6], [0, -0.4], [2.2, 0.8]]) f.paint(ell(poll[0] + i * s, poll[1] + j * s, 1.7 * s, 1.5 * s), mane);
+      const [x, y] = along(1.24, 0.6);
+      for (const [i, j, t] of [[-1, 0, 3], [-1, 1, 4], [0, 2, 5], [1, 2, 4], [2, 1, 3], [2, 0, 2]]) f.dot(x + i, y + j, ramp(0xe0b048, 'metal'), t);
+    } else {
+      const e = along(0.62, 1.4);
+      f.dot(e[0], e[1], coat, 1);
+    }
+  }
+  /** One horn or antler: e = -1 the one to the left of the picture. Behind the head comes the one further off. */
+  function horns(e: number) {
+    const bone = ramp(o.kind === 'stag' ? 0xb8a488 : 0xe4d8bc);
+    if (o.kind === 'bull') {
+      const x = poll[0] + e * 3.6 * s;
+      const y = poll[1] - 2.4 * s;
+      f.paint(cap(x, y, 1.9 * s, x + e * 4.4 * s, y - 0.8 * s, 1.5 * s), bone);
+      f.paint(cap(x + e * 4.4 * s, y - 0.8 * s, 1.5 * s, x + e * 5.8 * s, y - 5.4 * s, 0.6 * s), bone, { soft: true });
+      f.dot(x + e * 5.8 * s, y - 6 * s, ramp(0x4a3a34), 2);
+      return;
+    }
+    if (o.kind !== 'stag') return;
+    const moss = ramp(0x6a9a48);
+    // they lean with the head: back when it is high, forward when it charges
+    const lean = drop * 0.42 * (back ? 0.4 : 1) + (g.pitch > 0.3 ? -2 : 0);
+    const at = (x: number, y: number): Pt => [poll[0] + (e * x + lean * (y / 9)) * s, poll[1] - (y * (1 - drop * 0.014) + 2) * s];
+    const beam: Pt[] = [at(1.2, 0), at(4.4, 4), at(7.6, 8.6), at(8.4, 14), at(6.8, 19)];
+    for (let i = 0; i + 1 < beam.length; i++) f.paint(cap(...beam[i], (1.35 - i * 0.18) * s, ...beam[i + 1], (1.17 - i * 0.18) * s), bone, { soft: i > 0, d: e > 0 ? -1 : 0 });
+    for (const [i, x, y] of [[1, 1.6, 8.4], [1, 7.8, 3.6], [2, 12.4, 10.6], [2, 4.6, 13], [3, 12.6, 17.6], [3, 4.8, 17.4]]) f.paint(cap(...beam[i], 0.85 * s, ...at(x, y), 0.4 * s), bone, { soft: true, d: e > 0 ? -1 : 0 });
+    // moss in the forks, hanging in threads
+    for (const [i, r, n] of [[1, 1.7, 3], [2, 2, 5], [3, 1.5, 4]]) {
+      const [x, y] = beam[i];
+      f.paint(ell(x, y - 0.3 * s, r * s, r * 0.72 * s), moss, { fold: (a, b) => ((a * 7 + b * 3) % 4 === 0 ? 1 : 0) });
+      f.line(x - e * 0.6 * s, y + s, x - e * 0.6 * s, y + n * s * 0.8, moss, 2);
+      if (i > 1) f.line(x + e * s, y + s, x + e * s, y + n * s * 0.55, moss, 3);
+    }
+  }
   function ears() {
+    if (o.kind) {
+      // out to the sides, under the horns
+      for (const e of [-1, 1]) f.paint(poly([[poll[0] + e * 2 * s, poll[1] - 1.6 * s], [poll[0] + e * 7 * s, poll[1] - (o.kind === 'stag' ? 3 : 0) * s], [poll[0] + e * 6 * s, poll[1] + 1.4 * s], [poll[0] + e * 2.4 * s, poll[1] + 1.2 * s]]), coat, { d: e > 0 ? -1 : 0 });
+      return;
+    }
     for (const e of [-1, 1]) f.paint(poly([[poll[0] + (e * 2 - 1.3) * s, poll[1] - 1.6 * s], [poll[0] + (e * 2.3 - 0.4) * s, poll[1] - 6.6 * s], [poll[0] + (e * 2 + 1.3) * s, poll[1] - 1.6 * s]]), coat, { d: e > 0 ? -1 : 0 });
   }
   if (!back)
     add(1.8, () => {
       ears();
       const leather = ramp(0x4a2c1e);
-      f.paint(cap(poll[0], poll[1] + 0.6 * s, 4.1 * s, nose[0], nose[1], 2.7 * s), coat, {});
-      f.paint(ell(nose[0] + 0.5 * s, nose[1] + 0.6 * s, 2.6 * s, 2.3 * s), coat, { d: -1, soft: true });
+      f.paint(cap(poll[0], poll[1] + 0.6 * s, S.head * s, nose[0], nose[1], S.muzzle * s), coat, {});
+      f.paint(ell(nose[0] + 0.5 * s, nose[1] + 0.6 * s, S.muzzle * 0.96 * s, S.muzzle * 0.85 * s), o.kind === 'bull' ? ramp(0xc89a80) : o.kind === 'stag' ? ramp(0x6a5a58) : coat, { d: o.kind ? 0 : -1, soft: true });
       const along = (t: number, side: number): Pt => {
         const [dx, dy] = [nose[0] - poll[0], nose[1] - poll[1]];
         const L = Math.hypot(dx, dy) || 1;
@@ -233,18 +319,20 @@ function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
         f.line(...along(0.05, 2.8), ...along(0.78, 2.2), leather, 1);
         f.line(...along(0.12, -3.6), ...along(0.05, 3), leather, 2);
       }
+      if (o.kind) beastFace(along);
       const e = along(0.3, 1.1);
       f.px(e[0], e[1], k === 'hurt' ? 0x2a1a20 : 0x140c14);
       f.px(e[0] + 1, e[1], 0x140c14);
       if (k !== 'hurt') f.px(e[0], e[1] - 1, 0xe8e0d8);
       const n = along(1.02, 0.4);
       f.px(n[0] + 1, n[1], 0x140c14);
+      if (o.kind) return horns(-1), horns(1);
       if (o.plume !== undefined) f.paint(poly([[poll[0] - 1, poll[1] - 3 * s], [poll[0] - 5 - g.tail * 0.5, poll[1] - 9 * s], [poll[0] - 1, poll[1] - 11 * s], [poll[0] + 2, poll[1] - 8 * s], [poll[0] + 1.6, poll[1] - 3 * s]]), ramp(o.plume), { fold: (x, y) => (Math.sin(x * 1.4 + y) > 0.6 ? -1 : 0) });
       else if (!o.bare || o.drip) f.paint(cap(poll[0] - 0.4 * s, poll[1] - 3 * s, 1.7 * s, poll[0] + 2.4 * s, poll[1] + 0.6 * s, 0.9 * s), mane);
     });
   else if (o.plume !== undefined) add(-9.4, () => f.paint(poly([[poll[0] - 1, poll[1] - 3 * s], [poll[0] - 5, poll[1] - 9 * s], [poll[0] - 1, poll[1] - 11 * s], [poll[0] + 2, poll[1] - 8 * s], [poll[0] + 1.6, poll[1] - 3 * s]]), ramp(o.plume!)));
 
-  const seat = { f, at: P(0, -0.6, 25 + (thick - 1) * 6), items, pose: hold(k, m.build), head: undefined as Pt | undefined };
+  const seat = { f, at: P(0, -0.6, 25 + (thick - 1) * 6), items, pose: m.build ? hold(k, m.build) : {}, head: undefined as Pt | undefined };
   // reins, from the bit to the hand
   if (!o.bare && !back) add(5.2, () => {
     const h: Pt = [seat.at[0] + (1.5 + 8) * K, seat.at[1] - 3.4];
@@ -252,8 +340,9 @@ function draw(m: Mounted, k: Frame, back: boolean): { fig: Fig; head: Pt } {
     f.line(h[0], h[1], mid[0], mid[1], ramp(0x3a241a), 2);
     f.line(mid[0], mid[1], nose[0] - 1, nose[1], ramp(0x3a241a), 2);
   });
-  person(m.look, m.build, k, back, seat);
-  return { fig: f, head: seat.head ?? seat.at };
+  if (m.look && m.build) person(m.look, m.build, k, back, seat);
+  else for (const [, paint] of items.sort((a, b) => a[0] - b[0])) paint();
+  return { fig: f, head: seat.head ?? poll };
 }
 
 const west = lookFor('westshield');
@@ -283,6 +372,14 @@ export const RIDERS: Record<string, Mounted> = {
     pale: 0xb4dcd8,
     tall: 1.35,
   },
+  'mon:stag': {
+    horse: { kind: 'stag', coat: 0xe2e6e4, mane: 0xf8fafa, socks: 0xc8bcac, size: 1.62, stout: 0.9, bare: true },
+    w: 168, h: 134, under: 16, tall: 2.3,
+  },
+  'mon:bull': {
+    horse: { kind: 'bull', coat: 0x7a4a2c, mane: 0x4a2a1c, size: 1.46, stout: 1.4, bare: true },
+    w: 140, h: 106, under: 16, tall: 1.6,
+  },
 };
 
 export function mounted(id: string, k: Frame, back: boolean): { canvas: PixelCanvas; glow?: PixelCanvas; head: Pt } {
@@ -291,9 +388,10 @@ export function mounted(id: string, k: Frame, back: boolean): { canvas: PixelCan
   const canvas = fig.render();
   if (m.pale === undefined) return { canvas, head };
   // drowned: every colour is drawn toward one, the hooves run into water, and all of it shines a little
-  const glow = new PixelCanvas(RW, RH);
-  for (let y = 0; y < RH; y++)
-    for (let x = 0; x < RW; x++) {
+  const glow = new PixelCanvas(canvas.w, canvas.h);
+  const GY = canvas.h - (m.under ?? 10);
+  for (let y = 0; y < canvas.h; y++)
+    for (let x = 0; x < canvas.w; x++) {
       const c = canvas.get(x, y);
       if (c === null) continue;
       const l = (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) / 255;

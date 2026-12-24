@@ -165,7 +165,7 @@ export type Terrain =
 
 /** Things that stand on a tile. */
 export type Obj =
-  | 'tree' | 'pine' | 'dead' | 'bush' | 'rock' | 'wall' | 'fence' | 'crate' | 'barrel' | 'oil' | 'pillar' | 'well' | 'cart' | 'hay' | 'stump' | 'lamp' | 'grave' | 'statue' | 'table' | 'reeds' | 'tent' | 'bell' | 'shelf' | 'post' | 'boat' | 'stall' | 'brace' | 'winch' | 'beacon' | 'house';
+  | 'tree' | 'pine' | 'dead' | 'bush' | 'rock' | 'wall' | 'fence' | 'crate' | 'barrel' | 'oil' | 'pillar' | 'well' | 'cart' | 'hay' | 'stump' | 'lamp' | 'grave' | 'statue' | 'table' | 'reeds' | 'tent' | 'bell' | 'shelf' | 'post' | 'boat' | 'stall' | 'brace' | 'winch' | 'beacon' | 'house' | 'mill';
 
 /** What is true of a tile for a while. */
 export interface Tile {
