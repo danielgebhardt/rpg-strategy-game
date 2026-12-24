@@ -24,7 +24,7 @@ const DATA: Record<string, Omit<Skill, 'id'>> = {
   sweep: blow({ name: 'Sweep', desc: 'A wide cut at three foes side by side.', mp: 4, power: 0.9, weapon: false, shape: wide, look: 'sweep' }),
   allhands: aid({ name: 'All Hands', desc: 'Allies within two tiles hit 25% harder for two turns.', mp: 7, range: [0, 0], shape: area(2), give: [{ id: 'brave', turns: 2 }], look: 'call' }),
   onmymark: aid({ name: 'On My Mark', desc: 'Allies within two tiles get their next turns a little sooner.', mp: 8, range: [0, 0], shape: round(2), on: 'ally', ct: 25, look: 'call' }),
-  settle: blow({ name: 'Settle Up', desc: 'Two quick cuts. A Reckoner hits harder for every weakness a foe already has.', mp: 6, power: 0.65, hits: 2 }),
+  settle: blow({ name: 'Settle Up', desc: 'Two quick cuts, each 15% stronger for every weakness the foe has on it.', mp: 6, power: 0.65, hits: 2, rule: 'debts' }),
   collect: blow({ name: 'Collect', desc: 'A blow that gives back half its damage as health.', mp: 6, power: 1.1, drain: 0.5 }),
 
   // ------------------------------------------------------------------ Dunstan: Shieldman, then Bulwark or Breaker
@@ -49,7 +49,7 @@ const DATA: Record<string, Omit<Skill, 'id'>> = {
 
   // ------------------------------------------------------------------ Sorrel: Hedge Witch, then Stormcaller or Thornwitch
   ember: spell({ name: 'Ember', desc: 'Fire on one foe. Sets fire to grass, wheat, hay and oil.', mp: 3, elem: 'fire', power: 1, look: 'fire' }),
-  frost: spell({ name: 'Frost', desc: 'Ice on one foe, slowing it for a turn. Freezes water hard enough to walk on. Can be aimed at open water.', mp: 4, elem: 'ice', power: 0.9, shape: area(1), give: [{ id: 'slow', turns: 1, chance: 70 }], look: 'ice' }),
+  frost: spell({ name: 'Frost', desc: 'Ice on five tiles that may slow whoever it hits. Freezes water hard enough to walk on, and can be aimed at open water.', mp: 5, elem: 'ice', power: 0.8, shape: area(1), give: [{ id: 'slow', turns: 1, chance: 70 }], look: 'ice' }),
   spark: spell({ name: 'Spark', desc: 'Lightning on one foe. It runs through water to everyone standing in it.', mp: 4, elem: 'bolt', power: 1.1, range: [1, 5], look: 'bolt' }),
   bonfire: spell({ name: 'Bonfire', desc: 'A slow spell: fire on five tiles, a moment later. The ground it is meant for shows.', mp: 7, elem: 'fire', power: 1.4, shape: area(1), wait: 4, look: 'firebig' }),
   thunderhead: spell({ name: 'Thunderhead', desc: 'A slow spell: lightning on thirteen tiles.', mp: 11, elem: 'bolt', power: 1.5, range: [1, 6], shape: area(2), wait: 5, look: 'storm' }),

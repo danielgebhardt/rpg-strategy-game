@@ -51,11 +51,11 @@ const PAGES: [string, () => Node[]][] = [
   ['Fighting', () => [
     h('p', '', 'Damage is never a surprise: the number you are shown is the number you get. Only whether a blow lands is left to chance.'),
     h('p', '', 'From the side a blow does 10% more, from behind 30% more, and nobody can dodge what comes from behind. The arrow on the ring at their feet shows which way someone is facing.'),
-    h('p', '', 'Higher ground adds 5% a step, and lower ground takes it away.'),
+    h('p', '', 'Higher ground adds 8% a step, up to four steps, and lower ground takes it away. Bows also reach a tile further for every two steps.'),
     h('p', '', 'If a friend stands on the exact opposite side of the foe you hit up close, they join in with half a blow of their own. Foes do this too.'),
   ]],
   ['The ground', () => [
-    h('p', '', 'Whoever is pushed off a ledge is hurt by the fall. Whoever is pushed into deep water is carried to the nearest bank, hurt, and loses time.'),
+    h('p', '', 'Whoever is pushed down a ledge of two steps or more is hurt by the fall and loses time. The further down, the worse. Whoever is pushed into deep water is carried to the nearest bank, hurt, and loses time.'),
     h('p', '', 'Grass, wheat, bushes and hay burn, and fire spreads through wheat. Lamp oil explodes. Ice freezes water, and people can walk on it for a while. Lightning runs through water to whoever else stands in it.'),
     h('p', '', 'Crates, barrels, fences and stalls can be broken with any attack.'),
   ]],

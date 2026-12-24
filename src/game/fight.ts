@@ -1,5 +1,5 @@
 /** A battle as it is played: turns the player's clicks and keys into orders, and lets the rules and the screen do the rest. */
-import { act, advance, canUndo, COST, forecast, legal, move, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
+import { act, advance, canUndo, COST, forecast, LEDGE, legal, move, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
 import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, footing, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
@@ -537,7 +537,7 @@ export class Fight {
       const t = byId(b, q.id)!;
       const [x, y] = q.pushTo;
       const drop = b.field.z[at(b.field, t.x, t.y)] - b.field.z[at(b.field, x, y)];
-      return !footing(b.field, x, y, t) ? 'pushed into the river' : drop > 2 ? 'pushed off the ledge' : b.field.fx[at(b.field, x, y)]?.id === 'fire' ? 'pushed into the fire' : 'pushed';
+      return !footing(b.field, x, y, t) ? 'pushed into the river' : drop >= LEDGE ? 'pushed off the ledge' : b.field.fx[at(b.field, x, y)]?.id === 'fire' ? 'pushed into the fire' : 'pushed';
     };
     const push = hits.map((q) => q.pushTo).filter((q): q is [number, number] => !!q);
     [u.x, u.y] = [x0, y0];

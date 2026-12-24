@@ -11,6 +11,16 @@ export const ROUND = 10;
 export const FULL = 100;
 /** what a turn costs on the clock: doing less brings the next one sooner */
 export const COST = { both: 100, one: 80, none: 60 };
+/** what a step of height is worth to a blow, and to someone with the High Ground perk; it counts up to four steps */
+const HIGH = { usual: 0.08, perk: 0.14 };
+/** pushed down this many steps or more is a fall */
+export const LEDGE = 2;
+/** what a fall costs, as a share of full health */
+export const fallOf = (t: Unit, drop: number) => (drop < LEDGE ? 0 : Math.min(0.4, 0.08 * drop) * (t.boss ? 0.35 : 1));
+/** what a fall costs on the clock */
+const TUMBLE = 20;
+/** how much of a setback a boss feels. It has to have had a turn before it can be put off again. */
+const BOSS_LATE = 0.5;
 
 const BAD: ReadonlySet<StatusId> = new Set<StatusId>(['poison', 'slow', 'stun', 'pinned', 'blind', 'hush', 'weak', 'open', 'taunt', 'doom']);
 export const isBad = (s: StatusId) => BAD.has(s);
@@ -65,6 +75,7 @@ export function calc(b: Battle, u: Unit, s: Skill, t: Unit, share = 1): Calc {
   if (has(u, 'pierce') && phys) d *= 0.75;
   let n = s.flat ?? (s.power ?? 1) * ((2 * a * a) / (a + 2 * d));
   if (s.rule === 'fell') n *= 1 + 0.7 * (1 - t.hp / t.mhp);
+  if (s.rule === 'debts') n *= 1 + 0.15 * t.st.filter((q) => isBad(q.id)).length;
   let ch = s.hit ?? 100;
   if (phys) {
     if (side === 'back') {
@@ -76,7 +87,7 @@ export function calc(b: Battle, u: Unit, s: Skill, t: Unit, share = 1): Calc {
     }
     const dz = Math.max(-4, Math.min(4, zAt(b, u.x, u.y) - zAt(b, t.x, t.y)));
     if (dz) {
-      n *= 1 + dz * (has(u, 'highground') && dz > 0 ? 0.09 : 0.05);
+      n *= 1 + dz * (has(u, 'highground') && dz > 0 ? HIGH.perk : HIGH.usual);
       notes.push(dz > 0 ? 'from above' : 'uphill');
     }
     if (!s.sure) ch -= t.eva * (side === 'front' ? 1 : side === 'side' ? 0.5 : 0) * (hasSt(t, 'pinned') || hasSt(t, 'stun') ? 0 : 1);
@@ -123,6 +134,7 @@ export function targets(b: Battle, u: Unit, s: Skill, tx: number, ty: number): U
   const hit = (o: Unit) => {
     if (s.on === 'fallen') return o.hp <= 0 && friends(o, u) && !o.thing;
     if (o.hp <= 0) return false;
+    if (s.rule === 'swap') return o !== u && !o.heavy && !o.thing && footing(b.field, u.x, u.y, o) && footing(b.field, o.x, o.y, u);
     if (s.on === 'any') return s.shape.kind === 'one' || o !== u;
     if (s.on === 'self') return s.shape.kind === 'one' ? o === u : true;
     if (s.on === 'tile') return s.kind === 'phys' || s.kind === 'mag' ? !friends(o, u) : false;
@@ -271,6 +283,15 @@ function setSt(u: Unit, id: StatusId, turns: number, ev: Ev[], by?: string) {
   }
 }
 export const giveStatus = setSt;
+/** Brings someone's next turn closer, or puts it off. */
+function hurry(t: Unit, n: number) {
+  if (n < 0 && t.boss) {
+    if (t.used?.includes('late')) return;
+    (t.used ??= []).push('late');
+    n *= BOSS_LATE;
+  }
+  t.ct = Math.max(0, t.ct + n);
+}
 function dropSt(u: Unit, id: StatusId, ev: Ev[]) {
   if (!hasSt(u, id)) return;
   u.st = u.st.filter((s) => s.id !== id);
@@ -381,9 +402,10 @@ export function shove(b: Battle, t: Unit, d: Dir, n: number, ev: Ev[], by?: Unit
     const drop = Math.max(0, -up);
     ev.push({ t: 'shove', id: t.id, to: [x, y], drop });
     if (!footing(f, x, y, t)) return wash(b, t, ev, by);
-    if (drop > 2) {
+    if (drop >= LEDGE) {
       bump(b, t.side === 'foe' ? 'dropped' : 'fell');
-      return hurt(b, t, t.mhp * (t.boss ? 0.03 : 0.07) * (drop - 1), ev, by, { how: 'fall' });
+      if (!t.boss) t.ct = Math.max(0, t.ct - TUMBLE);
+      return hurt(b, t, t.mhp * fallOf(t, drop), ev, by, { how: 'fall' });
     }
     if (f.fx[j]?.id === 'ice' && slide < 3) slide++;
     spring(b, t, ev);
@@ -602,7 +624,7 @@ function begin(b: Battle, u: Unit, ev: Ev[]): boolean {
   u.moved = 0;
   b.turn++;
   ev.push({ t: 'turn', id: u.id });
-  u.used = u.used?.filter((k) => k !== 'cover' && k !== 'react');
+  u.used = u.used?.filter((k) => k !== 'cover' && k !== 'react' && k !== 'late');
   // help wears off as one's turn begins, harm as it ends
   for (const s of [...u.st]) if (!isBad(s.id) && --s.turns <= 0) dropSt(u, s.id, ev);
   if (hasSt(u, 'regen')) heal(u, Math.round(u.mhp * 0.1), ev);
@@ -761,7 +783,7 @@ function strike(b: Battle, u: Unit, s: Skill, t: Unit, ev: Ev[], share: number):
       return 0;
     }
     for (const g of s.give ?? []) if (chance(b, g.chance ?? 100)) setSt(t, g.id, g.turns, ev, u.id);
-    if (s.ct) t.ct = Math.max(0, t.ct + s.ct);
+    if (s.ct) hurry(t, s.ct);
     if (s.rule === 'swap') {
       const [x, y] = [t.x, t.y];
       [t.x, t.y, u.x, u.y] = [u.x, u.y, x, y];
@@ -788,7 +810,7 @@ function strike(b: Battle, u: Unit, s: Skill, t: Unit, ev: Ev[], share: number):
     if (alive(t)) {
       for (const g of s.give ?? []) if (chance(b, g.chance ?? 100)) setSt(t, g.id, g.turns, ev, u.id);
       if (has(u, 'venom') && s.weapon) setSt(t, 'poison', 3, ev);
-      if (s.ct && !t.boss) t.ct = Math.max(0, t.ct + s.ct);
+      if (s.ct) hurry(t, s.ct);
       if (s.rule === 'mug') steal(b, u, t, ev);
       if (s.rule === 'break') for (const q of ['guard', 'ward', 'brave', 'haste', 'regen'] as const) dropSt(t, q, ev);
     }

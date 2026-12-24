@@ -1,5 +1,5 @@
 /** The computer's play, for foes, guests and the company on Auto: tries out every place it can reach and everything it could do from there. */
-import { COST, atkOf, calc, forecast, legal, magOf, skillOf, speedOf, usable, whatIf } from './battle';
+import { COST, LEDGE, atkOf, calc, fallOf, forecast, legal, magOf, skillOf, speedOf, usable, whatIf } from './battle';
 import { alive, at, byId, dirTo, dist, distances, footing, friends, has, hasSt, inside, reach, unitAt } from './grid';
 import { STEP, type Battle, type Dir, type Hit, type Skill, type Unit } from './types';
 
@@ -35,13 +35,13 @@ function worthOf(b: Battle, u: Unit, s: Skill, h: Hit): number {
   v += (1 - t.hp / t.mhp) * 3 + Math.max(atkOf(t), magOf(t)) * 0.08;
   if (!h.fell && !t.thing) {
     for (const g of h.give) if (!hasSt(t, g)) v += (WORTH[g] ?? 3) * p * ((s.give?.find((q) => q.id === g)?.chance ?? 100) / 100);
-    if (s.ct && s.ct < 0) v += Math.min(-s.ct, t.ct + 30) * 0.12 * p;
+    if (s.ct && s.ct < 0 && !(t.boss && t.used?.includes('late'))) v += Math.min(-s.ct, t.ct + 30) * (t.boss ? 0.06 : 0.12) * p;
   }
   if (h.pushTo) {
     const [x, y] = h.pushTo;
     const drop = b.field.z[at(b.field, t.x, t.y)] - b.field.z[at(b.field, x, y)];
     if (!footing(b.field, x, y, t)) v += t.mhp * 0.2 + 8;
-    else if (drop > 2) v += t.mhp * 0.07 * (drop - 1);
+    else if (drop >= LEDGE) v += t.mhp * fallOf(t, drop) + 3;
   }
   if (t.thing) v *= u.side !== 'foe' && wanted(b, t) ? 1.6 : 0.35;
   // people running away are less of a worry than people with swords
