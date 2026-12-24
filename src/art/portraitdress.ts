@@ -57,7 +57,9 @@ export class Dress {
   }
   neck(skin: RGB, x0: number, x1: number) {
     const s = ramp(skin, 'skin');
-    const m = this.p.fill(this.p.blob([x0, 92, x0 + 1, 130, x0 - 12, 158, 84, 182, 108, 182, x1 + 16, 158, x1 + 1, 136, x1, 104]), s, { round: 0 });
+    // a mail or steel collar holds it in
+    const [top, foot] = this.b.torso === 'mail' || this.b.torso === 'plate' ? [Math.max(x0 + 1, 74), Math.max(x0 + 1, 74)] : [x0 + 1, x0 - 12];
+    const m = this.p.fill(this.p.blob([x0, 92, top, 130, foot, 158, 84, 182, 108, 182, x1 + 16, 158, x1 + 1, 136, x1, 104]), s, { round: 0 });
     // the shadow of the chin, and the collarbones
     this.p.flat(this.p.blob([x0 - 4, 100, x0 + 1, 124, 82, 139, 104, 150, 124, 140, 122, 108]), s[2], 1, m);
     this.p.ink([x0 - 2, 160, 84, 164, 94, 161], 1.5, s[1], undefined, 0.8, m);
