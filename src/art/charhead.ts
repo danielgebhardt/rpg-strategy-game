@@ -3,7 +3,7 @@ import { lighten, mix, type RGB } from './pixel';
 import type { Look } from './look';
 import { cap, ell, poly, ramp, type Fig, type Pt, type Ramp } from './charfig';
 
-export type Hair = 'spiky' | 'long' | 'short' | 'bun' | 'pigtails' | 'bald' | 'bob' | 'tied' | 'swept' | 'veil';
+export type Hair = 'spiky' | 'long' | 'short' | 'bun' | 'pigtails' | 'bald' | 'bob' | 'tied' | 'swept' | 'veil' | 'crown';
 export interface HeadBuild {
   hair: Hair;
   beard?: 'full' | 'short' | 'moustache';
@@ -37,6 +37,14 @@ export function hairBehind(f: Fig, cx: number, cy: number, look: Look, b: HeadBu
   if (b.hair === 'pigtails')
     for (const s of [-1, 1]) f.paint(cap(cx + s * 7, cy + 1, 2.4, cx + s * 8.2 + sway, cy + 8, 1.5), h, { fold: st });
   if (b.hair === 'bob') f.paint(ell(cx, cy + 2.2, 7.8, 7), h, { d: -1, fold: st });
+}
+
+/** A plait laid round the head like a wreath, from ear to ear. */
+function wreath(f: Fig, cx: number, cy: number, h: Ramp) {
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (1.04 - (i / 8) * 1.08);
+    f.paint(ell(cx + Math.cos(a) * 6.8, cy - 2.4 - Math.sin(a) * 5.8, 2, 1.8), h, { d: i % 2 ? -1 : 1 });
+  }
 }
 
 export function headFront(f: Fig, cx: number, cy: number, look: Look, b: HeadBuild, face: Face = {}) {
@@ -120,9 +128,11 @@ export function headFront(f: Fig, cx: number, cy: number, look: Look, b: HeadBui
     case 'pigtails':
       fr([[-7.4, 4], [-7.8, -3], [-5.4, -7.6], [0, -8.6], [5.4, -7.6], [7.8, -3], [7.4, 4], [6, 2], [5.6, -2], [2, -1.6], [0, -2.6], [-2, -1.6], [-5.6, -2], [-6, 2]]);
       break;
+    case 'crown':
     case 'bun':
-      f.paint(ell(cx, cy - 8.6, 3.4, 2.8), h, { fold: st });
+      if (b.hair === 'bun') f.paint(ell(cx, cy - 8.6, 3.4, 2.8), h, { fold: st });
       fr([[-6.8, 1], [-7.4, -3], [-5, -7.4], [0, -8], [5, -7.4], [7.4, -3], [6.8, 1], [5.6, -2.4], [2, -4.6], [0, -5], [-2, -4.6], [-5.6, -2.4]]);
+      if (b.hair === 'crown') wreath(f, hx, cy, h);
       break;
     case 'bald':
       f.paint(ell(cx, cy - 2.4, 6 * s, 5.4 * s), skin, { soft: true, clip: (_x, y) => y < cy - 2, max: 5 });
@@ -155,6 +165,7 @@ export function headBack(f: Fig, cx: number, cy: number, look: Look, b: HeadBuil
   if (b.hair === 'bob') f.paint(poly([[cx - 7.4, cy - 2], [cx + 7.4, cy - 2], [cx + 7.8, cy + 7], [cx + 3, cy + 8.4], [cx - 3, cy + 8.4], [cx - 7.8, cy + 7]]), h, { fold: st });
   if (b.hair === 'pigtails') for (const k of [-1, 1]) f.paint(cap(cx + k * 7, cy + 1, 2.4, cx + k * 8.2 + sway, cy + 8, 1.5), h, { fold: st });
   if (b.hair === 'bun') f.paint(ell(cx, cy - 6, 3.6, 3.2), h, { fold: st });
+  if (b.hair === 'crown') wreath(f, cx, cy + 0.6, h);
   if (b.hair === 'tied') f.paint(cap(cx + 0.5, cy + 4, 2.2, cx + sway * 1.6, cy + 13, 1.2), h, { fold: st });
   if (b.hair === 'short' || b.hair === 'swept') f.paint(poly([[cx - 6.4, cy + 2], [cx + 6.4, cy + 2], [cx + 4.4, cy + 7], [cx, cy + 6], [cx - 4.4, cy + 7]]), h, { fold: st });
   hats(f, cx, cy, s, look, 'back', sway);
