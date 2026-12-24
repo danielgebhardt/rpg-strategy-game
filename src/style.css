@@ -128,6 +128,8 @@ img { image-rendering: pixelated; }
 .tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .mini { width: 38px; height: 6px; background: #0b0807d0; border: 1px solid #000; border-radius: 2px; padding: 0; } .mini i { display: block; height: 100%; background: var(--c); } .tag.boss .mini { width: 58px; height: 8px; }
 .tag.active .mini { border-color: #fff; box-shadow: 0 0 6px #fff9; } .tag.lit .mini { border-color: #fff; }
+/* whose turn it is */
+.tag.active::before { content: ''; border: 8px solid #0000; border-top: 10px solid #fff; border-bottom: 0; filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000c); animation: bob 0.9s ease-in-out infinite alternate; } @keyframes bob { from { transform: translateY(-5px); } to { transform: none; } }
 .marks { display: flex; gap: 1px; font: 700 13px/1 var(--sans); text-shadow: 0 1px 2px #000, 0 0 3px #000; } .marks .bad { color: #ff9a80; } .marks .good { color: #a8f0a0; } .marks .casting { color: #ffc860; font-size: 20px; line-height: 0.6; }
 .float { position: absolute; left: 0; top: 0; font: 700 24px/1 var(--sans); white-space: nowrap; color: #fff; text-shadow: 0 0 4px #000, 0 2px 0 #000, 1px 0 0 #000, -1px 0 0 #000; font-variant-numeric: lining-nums; }
 .float.dmg { color: #fff; font-size: 34px; } .float.crit { color: #ffd060; font-size: 40px; } .float.heal { color: #a8f49a; font-size: 32px; } .float.mp { color: #9ccaff; } .float.miss { color: #cfc4b4; font-size: 21px; } .float.name { color: #ffe3a6; font: 400 25px/1 var(--title); } .float.small { font: 500 15px/1 var(--sans); color: #ffd9a0; } .float.bad { color: #ff9a80; font-size: 20px; } .float.good { color: #a8f0a0; font-size: 20px; }

@@ -1,3 +1,7 @@
+/**
+ * Plays a battle with random clicks and keys, reloading the page now and then, and says if it hangs or breaks:
+ * npx tsx tools/monkey.ts <battle> [seed] [seconds] [1440x790]. An odd seed plays with lasting losses.
+ */
 import { open } from './lib';
 import { saveAt } from './saves';
 import { ROUTE } from '../src/story/route';
@@ -7,6 +11,7 @@ const rnd = () => ((r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
 const [w,hh]=size.split('x').map(Number);
 const at = ROUTE.findIndex((s) => s.k === 'battle' && s.id === id);
+if (at < 0) throw new Error(`${id} is not a battle of the route`);
 const g = saveAt(at, undefined, true); g.lasting = Number(seed0) % 2 === 1;
 const s = await open({ w, h: hh, storage: { 'ninthbridge.save.auto.v1': JSON.stringify(g), 'ninthbridge.settings.v1': JSON.stringify({ speed: 4, text: 0, autoFace: rnd() < 0.3, confirm: rnd() < 0.7 }) } });
 const p = s.page;

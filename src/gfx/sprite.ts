@@ -100,6 +100,29 @@ export class Sprite3D extends THREE.Group {
   private uv: THREE.BufferAttribute;
   private fx = { uFlash: { value: new THREE.Color(1, 1, 1) }, uFlashA: { value: 0 }, uAlpha: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } };
 
+  private shade?: THREE.Mesh;
+  /** The same figure in one flat colour, drawn only where something solid stands in front of it. */
+  ghost(color: number) {
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, side: THREE.DoubleSide,
+      uniforms: { tMap: { value: this.sheet.map }, uC: { value: new THREE.Color(color) }, uAlpha: this.fx.uAlpha },
+      // a little nearer the camera than the figure, so that its feet don't show through the ground it stands on
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 p = modelViewMatrix*vec4(position,1.0); p.xyz *= (p.z+0.35)/p.z; gl_Position = projectionMatrix*p; }',
+      fragmentShader: 'varying vec2 vUv; uniform sampler2D tMap; uniform vec3 uC; uniform float uAlpha; void main(){ if (texture2D(tMap, vUv).a < 0.5) discard; gl_FragColor = vec4(uC, 0.55*uAlpha); }',
+    });
+    this.shade = new THREE.Mesh(this.mesh.geometry, m);
+    // before the figures themselves: only the field can hide someone, not the people in front
+    this.shade.renderOrder = -1;
+    this.shade.visible = false;
+    this.add(this.shade);
+  }
+  set outline(on: boolean) {
+    if (!this.shade) return;
+    this.shade.visible = on;
+    this.shade.scale.copy(this.mesh.scale);
+    this.shade.position.copy(this.mesh.position);
+  }
+
   constructor(sheet: Sheet, o: { self?: number; blob?: number } = {}) {
     super();
     this.sheet = sheet;
@@ -138,6 +161,7 @@ outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_f
     this.mat.emissiveMap = s.glow ?? s.map;
     if (s.glow) this.mat.emissiveIntensity = 1.05;
     this.mat.needsUpdate = true;
+    if (this.shade) (this.shade.material as THREE.ShaderMaterial).uniforms.tMap.value = s.map;
     const d = this.mesh.customDepthMaterial as THREE.MeshDepthMaterial;
     d.map = s.map;
     d.needsUpdate = true;
@@ -190,6 +214,8 @@ outgoingLight = mix(outgoingLight * uTint, uFlash, uFlashA);\n#include <opaque_f
   dispose() {
     this.mesh.geometry.dispose();
     this.mat.dispose();
+    (this.mesh.customDepthMaterial as THREE.Material).dispose();
+    (this.shade?.material as THREE.Material | undefined)?.dispose();
     this.removeFromParent();
   }
 }
