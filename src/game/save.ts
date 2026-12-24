@@ -1,4 +1,4 @@
-/** The campaign as it is kept: who is in the company, what they own and how far the story has come. Four places to keep it: one by itself, three by hand. */
+/** The campaign as it is kept: who is in the company, what they own and how far the story has come. Four places to keep it: the autosave, and three the player fills. */
 import { CAST } from '../data/cast';
 import { CLASSES } from '../data/classes';
 import { GEARS, THINGS } from '../data/items';
@@ -90,6 +90,8 @@ export function write(s: Slot, g: Game): boolean {
     return false;
   }
 }
+/** Is there a save of the player's own that is as far along as this game? (Loading one takes a moment, which doesn't count.) */
+export const keptByHand = (g: Game, own: (Game | null)[] = SLOTS.filter((s) => s !== 'auto').map(read)) => own.some((q) => q?.born === g.born && q.played >= g.played - 5000);
 export const latest = (): { slot: Slot; g: Game } | null =>
   SLOTS.map((slot) => ({ slot, g: read(slot) })).filter((q): q is { slot: Slot; g: Game } => !!q.g).sort((a, b) => b.g.saved - a.g.saved)[0] ?? null;
 

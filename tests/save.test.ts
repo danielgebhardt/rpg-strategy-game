@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mend, newGame } from '../src/game/save';
+import { keptByHand, mend, newGame } from '../src/game/save';
 import { levelFor } from '../src/rules/setup';
 import { battleOf } from '../src/story/battles';
 import { newHero } from '../src/rules/party';
+import { sidesOwed } from '../src/story/route';
 
 const copy = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 describe('a save', () => {
@@ -40,6 +41,30 @@ describe('a save', () => {
   it('is nothing at all when there is nothing to save', () => {
     for (const x of [null, 3, {}, { v: 2, party: [] }, { v: 1, party: [] }]) expect(mend(x)).toBeNull();
   });
+});
+it('knows whether the autosave is the only place that has the latest of a game', () => {
+  const g = { ...newGame(false), born: 1, played: 600000 };
+  expect(keptByHand(g, [null, null])).toBe(false);
+  expect(keptByHand(g, [{ ...g }])).toBe(true);
+  expect(keptByHand(g, [{ ...g, played: 300000 }])).toBe(false);
+  expect(keptByHand(g, [{ ...g, born: 2 }])).toBe(false);
+});
+it('still owes the scene and the newcomer of a battle off the road until they have come', () => {
+  const g = newGame(false);
+  const owed = () => sidesOwed(g).map((q) => q.battle);
+  expect(owed()).toEqual([]);
+  const wood = { deeds: [], rounds: 5 };
+  g.done.wood = wood;
+  expect(owed()).toEqual(['wood']);
+  g.flags.push('scene:c1_bett');
+  expect(owed()).toEqual(['wood']);
+  g.party.push(newHero('bett'));
+  expect(owed()).toEqual([]);
+  // the scene is over and done with once the company has moved on
+  g.flags = [];
+  expect(owed()).toEqual(['wood']);
+  g.done.bells = wood;
+  expect(owed()).toEqual([]);
 });
 it('fights a battle at its own level, or a little lower or higher to suit the company', () => {
   const d = battleOf('weir');

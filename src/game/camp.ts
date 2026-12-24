@@ -98,7 +98,7 @@ export class Camp implements Board {
         nav('Company', 'C', () => this.company(), wait ? 'Someone has a choice to make' : 'Gear, skills, promotions', wait),
         nav('Talk', 'T', () => void this.talk(), talks.length ? talks[0].title : 'Nobody has news', talks.length),
         nav('Merchant', 'M', () => this.shop(), 'Supplies, weapons, armor'),
-        nav('Save', 'V', () => void this.saves(), 'Also saved by itself'),
+        nav('Save', 'V', () => void this.saves(), 'The game also autosaves'),
         button('btn main setout', () => void this.out(), 'Set out', h('kbd', '', 'Enter')),
       ),
       ...this.labels(talks),
