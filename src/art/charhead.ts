@@ -10,6 +10,12 @@ export interface HeadBuild {
   eyes?: RGB;
   fem?: boolean;
   old?: boolean;
+  /** a beard of another colour than the hair */
+  beardColor?: RGB;
+  /** a cloth over the nose and mouth */
+  mouth?: RGB;
+  /** a burn down one side of the face */
+  burn?: boolean;
   /** head size against a grown man's */
   size?: number;
 }
@@ -98,16 +104,19 @@ export function headFront(f: Fig, cx: number, cy: number, look: Look, b: HeadBui
   else for (const x of [-1, 0]) f.px(cx + x, cy + 4, mix(skin[2], 0xa03c44, b.fem ? 0.55 : 0.3));
   if (b.fem || s < 0.95) for (const x of turn ? [-4] : [-5, 4]) f.px(cx + x * s, cy + 3, mix(skin[3], 0xf08078, 0.4));
 
+  if (b.burn) for (const [x, y, k] of [[-5, 1, 0.5], [-5, 2, 0.6], [-4, 2, 0.4], [-5, 3, 0.5], [-4, 3, 0.65], [-4, 4, 0.5], [-3, 4, 0.35], [-3, 5, 0.5], [-5, 0, 0.35]]) f.px(cx + x, cy + y, mix(skin[2], 0xb04848, k));
+  const br = b.beardColor !== undefined ? ramp(b.beardColor) : h;
   if (b.beard === 'full') {
-    f.paint(poly(off(cx, cy, 1, [[-6, 1], [-4, 3], [-1.5, 2.8], [1.5, 2.8], [4, 3], [6, 1], [5.4, 6], [2.4, 10.5], [0, 12], [-2.4, 10.5], [-5.4, 6]])), h, { fold: strands(1.6) });
+    f.paint(poly(off(cx, cy, 1, [[-6, 1], [-4, 3], [-1.5, 2.8], [1.5, 2.8], [4, 3], [6, 1], [5.4, 6], [2.4, 10.5], [0, 12], [-2.4, 10.5], [-5.4, 6]])), br, { fold: strands(1.6) });
     f.px(cx - 1, cy + 4, 0x7a3c40);
     f.px(cx, cy + 4, 0x7a3c40);
   } else if (b.beard === 'short') {
-    f.paint(poly(off(cx, cy, 1, [[-6, 1], [-4.6, 3.4], [-2, 3], [2, 3], [4.6, 3.4], [6, 1], [5, 5.4], [2, 7.6], [-2, 7.6], [-5, 5.4]])), h, { fold: strands(1.6) });
+    f.paint(poly(off(cx, cy, 1, [[-6, 1], [-4.6, 3.4], [-2, 3], [2, 3], [4.6, 3.4], [6, 1], [5, 5.4], [2, 7.6], [-2, 7.6], [-5, 5.4]])), br, { fold: strands(1.6) });
     f.px(cx - 1, cy + 4, 0x7a3c40);
     f.px(cx, cy + 4, 0x7a3c40);
-  } else if (b.beard === 'moustache') for (const x of [-3, -2, -1, 0, 1, 2]) f.dot(cx + x, cy + 3 + (Math.abs(x + 0.5) > 2 ? 1 : 0), h, 3);
+  } else if (b.beard === 'moustache') for (const x of [-3, -2, -1, 0, 1, 2]) f.dot(cx + x, cy + 3 + (Math.abs(x + 0.5) > 2 ? 1 : 0), br, 3);
 
+  if (b.mouth !== undefined) f.paint(poly(off(cx, cy, s, [[-6.6, 1.4], [-2, 2.2], [3, 1.6], [4.6, 4.4], [2, 7.4], [-2, 7.6], [-5.4, 5.4]]), 0.7), ramp(b.mouth), { fold: (x, y) => (Math.sin(x * 0.5 + y * 1.7) > 0.8 ? -1 : 0) });
   if (turn) cx = hx + turn * 0.4;
   // hair over the forehead
   const fr = (pts: Pt[]) => f.paint(poly(off(cx, cy, s, pts), 0.8, -0.35), h, { fold: st });
@@ -303,6 +312,23 @@ function hats(f: Fig, cx: number, cy: number, s: number, look: Look, view: 'fron
     const pl = ramp(look.accent ?? look.clothes);
     if (view === 'side') f.paint(poly([[cx + 1, cy - 8.6], [cx + 1, cy - 12.6], [cx - 5, cy - 13], [cx - 10 - w * 2, cy - 8], [cx - 10 - w * 2, cy - 3], [cx - 7.4, cy - 6]]), pl, { fold: strands(1.4) });
     else f.paint(poly([[cx - 1.8, cy - 7], [cx - 2.2, cy - 12], [cx, cy - 13.4], [cx + 2.2, cy - 12], [cx + 1.8, cy - 7]]), pl, { fold: strands(1.4) });
+  } else if (look.hat === 'greathelm') {
+    // shut all round, with a slit to see through
+    f.paint(poly([[cx - 7.4, cy + 6.4], [cx - 8, cy - 3], [cx - 5.4, cy - 8.2], [cx, cy - 9.4], [cx + 5.4, cy - 8.2], [cx + 8, cy - 3], [cx + 7.4, cy + 6.4], [cx + 1 + turn, cy + 8.4]], 0.95, -0.1), ramp(look.hatColor ?? 0xa8b0bc, 'metal'), { max: 5 });
+    if (view === 'back') return;
+    const m = ramp(look.hatColor ?? 0xa8b0bc, 'metal');
+    const x0 = cx + (view === 'side' ? 5 : turn);
+    for (let y = -8; y < 8; y++) f.dot(x0, cy + y, m, 5), f.dot(x0 + 1, cy + y, m, 1);
+    for (let x = -5; x < 5; x++) if (x0 + x < cx + 7) f.px(x0 + x, cy, 0x120c18), f.dot(x0 + x, cy - 1, m, 1), f.dot(x0 + x, cy + 1, m, 5);
+    for (const [x, y] of [[-3, 4], [-3, 6], [-2, 5], [3, 4], [3, 6]]) f.px(x0 + x, cy + y, 0x241c2c);
+  } else if (look.hat === 'feather') {
+    // a soft cap on one side, with a long feather
+    f.paint(poly([[cx - 8, cy - 3.4], [cx - 9, cy - 6.4], [cx - 4, cy - 9.8], [cx + 3, cy - 9.8], [cx + 7.4, cy - 7], [cx + 7, cy - 3.6], [cx, cy - 4.8]], 0.85, -0.3), ramp(look.hatColor ?? look.hair));
+    for (let x = -7; x < 7; x++) f.dot(cx + x, cy - 4 + (Math.abs(x + 0.5) > 5 ? 1 : 0), trim, x < -2 ? 4 : 3);
+    const q = view === 'back' ? 1 : -1;
+    const fe = ramp(0xf0ece0);
+    f.paint(poly([[cx + q * 5, cy - 6], [cx + q * 8, cy - 12], [cx + q * 13, cy - 14], [cx + q * 12, cy - 9.6], [cx + q * 8, cy - 5.6]], 0.7), fe, { fold: (x, y) => (Math.sin(x * 1.3 - y * 1.3 * q) > 0.7 ? -1 : 0) });
+    f.line(cx + q * 6, cy - 6, cx + q * 12, cy - 13, fe, 5);
   } else if (look.hat === 'kettle') {
     // a soldier's broad-brimmed iron hat
     f.paint(ell(cx, cy - 3.6, 9.6, 2.5), c, { d: -1, max: 5 });

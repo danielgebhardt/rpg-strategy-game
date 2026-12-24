@@ -172,7 +172,7 @@ export class Dress {
       p.flat(this.line([33, 74 + high * 0.6, 32.6, 100], 1), this.trim[3], 0.9, m);
       p.flat(this.line([70.6, 74 + high * 0.6, 71, 100], 1), this.trim[2], 0.9, m);
       if (b.torso === 'robe') p.flat(this.line([52, 80, 52.4, 100], 1.1), r[1], 0.9, m);
-      else {
+      else if (!b.plain) {
         p.flat(this.line([52.6, 84.6, 52.8, 100], 2.6), this.trim[4], 1, m);
         p.flat(this.line([47, 90.6, 58.4, 90.6], 2.6), this.trim[3], 1, m);
       }
@@ -196,6 +196,14 @@ export class Dress {
         for (const x of [38, 63.6]) p.fill(this.p.oval(50 + (x - 50) * this.w, 71.6, 3, 3), this.trim, { round: 2 });
       }
     }
+    if (b.chain !== undefined) {
+      const g = ramp(b.chain, 'metal');
+      const at = (u: number): [number, number] => [50 + (u - 0.5) * 37 * this.w, 71 + (1 - (u * 2 - 1) ** 2) * 16];
+      for (let i = 0; i <= 14; i++) p.fill(p.oval(...at(i / 14), i % 2 ? 2 : 2.9, i % 2 ? 1.6 : 2.3), g, { round: 1, t: i % 2 ? 2.4 : 3.2 });
+      p.fill(p.oval(50, 90.4, 4.8, 4.8), g, { round: 2, t: 3.2, amp: 1.6 });
+      p.flat(p.oval(50, 90.4, 2.2, 2.2), g[1], 0.8);
+    }
+    if (b.dusty) for (let i = 0; i < 26; i++) p.flat(p.oval(14 + ((i * 41) % 73), 77 + ((i * 29) % 18), 0.5 + (i % 3) * 0.25, 0.6), 0xe8e4d8, 0.65, this.body);
     if (b.plates !== undefined && b.torso !== 'mail') this.shoulders(ramp(b.plates, b.torso === 'leathers' ? 'cloth' : 'metal'));
     else if (b.torso === 'mail') this.shoulders(ramp(b.plates ?? 0x98a2b0, 'metal'), true);
     if (b.scarf !== undefined) {

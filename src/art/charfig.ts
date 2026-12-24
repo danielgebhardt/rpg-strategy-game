@@ -161,7 +161,7 @@ export class Fig {
     this.lightX = lightX;
   }
 
-  private solid(x: number, y: number) {
+  solid(x: number, y: number) {
     return x >= 0 && y >= 0 && x < this.w && y < this.h && (this.mat[y * this.w + x] !== null || this.raw[y * this.w + x] !== null);
   }
 
