@@ -1,16 +1,14 @@
-/** SPOILERS (who is whom). Portraits: 96 × 96, head and shoulders, turned a little to the right, in six moods. Colours and clothes come from people.ts. */
+/** SPOILERS (who is whom). Portraits: inked drawings, head and shoulders, turned a little to the right, in six moods. Colours and clothes come from people.ts. */
 import { ramp } from './charfig';
 import type { Build } from './figure';
-import type { Look } from './look';
+import type { Hat, Look } from './look';
 import { isPerson, lookFor } from './people';
-import type { PixelCanvas } from './pixel';
 import { Dress } from './portraitdress';
-import { paintBrows, paintEyes, paintFace, paintMouth, type Features, type Mood } from './portraitface';
-import { beard, cutOf, hairBack, hairFall, hairFront, hat, hatBack, type Beard, type Cut } from './portraithair';
-import { Painter } from './portraitkit';
+import { paintBrows, paintEar, paintEyes, paintFace, paintMouth, type Features, type Mood } from './portraitface';
+import { beard, cutOf, hairBack, hairFall, hairFront, hat, hatBack, moustache, type Beard, type Cut } from './portraithair';
+import { Pen } from './portraitkit';
 
 export { MOODS, type Mood } from './portraitface';
-export { SIZE } from './portraitkit';
 
 interface Sitter extends Partial<Omit<Features, 'skin' | 'hair'>> {
   cut?: Cut;
@@ -59,7 +57,7 @@ const SITTERS: Record<string, Sitter> = {
   herald: { cut: 'bob', age: 0.9, eyes: 0x4a6a9a, jaw: -0.6, chin: 0.4, nose: 0.3, smile: 0.7, brow: 0.8, blush: 0.45, dy: 4 },
   jackdaw: { cut: 'wing', age: 0.95, eyes: 0x3a4a6a, slant: 1, jaw: -0.9, chin: -0.4, smile: 0.8, lids: 0.14, brow: 1.1, lips: 0.3, nose: -0.1 },
   quiet: { cut: 'crop', eyes: 0x8a98a8, slant: 0.3, lids: 0.34, stern: 0.3, gaunt: 0.8, brow: 0.7, quiet: true },
-  crane: { cut: 'bald', age: 2, eyes: 0x5a6a7a, jaw: 4.4, chin: 1.2, nose: 1.2, brow: 1.5, stern: -0.3, eye: 0.86, smile: 0.4, size: 1.05, dy: 1 },
+  crane: { look: { hair: 0x74503c }, cut: 'bald', age: 2, eyes: 0x5a6a7a, jaw: 4.4, chin: 1.2, nose: 1.2, brow: 1.5, stern: -0.3, eye: 0.86, smile: 0.4, size: 1.05, dy: 1 },
   westhalberd: { cut: 'crop', age: 1.6, eyes: 0x5a4a3a, jaw: 2.4, stern: 0.8, nose: 0.7, brow: 1.4, scar: 'cheek', stubble: true, smile: -0.4, quiet: true },
   roderic: { cut: 'swept', beard: 'full', age: 2.1, eyes: 0x5a6a48, jaw: 2.2, chin: 1, lids: 0.24, stern: -0.4, slant: -0.3, brow: 1.4, nose: 0.4, smile: 0.1, quiet: true, size: 1.02 },
   nell: { cut: 'bun', age: 2.2, eyes: 0x5a7a4a, jaw: 3, chin: -0.8, nose: 0.2, smile: 0.9, blush: 0.6, brow: 1.1, stern: -0.6, size: 0.97, dy: 4 },
@@ -80,6 +78,9 @@ const SITTERS: Record<string, Sitter> = {
   child: { cut: 'childbob', age: 0, eyes: 0x5a4a30, eye: 1.05, jaw: 0.6, chin: -1, brow: 0.7, nose: -0.3, smile: 0.5, size: 0.9, dy: 6 },
 };
 
+/** Hats that need room above. */
+const ROOM: Partial<Record<Hat, number>> = { greathelm: 8, feather: 8, cap: 8, kettle: 8, hood: 8, helm: 8, wizard: 16, crown: 12, bandana: 4, coif: 4 };
+
 /** Everyone whose face was made by hand; anyone else in people.ts gets one that goes with their look. */
 export const SAT = Object.keys(SITTERS);
 export const hasPortrait = (id: string) => id.split(':')[0] in SITTERS || isPerson(id);
@@ -87,7 +88,8 @@ export const hasPortrait = (id: string) => id.split(':')[0] in SITTERS || isPers
 const HATTED = new Set(['feather', 'greathelm', 'wizard', 'cap', 'kettle', 'helm', 'coif', 'hood', 'bandana']);
 const CLOSE = new Set(['greathelm', 'hood', 'coif', 'helm']);
 
-export function paintPortrait(id: string, mood: Mood = 'plain'): PixelCanvas {
+/** The picture, as an SVG. */
+export function paintPortrait(id: string, mood: Mood = 'plain'): string {
   const [who, klass] = id.split(':');
   const s = SITTERS[who] ?? {};
   const base = lookFor((s.as ?? who) + (klass ? `:${klass}` : ''));
@@ -100,35 +102,40 @@ export function paintPortrait(id: string, mood: Mood = 'plain'): PixelCanvas {
   const cut = s.cut ?? cutOf(b);
   const bearded = s.beard ?? b.beard;
   const hatKind = look.hat ?? 'none';
-  const p = new Painter();
-  const d = new Dress(p, look, b);
-  const size = s.size ?? 1;
-  const nod = mood === 'sad' ? 1.2 : mood === 'shut' ? 0.8 : mood === 'shock' ? -0.8 : 0;
-  // hats that a promotion brings need room above
-  const room = Math.max(s.dy ?? 0, { greathelm: 4, feather: 4, cap: 4, kettle: 4, hood: 4, helm: 4, wizard: 5, bandana: 0, coif: 0, crown: 6, circlet: 0, mask: 0, none: 0 }[hatKind]);
-  const head = (fn: () => void) => p.within(48, 60, size, ((s.tilt ?? 0) * Math.PI) / 180, s.dx ?? 0, room + nod, fn);
+  const p = new Pen();
+  let d!: Dress;
+  p.on('body', () => (d = new Dress(p, look, b)));
+  const nod = mood === 'sad' ? 2.4 : mood === 'shut' ? 1.6 : mood === 'shock' ? -1.6 : 0;
+  const room = Math.max((s.dy ?? 0) * 1.4, ROOM[hatKind] ?? 0);
+  const head = (fn: () => void) => p.within(97, 136, s.size ?? 1, s.tilt ?? 0, (s.dx ?? 0) * 2, room + nod, fn);
   const close = CLOSE.has(hatKind);
+  const [jaw, chin] = [(f.jaw ?? 0) * 1.6, (f.chin ?? 0) * 2.4];
+  const thick = Math.max(0, (b.bulk ?? 1) - 1) * 30 + Math.max(0, jaw) * 0.6;
 
-  d.behind();
-  head(() => (close ? hatBack(p, look) : hairBack(p, cut, look, HATTED.has(hatKind))));
-  p.within(48, 60, 1, 0, 0, room * 0.5, () => d.neck(f.skin));
-  d.clothes(f.skin);
+  p.on('body', () => d.behind());
+  head(() => (close ? p.on('head', () => hatBack(p, look)) : hairBack(p, cut, look, HATTED.has(hatKind))));
+  p.within(0, 0, 1, 0, 0, room * 0.4, () => d.neck(f.skin, (f.fem ? 75 : 72) - thick + (f.age! < 1 ? 3 : 0), (f.fem ? 105 : 107) + thick * 0.8));
+  p.on('body', () => d.clothes(f.skin));
   head(() => {
     if (!close) hairFall(p, cut, look);
+    paintEar(p, f);
     const face = paintFace(p, f, mood);
-    paintEyes(p, f, mood, face);
-    if (bearded) beard(p, bearded, b.beardColor !== undefined ? { ...look, hair: b.beardColor } : look, face);
-    paintMouth(p, f, mood, !!bearded && bearded !== 'moustache');
+    paintEyes(p, f, mood);
+    const beardLook = b.beardColor !== undefined ? { ...look, hair: b.beardColor } : look;
+    if (bearded) beard(p, bearded, beardLook, jaw, chin);
+    if (b.mouth === undefined) {
+      paintMouth(p, f, mood, !!bearded && bearded !== 'moustache' && bearded !== 'walrus' && bearded !== 'goatee');
+      if (bearded) moustache(p, bearded, beardLook, chin);
+    }
+    if (hatKind !== 'mask') paintBrows(p, f, mood);
     if (b.mouth !== undefined) {
       // tied over the nose, so that only the eyes are left
       const r = ramp(b.mouth);
-      const m = p.fill(p.blob([32.6, 43, 42, 45, 50, 42.6, 56, 41, 61.6, 43.6, 62, 50, 58.6, 60, 52, 66, 43, 62, 35, 54]), r, { round: 5 });
-      for (const l of [[34, 45, 44, 50, 56, 47], [36, 50, 45, 55.6, 57, 52.6], [40, 56, 48, 60.4, 56, 57.6]]) p.flat(p.stroke(l, 1.2), r[1], 0.7, m);
-      p.flat(p.stroke([36, 46.4, 46, 48.6, 55, 44.6], 1.2), r[5], 0.6, m);
+      const m = p.fill(p.blob([58, 92, 78, 99, 100, 95, 115, 90, 127, 95, 128, 112, 119, 130, 104, 142, 84, 134, 65, 114]), r, { round: 6 });
+      for (const l of [[62, 98, 86, 111, 118, 104], [66, 110, 90, 124, 120, 117], [76, 124, 96, 134, 114, 128]]) p.ink(l, 2.2, r[1], undefined, 1, m);
     }
     hairFront(p, hatKind === 'coif' ? 'crop' : cut, look, skin, face);
-    if (hatKind !== 'mask') paintBrows(p, f, mood, 0.92);
-    hat(p, look, face, skin);
+    p.on('head', () => hat(p, look, face, skin));
   });
-  return p.render();
+  return p.svg();
 }

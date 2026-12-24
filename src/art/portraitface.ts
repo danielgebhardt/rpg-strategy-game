@@ -1,7 +1,7 @@
-/** Faces of the portraits, turned a little to the right, and what the six moods do to them. */
-import { ramp, type Ramp } from './charfig';
+/** Faces of the portraits, turned a little to the right, and what the six moods do to them. In units of the picture. */
+import { ramp } from './charfig';
 import { mix, type RGB } from './pixel';
-import type { Line, Mask, Painter } from './portraitkit';
+import { INK, type Line, type Pen, type Shape } from './portraitkit';
 
 export type Mood = 'plain' | 'happy' | 'sad' | 'angry' | 'shock' | 'shut';
 export const MOODS: Mood[] = ['plain', 'happy', 'sad', 'angry', 'shock', 'shut'];
@@ -14,11 +14,11 @@ export interface Features {
   fem?: boolean;
   /** 0 a child .. 1 grown .. 2 middle-aged .. 3 old */
   age?: number;
-  /** width of the jaw, in pixels; less than 0 = pointed */
+  /** width of the jaw; less than 0 = pointed */
   jaw?: number;
   /** length of the chin */
   chin?: number;
-  /** hollow cheeks (above 0) or round ones */
+  /** hollow cheeks */
   gaunt?: number;
   /** size of the eyes against the usual */
   eye?: number;
@@ -58,204 +58,170 @@ interface Look6 {
 }
 const LOOKS: Record<Mood, Look6> = {
   plain: { inner: 0, outer: 0, open: 1, under: 0, iris: 1, gaze: [0, 0] },
-  happy: { inner: -1.2, outer: -0.6, open: 0.86, under: 1.4, iris: 1, gaze: [0, 0] },
-  sad: { inner: -2.6, outer: 1.2, open: 0.74, under: 0, iris: 1, gaze: [-0.2, 0.9] },
-  angry: { inner: 2.6, outer: -1.4, open: 0.8, under: 0.8, iris: 0.92, gaze: [0.2, 0.1] },
-  shock: { inner: -3, outer: -2.4, open: 1.34, under: -0.8, iris: 0.7, gaze: [0, 0] },
-  shut: { inner: 0.4, outer: 0.2, open: 0, under: 0, iris: 1, gaze: [0, 0] },
+  happy: { inner: -2.4, outer: -1.4, open: 0.9, under: 2.4, iris: 1, gaze: [0, 0] },
+  sad: { inner: -5, outer: 2.6, open: 0.8, under: 0, iris: 1, gaze: [-0.6, 1.8] },
+  angry: { inner: 4.6, outer: -2.8, open: 0.78, under: 1.2, iris: 0.94, gaze: [0.4, 0] },
+  shock: { inner: -6, outer: -5, open: 1.36, under: -1.4, iris: 0.74, gaze: [0, 0] },
+  shut: { inner: 0.6, outer: 0.4, open: 0, under: 0, iris: 1, gaze: [0, 0] },
 };
-const DARK = 0x24141e;
+const thick = (t: number) => 1 - t * 0.68;
 
-/** The outline of a face without its ear. */
-export function faceShape(f: Features): Line {
-  const [j, c, g, age] = [f.jaw ?? 0, f.chin ?? 0, f.gaunt ?? 0, f.age ?? 1];
-  const k = age < 1 ? 1 - age : 0;
-  return [
-    33, 24, 46, 15, 59, 20, 62.4, 28, 62, 33.5, 61 + k, 37.6,
-    62.2 - g * 0.3 + k * 0.6, 42, 60.6 - g + j * 0.35 + k, 48.4, 57 + j * 0.45, 54 + c * 0.6, 53.6 + j * 0.15, 57.6 + c - k, 49.6 - j * 0.3, 58 + c - k, 43 - j * 0.7, 54.8 + c * 0.7, 36.8 - j * 0.6 + g * 0.4, 48.6, 33.2 - k * 0.5, 40,
-  ];
+export function paintEar(p: Pen, f: Features) {
+  const s = ramp(f.skin, 'skin');
+  const ear = p.fill(p.blob([62, 79, 55, 76, 50.4, 82, 52, 94, 57, 101, 64, 98]), s, { round: 0 });
+  p.flat(p.blob([56, 82, 60, 86, 57.4, 94, 62, 99, 66, 82]), s[2], 1, ear);
 }
 
-export function paintFace(p: Painter, f: Features, mood: Mood): Mask {
-  const skin = ramp(f.skin, 'skin');
+export function paintFace(p: Pen, f: Features, mood: Mood): Shape {
+  const s = ramp(f.skin, 'skin');
   const age = f.age ?? 1;
   const child = age < 1 ? 1 - age : 0;
-  // the ear
-  const ear = p.blob([33.6, 36, 30.4, 35.4, 28.9, 38.6, 30, 43, 32.4, 46, 34.6, 45]);
-  p.fill(ear, skin, { round: 2, edge: 0.6 });
-  p.flat(p.stroke([31, 38, 32.4, 40.6, 31.8, 43], 1.2), skin[1], 0.75);
-  const face = p.blob(faceShape(f));
-  p.fill(face, skin, { round: 7, amp: 0.9, edge: 0.72, max: 4, min: 2 });
-
-  // the far side turns from the light
-  p.flat(p.blob([64, 22, 59.6, 30, 60, 38, 59.4, 45, 55.8, 53, 50, 60, 66, 62]), skin[2], 0.62, face);
-  // below the cheekbone and along the near jaw
-  if ((f.gaunt ?? 0) > 0) p.flat(p.blob([35, 44, 41, 48, 45, 53, 47, 57, 38, 55]), skin[2], 0.3 + 0.2 * f.gaunt!, face);
-  p.flat(p.blob([33, 40, 35.6, 47.6, 42, 53.4, 49, 56.6, 48, 60, 30, 56]), skin[2], 0.36, face);
-  // the light on the cheek
-  p.flat(p.oval(41, 46.6, 4.4, 2.6, -0.2), skin[4], 0.55, face);
-  const rosy = (f.blush ?? (f.fem || child ? 0.42 : 0.18)) + (mood === 'happy' ? 0.14 : 0) + (mood === 'angry' ? 0.08 : 0);
-  p.flat(p.oval(41, 47.4, 4.4, 2.2), mix(skin[3], 0xe85a58, 0.55), rosy, face);
-  p.flat(p.oval(59.4, 47, 2.4, 2), mix(skin[2], 0xe85a58, 0.55), rosy, face);
-  if (f.freckles) for (const [x, y] of [[39, 46], [41.6, 47.4], [44, 45.8], [42, 44.8], [58, 45.6], [60, 46.8], [51, 43.6]]) p.flat(p.oval(x, y, 0.6, 0.6), mix(skin[2], 0x9a4a28, 0.5), 0.8, face);
-  if (f.stubble) p.flat(p.blob([35, 46, 42, 51, 49, 50.6, 57, 50, 61, 46, 58, 56, 52, 60, 42, 57]), mix(skin[2], f.hair, 0.4), 0.42, face);
+  const [j, c, g] = [(f.jaw ?? 0) * 1.6 - (f.fem ? 1 : 0), (f.chin ?? 0) * 2.4, f.gaunt ?? 0];
+  const face = p.blob([
+    58, 60, 92, 30, 124, 48, 129, 64, 128.6, 76, 125.6 + child, 85, 128.4 - g * 0.6 + child, 96, 126 + j * 0.4 - g * 1.4 + child * 1.6, 109,
+    118 + j * 0.6 + child * 2, 122 + c * 0.6, 107 + j * 0.2, 131 + c - child * 2, 98 - j * 0.2, 131.5 + c - child * 2, 84 - j * 0.5, 125 + c * 0.6, 69 - j, 112, 60 - j * 0.7, 96, 57, 78,
+  ]);
+  p.fill(face, s, { round: 0 });
+  // the far side is in the shade
+  p.flat(p.blob([124, 40, 123, 70, 120.6, 86, 122.8, 97, 119, 112, 108, 124, 96, 137 + c, 134, 140 + c, 142, 90]), s[2], 0.9, face);
+  if (g > 0.4) p.flat(p.blob([60, 94, 74, 101, 85, 112, 90, 124, 74, 122]), s[2], 0.35 + g * 0.2, face);
+  const rosy = (f.blush ?? (f.fem || child ? 0.36 : 0.16)) + (mood === 'happy' ? 0.14 : 0) + (mood === 'angry' ? 0.06 : 0);
+  p.flat(p.oval(80, 103, 9.5, 4.2), mix(s[3], 0xe0604c, 0.55), Math.min(0.75, rosy * 1.1), face);
+  if (f.freckles) for (const [x, y] of [[73, 100], [78.6, 103.6], [84.6, 100.4], [80, 97], [89, 103], [120.6, 101], [123.6, 97.6]]) p.flat(p.oval(x, y, 1.1, 1), mix(s[2], 0x9a4a28, 0.55), 0.9, face);
+  if (f.stubble) p.flat(p.blob([58, 92, 70, 104, 86, 109, 98, 107, 110, 109, 128, 98, 126, 130, 100, 140, 72, 128]), mix(s[2], f.hair, 0.45), 0.42, face);
 
   if (age >= 1.8) {
-    const w = clampAge(age);
-    const c = skin[1];
-    // from nose to mouth, under the eyes, and across the brow
-    p.flat(p.stroke([50, 46.6, 47.6, 49.4, 47, 52], (t) => 1.1 - t * 0.5), c, 0.5 * w, face);
-    p.flat(p.stroke([58.4, 47, 59.2, 49.6, 58.8, 51.6], 0.8), c, 0.5 * w, face);
-    p.flat(p.stroke([40.6, 43.6, 44, 44.8, 47.6, 43.8], 0.9), c, 0.5 * w, face);
+    const line = (l: Line, w: number, a: number) => p.ink(l, w, s[1], undefined, a, face);
+    const a = Math.min(1, age / 2.8);
+    line([103, 103.4, 97.6, 109, 96, 116], 1.7, a);
+    line([121, 104, 123, 109, 122, 115], 1.4, a * 0.8);
+    line([81, 97, 89, 99.6, 97, 97.4], 1.5, a);
     if (age >= 2.6) {
-      p.flat(p.stroke([41, 27.6, 48, 26.6, 56, 27.6], 0.9), c, 0.45, face);
-      p.flat(p.stroke([43, 24.4, 49, 23.6, 55, 24.4], 0.8), c, 0.4, face);
-      p.flat(p.stroke([36, 38, 34.4, 37], 0.8), c, 0.6, face);
-      p.flat(p.stroke([36, 40, 34.4, 41], 0.8), c, 0.6, face);
-      p.flat(p.stroke([38, 47, 39.6, 51, 42.6, 54], 0.9), c, 0.4, face);
+      line([80, 60, 97, 57, 116, 60], 1.5, 0.75);
+      line([84, 53, 98, 51, 113, 53.4], 1.4, 0.6);
+      line([72, 84, 67, 81], 1.4, 0.8);
+      line([72, 88, 67, 90], 1.4, 0.8);
+      line([76, 106, 79, 115, 86, 122], 1.5, 0.6);
     }
   }
-  nose(p, f, skin, face);
-  if (f.scar === 'cheek') p.flat(p.stroke([38, 43.6, 41, 47, 42.6, 51], (t) => 1.5 - Math.abs(t - 0.4)), mix(skin[1], 0xc05050, 0.3), 0.8, face), p.flat(p.stroke([39, 43.6, 42, 47, 43.6, 51], 0.7), skin[5], 0.7, face);
-  if (f.scar === 'burn') {
-    // healed long ago: drawn, shiny skin from the temple to the jaw
-    const m = p.inside(p.blob([32, 33, 38, 34, 38.6, 41.4, 43.4, 46, 42.6, 52, 46, 56.4, 40, 58, 30, 48]), face);
-    p.flat(m, mix(skin[2], 0xb03c40, 0.55), 0.92);
-    for (const l of [[34, 36, 37, 42, 36.4, 48], [36.6, 42, 41, 47, 40, 53], [35, 47, 39, 51, 43.6, 55.6]] as Line[]) p.flat(p.stroke(l, 1), mix(skin[1], 0x9a3038, 0.4), 0.7, m);
-    for (const l of [[35.4, 37, 38, 41.6], [38.4, 45.4, 40.6, 49.6], [37, 50, 41, 54]] as Line[]) p.flat(p.stroke(l, 1), skin[5], 0.6, m);
-  }
-  if (f.scar === 'nose') p.flat(p.stroke([50, 42.6, 54, 41.6, 58, 42.8], 1.2), mix(skin[1], 0xc05050, 0.3), 0.75, face);
+  p.on('head', () => {
+    const red = mix(s[1], 0xc05050, 0.35);
+    if (f.scar === 'cheek') p.flat(p.stroke([38, 43.6, 41, 47, 42.6, 51], (t) => 1.3 - Math.abs(t - 0.4)), red, 1, face);
+    if (f.scar === 'burn') {
+      // healed long ago: drawn, shiny skin from the temple to the jaw
+      const m = p.inside(p.blob([32, 33, 38, 34, 38.6, 41.4, 43.4, 46, 42.6, 52, 46, 56.4, 40, 58, 30, 48]), face);
+      p.flat(m, mix(s[2], 0xb03c40, 0.5));
+      for (const l of [[34, 36, 37, 42, 36.4, 48], [36.6, 42, 41, 47, 40, 53], [35, 47, 39, 51, 43.6, 55.6]] as Line[]) p.flat(p.stroke(l, 0.9), mix(s[1], 0x9a3038, 0.4), 0.8, m);
+      for (const l of [[35.4, 37, 38, 41.6], [38.4, 45.4, 40.6, 49.6], [37, 50, 41, 54]] as Line[]) p.flat(p.stroke(l, 0.7), s[4], 0.8, m);
+    }
+  });
+  // the nose: its shaded side, the line of the bridge, one nostril
+  const n = (f.nose ?? 0) * 2.6 - (f.fem ? 1 : 0) - child * 2;
+  const h = (f.hook ?? 0) * 2.4;
+  const line = mix(s[1], 0x5a2820, 0.35);
+  p.flat(p.blob([113, 82, 116 + h, 91, 122 + n, 100, 116, 103.4 + n * 0.2, 111, 101.6, 113.4, 93]), s[2], 1, face);
+  p.ink([115.6 + h * 0.6, 89, 118.4 + h + n * 0.5, 94, 121.4 + n, 99.4, 117.6, 102.8 + n * 0.2], 1.8, line, (t) => 0.35 + t * 0.65);
+  p.ink([111.6 - n * 0.5, 101.6, 113, 103.2, 115.8, 104], 1.7, line);
+  if (f.scar === 'nose') p.ink([104, 94, 113, 91.6, 122, 94.6], 2.4, mix(s[1], 0xc05050, 0.35), undefined, 1, face);
   return face;
 }
-const clampAge = (a: number) => Math.min(1.5, a / 2);
 
-function nose(p: Painter, f: Features, skin: Ramp, face: Mask) {
-  const n = 1 + (f.nose ?? 0) - ((f.age ?? 1) < 1 ? 0.35 : 0);
-  const h = f.hook ?? 0;
-  const s = f.fem ? 0.6 : 0.9;
-  // the light along its ridge, the shadow on the far side, the nostril
-  p.flat(p.stroke([53.6, 38, 54 + h * 0.6, 41.4, 54.4 + n * 0.5, 44.4], (t) => 0.8 + t * 1.2 * n), skin[4], 0.8, face);
-  p.flat(p.blob([55, 36, 56 + h, 41, 57.6 + n * 0.9, 45.2, 55.4, 47.2, 55, 42]), skin[2], 0.7 * s, face);
-  p.flat(p.stroke([56 + h, 40.6, 57.4 + n * 0.9, 44.6, 56.4 + n * 0.4, 46.6], 0.95), skin[1], 0.75 * s, face);
-  p.flat(p.stroke([56.6 + n * 0.4, 46.6, 54.4, 47.2, 52.4 - n * 0.4, 46], (t) => 1.3 - Math.abs(t - 0.4) * 0.8), skin[1], 0.85 * s, face);
-  if (n > 1.1) p.flat(p.stroke([51.6 - n * 0.4, 46.2, 51 - n * 0.4, 44.6, 51.8, 43.4], 0.9), skin[1], 0.5, face);
-}
-
-export function paintEyes(p: Painter, f: Features, mood: Mood, face: Mask) {
+export function paintEyes(p: Pen, f: Features, mood: Mood) {
   const L = LOOKS[mood];
-  const skin = ramp(f.skin, 'skin');
-  const lash = mix(f.hair, DARK, 0.86);
+  const s = ramp(f.skin, 'skin');
   const age = f.age ?? 1;
-  const size = (f.eye ?? 1) * (f.fem ? 1.08 : 1) * (age < 1 ? 1.14 : age > 2.5 ? 0.86 : 1);
-  const slant = (f.slant ?? 0) + (mood === 'angry' ? 0.5 : mood === 'sad' ? -0.7 : 0);
-  // each eye: middle, half its width, which way its outer corner lies
-  for (const [cx, hw, out] of [[44, 4.7, -1], [57.2, 3.2, 1]] as const) {
+  const size = (f.eye ?? 1) * (age < 1 ? 1.12 : age > 2.5 ? 0.9 : 1);
+  const slant = (f.slant ?? 0) * 1.8 + (mood === 'angry' ? 1 : mood === 'sad' ? -1.4 : 0);
+  const crease = mix(s[1], 0x7a4030, 0.2);
+  for (const [cx, hw, out] of [[89, 10, -1], [117.5, 6.6, 1]] as const) {
     const near = out < 0;
-    const cy = 39.6;
-    const w = hw * (0.5 + size * 0.5);
-    const lids = L.open * (1 - (f.lids ?? 0) * (mood === 'shock' ? 0.2 : 1));
-    const up = 3.1 * size * lids;
-    const down = Math.max(0.6, 2.3 * size * Math.min(1.1, 0.5 + L.open * 0.5) - L.under);
-    const [ox, oy] = [cx + out * w, cy - slant * 0.9 + 0.2];
-    const [ix, iy] = [cx - out * w, cy + 0.9 + slant * 0.2];
-    // the socket
-    p.flat(p.oval(cx - out * 0.4, cy - 2.6, w + 0.6, 2.8), skin[2], age > 1.8 ? 0.5 : 0.32, face);
+    const w = hw * (0.4 + size * 0.6);
+    const y = 86;
+    const up = 7 * size * L.open * (1 - (f.lids ?? 0) * (mood === 'shock' ? 0.2 : 0.8));
+    const down = Math.max(1.6, 4.4 * size * Math.min(1.15, 0.55 + L.open * 0.45) - L.under);
+    const [ox, oy] = [cx + out * w, y - slant];
+    const [ix, iy] = [cx - out * w, y + 1.4];
     if (mood === 'shut') {
-      const c: Line = [ox, oy + 0.6, cx, cy + 2.4, ix, iy + 0.4];
-      p.flat(p.stroke([ox, oy - 1.4, cx, cy - 1.6, ix, iy - 1], 0.8), skin[1], 0.4, face);
-      p.flat(p.stroke(c, (t) => 1.7 - t * 0.8), lash, 1);
-      if (f.fem)
-        for (const k of near ? [0.05, 0.25, 0.48] : [0.1, 0.45]) {
-          const [lx, ly] = [ox - out * k * w * 2, oy + 1 + Math.sin(k * Math.PI) * 1.8];
-          p.flat(p.stroke([lx, ly, lx + out * 1, ly + 1.6], 0.8), lash, 0.6);
-        }
+      p.ink([ox + out, oy + 1, cx + out * w * 0.3, y + 4.6, cx - out * w * 0.4, y + 4.4, ix, iy + 0.6], 3, INK, thick);
+      if (f.fem) p.ink([ox - out, oy + 2.4, ox + out * 2.6, oy + 4.8], 1.8, INK, (t) => 1 - t);
+      p.ink([ox - out, oy - 4.4, cx, y - 5, ix + out * 2, iy - 4], 1.3, crease);
       continue;
     }
-    const ball = p.blob([ox, oy, cx + out * w * 0.45, cy - up * 0.9, cx - out * w * 0.35, cy - up, ix, iy, cx - out * w * 0.3, cy + down, cx + out * w * 0.5, cy + down * 0.9]);
-    p.flat(ball, 0xf4eeea);
-    p.flat(p.stroke([ox, oy + 0.4, cx, cy - up + 1.2, ix, iy], 1.5), 0xb8a8b8, 0.75, ball);
-    // iris, pupil, light
-    const r = (f.fem || age < 1 ? 2.75 : 2.4) * size * L.iris;
-    const gx = cx + (near ? 0.7 : 0.1) + L.gaze[0];
-    const gy = cy - 0.4 + L.gaze[1];
-    const rx = near ? r : r * 0.8;
-    p.flat(p.oval(gx, gy, rx + 0.5, r * 1.18 + 0.4), mix(f.eyes, DARK, 0.72), 1, ball);
-    p.flat(p.oval(gx, gy + 0.5, rx - 0.3, r * 1.1 - 0.4), f.eyes, 1, ball);
-    p.flat(p.oval(gx, gy + r * 0.62, rx * 0.66, r * 0.45), mix(f.eyes, 0xffffff, 0.42), 0.85, ball);
-    p.flat(p.oval(gx, gy - 0.2, rx * 0.42, r * 0.55), mix(f.eyes, 0x100818, 0.86), 1, ball);
-    p.flat(p.oval(gx - 1, gy - 1.2, 0.8, 0.8), 0xffffff, 1, ball);
-    // lids
-    const top: Line = [ox + out * 0.3, oy + 0.5, cx + out * w * 0.45, cy - up * 0.95, cx - out * w * 0.35, cy - up - 0.1, ix, iy - 0.3];
-    p.flat(p.stroke(top, (t) => (f.fem ? 2.1 : 1.7) * (1 - t * 0.45)), lash);
-    if (f.fem) p.flat(p.stroke([ox - out * 0.6, oy - 0.2, ox + out * 1.5, oy - 1.3 - slant * 0.5], (t) => 1.6 - t), lash);
-    p.flat(p.stroke([ox - out * 0.3, oy + 0.9, cx + out * w * 0.3, cy + down + 0.2, cx - out * w * 0.5, cy + down], 0.85), mix(skin[1], lash, 0.35), 0.75, face);
-    if (mood !== 'angry' && age >= 1) p.flat(p.stroke([ox, oy - 1.8, cx, cy - up - 1.9, ix, iy - 2.4], 0.8), skin[1], 0.5, face);
-    if (L.under > 0.5) p.flat(p.stroke([cx + out * w * 0.7, cy + down + 1.5, cx, cy + down + 2, cx - out * w * 0.6, cy + down + 1.5], 0.8), skin[2], 0.7, face);
+    const ball = p.blob([ox, oy, cx + out * w * 0.4, y - up * 0.92, cx - out * w * 0.4, y - up * 0.86, ix, iy, cx - out * w * 0.3, y + down, cx + out * w * 0.45, y + down * 0.95]);
+    const r = (near ? 6 : 4.6) * size * L.iris;
+    const [gx, gy] = [cx + (near ? 1.6 : 0.4) + L.gaze[0], y - 0.8 + L.gaze[1]];
+    p.flat(ball, 0xfbf5ee);
+    p.flat(p.oval(gx, gy, r, 6.8 * size * L.iris), mix(f.eyes, 0x140c1c, 0.62), 1, ball);
+    p.flat(p.oval(gx, gy + 2.4 * L.iris, r * 0.74, 4.6 * size * L.iris), mix(f.eyes, 0xffffff, 0.14), 1, ball);
+    p.flat(p.oval(gx, gy, r * 0.42, 3.1 * size * L.iris), 0x1c1018, 1, ball);
+    // the lid's shadow, a spark, the lashes
+    p.ink([ox, oy - 0.6, cx, y - up * 0.9 + 1.4, ix, iy], 2.6, 0x6c5068, () => 1, 0.5, ball);
+    p.flat(p.oval(gx - 1.9, gy - 2, 1.6, 1.6), 0xffffff, 1, ball);
+    p.ink([ox + out * 1.4, oy + 1.4, cx + out * w * 0.4, y - up * 0.96, cx - out * w * 0.4, y - up * 0.9, ix - out * 0.2, iy - 0.4], f.fem ? 4.2 : 3.7, INK, (t) => 1 - t * 0.62);
+    if (f.fem) p.ink([ox - out, oy - 0.4, ox + out * 3.6, oy - 3.4], 2.4, INK, (t) => 1 - t);
+    p.ink([ox - out * 1.6, y + down * 0.7, cx, y + down + 0.6, ix + out * 3, y + down * 0.92], 1.2, crease);
+    if (mood !== 'angry') p.ink([ox - out, oy - 5.2, cx, y - up - 4.6, ix + out * 2, iy - up * 0.5 - 3], 1.1, crease, undefined, 0.85);
+    if (L.under > 1.5) p.ink([cx + out * w * 0.7, y + down + 3, cx, y + down + 4, cx - out * w * 0.6, y + down + 3], 1.3, crease);
   }
-  if (mood === 'sad' && (f.age ?? 1) < 1.5) p.flat(p.oval(41.4, 42.4, 0.9, 0.9), 0xd8f0ff, 0.9, face);
 }
 
-export function paintBrows(p: Painter, f: Features, mood: Mood, over = 1) {
+export function paintBrows(p: Pen, f: Features, mood: Mood) {
   const L = LOOKS[mood];
   const stern = f.stern ?? 0;
+  const age = f.age ?? 1;
+  const light = (f.hair >> 16) + ((f.hair >> 8) & 255);
   // fair hair has browner brows, or nobody would see them
-  const fair = (f.hair >> 16) + ((f.hair >> 8) & 255) > 360 && (f.age ?? 1) < 2;
-  const c = f.browColor ?? (fair ? mix(f.hair, 0x6a3a1c, 0.62) : mix(f.hair, DARK, (f.age ?? 1) > 2.3 ? 0.3 : 0.42));
-  const w = (f.brow ?? 1) * (f.fem ? 1.35 : 2);
-  const [a, b] = [L.inner + stern * 0.9, L.outer - stern * 0.3];
-  const y = 33.6 + (f.fem ? -0.5 : 0.3) - ((f.age ?? 1) < 1 ? 0.6 : 0);
-  p.flat(p.stroke([50, y + 0.6 + a, 45, y - 0.9 + (a + b) * 0.42, 38.6, y + 1.1 + b], (t) => w * (1 - t * 0.6)), c, over);
-  p.flat(p.stroke([55.4, y + 0.6 + a, 58.4, y - 0.7 + (a + b) * 0.42, 61.4, y + 0.9 + b], (t) => w * (0.95 - t * 0.55)), c, over);
-  // a frown pinches the skin between them
-  if (mood === 'angry') p.flat(p.stroke([52.8, y - 1, 52.4, y + 2.4], 0.9), ramp(f.skin, 'skin')[1], 0.75);
-  if (f.scar === 'brow') p.flat(p.stroke([42.6, y - 4, 41, y + 1, 40.6, y + 3], 1.1), ramp(f.skin, 'skin')[4], 0.95);
+  const c = f.browColor ?? (age > 2.3 ? mix(f.hair, 0x40303c, 0.42) : light > 360 ? mix(f.hair, 0x6a3a1c, 0.6) : mix(f.hair, 0x1c1018, 0.45));
+  const w = 1 + (f.brow ?? 1) * (f.fem ? 2.5 : 3.3);
+  const [a, b] = [L.inner + stern * 1.5, L.outer - stern * 0.4 - (f.slant ?? 0) * 0.5];
+  const up = f.fem ? -1 : 0;
+  p.ink([99.4, 75.4 + up + a, 90, 72 + up + (a + b) * 0.4, 77.4, 75.6 + up + b], w, c, thick);
+  p.ink([110.4, 75.4 + up + a, 118, 72 + up + (a + b) * 0.4, 125.4, 75 + up + b], w * 0.92, c, thick);
+  if (mood === 'angry') p.ink([105.4, 71, 104.4, 79], 1.6, ramp(f.skin, 'skin')[1]);
+  if (f.scar === 'brow') p.ink([84.6, 65, 82, 73, 80.4, 81], 2.4, mix(ramp(f.skin, 'skin')[4], 0xe08878, 0.45));
 }
 
-/** `beard`: the mouth sits in hair, so no shadow is drawn on a lip nobody can see. */
-export function paintMouth(p: Painter, f: Features, mood: Mood, beard = false) {
-  const skin = ramp(f.skin, 'skin');
-  const line = mix(skin[1], 0x4a1420, 0.62);
-  const lip = mix(skin[2], 0xc04048, 0.34 + (f.lips ?? (f.fem ? 0.4 : 0)) * 0.6);
-  const strong = f.lips ?? (f.fem ? 0.6 : 0.3);
-  const y = 51.4 + (f.chin ?? 0) * 0.25;
-  const s = f.smile ?? 0;
+export function paintMouth(p: Pen, f: Features, mood: Mood, beard = false) {
+  const s = ramp(f.skin, 'skin');
+  const line = mix(s[1], 0x5a1c24, 0.6);
+  const soft = f.lips ?? (f.fem ? 0.35 : beard ? 0.6 : 0);
+  const lip = mix(s[2], 0xb04848, 0.5);
+  const y = 116.4 + (f.chin ?? 0) * 0.8;
+  const k = f.smile ?? 0;
   const IN = 0x5a1a28;
-  const under = (d: number) => beard || p.flat(p.stroke([51.4, y + d, 54, y + d + 0.3, 56.4, y + d], 1), skin[2], 0.75);
-  const curve = (mid: number, l: number, r: number, wide = 0) => p.flat(p.stroke([49.4 - wide, y + l, 53.6, y + mid, 57.8 + wide * 0.5, y + r], (t) => 1.35 - Math.abs(t - 0.5) * 0.7), line);
-  const lower = (d: number, a = 1) => p.flat(p.stroke([51, y + d, 53.8, y + d + 0.6, 56.4, y + d], 1.3), lip, strong * a);
+  const chin = (d: number) => beard || p.ink([106, y + d, 109.6, y + d + 0.7, 113.6, y + d - 0.4], 1.5, s[1], undefined, 0.8);
+  const lips = (d = 0) => soft > 0.2 && p.flat(p.blob([102, y + d, 107, y - 1.2 + d, 110, y - 0.8 + d, 116, y - 1.6 + d, 113, y + 3 + d, 106, y + 3.2 + d]), lip, Math.min(1, 0.35 + soft));
   if (mood === 'happy' && !f.quiet) {
-    const m = p.blob([48.4, y - 1.2, 53.6, y - 0.4, 59, y - 1.2, 57.2, y + 2.4, 53.4, y + 3.8, 50, y + 2.4]);
+    const m = p.blob([96.6, y - 3, 108, y - 0.6, 120.4, y - 4.4, 117, y + 4.6, 108.6, y + 8.6, 100.4, y + 5]);
     p.flat(m, IN);
-    p.flat(p.stroke([48.6, y - 0.7, 53.6, y + 0.2, 58.6, y - 0.7], 1.7), 0xf8f0ea, 1, m);
-    p.flat(p.oval(53.4, y + 3.6, 2.6, 1.3), 0xc85a60, 1, m);
-    p.flat(p.stroke([47.8, y - 1.6, 53.6, y - 0.8, 59.4, y - 1.6], 1), line, 0.9);
-    under(5.4);
+    p.flat(p.blob([95, y - 6, 122, y - 7, 119, y - 0.4, 108.4, y + 2.8, 98, y + 0.4]), 0xfbf5ee, 1, m);
+    p.flat(p.oval(108.6, y + 8, 5.4, 3), 0xc85a60, 1, m);
+    p.ink([95, y - 3.8, 108, y - 0.6, 122, y - 5.4], 2.4, line, (t) => 0.75 + Math.sin(t * Math.PI) * 0.25);
+    p.ink([97, y - 1.4, 101, y + 5.6, 108.6, y + 8.8, 116.4, y + 5, 120, y - 2.4], 1.7, line);
+    chin(13);
   } else if (mood === 'happy') {
-    lower(1.6);
-    curve(1, -1.1, -1.2, 0.8);
-    under(3.6);
+    lips(0.6);
+    p.ink([97.6, y - 2.4, 108, y + 1.8, 120, y - 4], 2.4, line);
+    chin(8);
   } else if (mood === 'angry') {
-    const m = p.blob([49, y + 1.4, 50.6, y - 0.9, 54, y - 1.2, 57.4, y - 0.8, 58.4, y + 1.5, 54, y + 1.9]);
-    p.flat(m, 0xefe6e2);
-    p.flat(p.stroke([49, y + 0.6, 53.8, y + 0.3, 58.4, y + 0.6], 0.7), 0x8a5a60, 0.9, m);
-    for (const x of [51.4, 53.6, 55.8]) p.flat(p.stroke([x, y - 1.4, x, y + 1.8], 0.6), 0x8a5a60, 0.6, m);
-    p.flat(p.stroke([48.6, y + 1.8, 50.4, y - 1.1, 54, y - 1.5, 57.6, y - 1.1, 58.8, y + 1.8], 1.1), line);
-    p.flat(p.stroke([49.4, y + 2, 54, y + 2.3, 58.2, y + 2], 0.9), line, 0.75);
-    under(4);
+    // pressed shut, pulled down at both ends
+    lips(1);
+    p.ink([98.6, y + 3.4, 102, y - 0.6, 109, y - 1.6, 115.4, y - 1.4, 119, y + 2.4], 3, line, (t) => 0.7 + Math.sin(t * Math.PI) * 0.3);
+    p.ink([103.6, y + 6, 109, y + 4.8, 114.6, y + 5.6], 1.7, s[1]);
   } else if (mood === 'shock') {
-    const m = p.oval(54, y + 1.6, 2.7, 3.4);
-    p.flat(p.oval(54, y + 1.6, 3.4, 4.1), line, 0.85);
+    const m = p.oval(109.4, y + 2.6, 5.4, 7);
+    p.flat(p.oval(109.4, y + 2.6, 6.6, 8.2), line);
     p.flat(m, IN);
-    p.flat(p.stroke([51.6, y - 0.9, 54, y - 1.2, 56.4, y - 0.9], 1.2), 0xf0e6e0, 0.9, m);
-    p.flat(p.oval(54, y + 4.4, 2, 1.4), 0xc85a60, 1, m);
-    under(6.4);
+    p.flat(p.oval(109.4, y - 4.4, 5, 3), 0xfbf5ee, 1, m);
+    p.flat(p.oval(109.4, y + 9, 4.4, 3.2), 0xc85a60, 1, m);
+    chin(14.6);
   } else if (mood === 'sad') {
-    lower(1.4);
-    curve(-0.7, 1, 1);
-    under(3.2);
+    lips(0.4);
+    p.ink([99.6, y + 2, 108, y - 1.6, 117.6, y + 0.8], 2.4, line);
+    chin(8);
   } else {
-    lower(1.4);
-    curve(0.2 + s * 0.5, -s * 0.8, -s * 0.9);
-    under(3.2);
+    lips();
+    p.ink([100.6, y - k * 1.4, 108, y + 0.4 + k * 0.7, 117.6, y - 1.4 - k * 1.8], 2.4, line);
+    chin(7.4);
   }
 }

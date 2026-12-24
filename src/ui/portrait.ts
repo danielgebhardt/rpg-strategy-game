@@ -1,4 +1,4 @@
-/** The face beside what someone says: painted for people (art/portrait.ts), the figure's own head for anything else. */
+/** The face beside what someone says: drawn for people (art/portrait.ts), the figure's own head for anything else. */
 import { CAST } from '../data/cast';
 import { VOICES } from '../data/voices';
 import { hasPortrait, paintPortrait, type Mood } from '../art/portrait';
@@ -13,15 +13,7 @@ function portraitUrl(look: string, mood: Mood): string {
   const key = `${look}/${mood}`;
   let u = painted.get(key);
   if (!u) {
-    const p = paintPortrait(look, mood);
-    const cv = document.createElement('canvas');
-    cv.width = p.w;
-    cv.height = p.h;
-    const g = cv.getContext('2d')!;
-    const d = g.createImageData(p.w, p.h);
-    d.data.set(p.data);
-    g.putImageData(d, 0, 0);
-    u = cv.toDataURL();
+    u = `data:image/svg+xml,${encodeURIComponent(paintPortrait(look, mood))}`;
     painted.set(key, u);
   }
   return u;
