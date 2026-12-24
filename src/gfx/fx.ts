@@ -1,7 +1,7 @@
 /** Battle magic: sparks, slashes, beams and shards, with real light thrown on the scene. */
 import * as THREE from 'three';
 import type { Anim } from './anim';
-import { outQuad, inQuad, inOut } from './anim';
+import { outQuad, inQuad, inOut, linear } from './anim';
 import type { Emitter, Stage } from './stage';
 import { PX } from './air';
 import { U } from './patch';
@@ -36,6 +36,11 @@ const QUADS: Record<string, string> = {
   wind: `vec2 q = floor(p*vec2(40.0,28.0))/vec2(40.0,28.0); float s = 0.0; for(int i=0;i<4;i++){ float f = float(i); float y = q.y-(-0.6+f*0.4)-0.12*sin(q.x*3.0+f*2.0+uK*5.0); float h = fract(q.x*0.5+uK*1.6+f*0.27); s += step(abs(y),0.035*h)*h; } c = uC*s*1.5*smoothstep(1.0,0.75,abs(p.x))*sin(uK*3.14159);`,
   wave: `vec2 q = floor(p*vec2(34.0,20.0))/vec2(34.0,20.0); float top = 0.35-0.45*q.x*q.x+0.08*sin(q.x*9.0+uTime*8.0)+0.05*sin(q.x*23.0-uTime*11.0); float d = top-q.y; float b = step(0.0,d); float foam = step(d,0.16)*b; float n = 0.5+0.5*sin(q.x*16.0+q.y*9.0+uTime*7.0);
     c = (uC*b*(0.35+0.3*n)*smoothstep(-1.0,0.2,q.y)+vec3(0.9)*foam)*smoothstep(1.0,0.7,abs(p.x))*sin(uK*3.14159);`,
+  hit: `vec2 q = floor(p*26.0)/26.0; float r = length(q); float a = atan(q.y,q.x); float n = pow(abs(cos(a*2.0+uSeed)),7.0)+0.65*pow(abs(cos(a*3.0-uSeed*2.0)),16.0); float reach = (0.22+0.78*n)*min(1.0,0.4+uK*2.4); float hole = max(0.0,uK*1.5-0.45);
+    float m = step(r,reach)*step(hole*reach,r); c = mix(uC*1.5,vec3(3.4),step(r,reach*0.55))*m*smoothstep(1.0,0.5,uK);`,
+  stab: `vec2 q = floor(p*vec2(56.0,18.0))/vec2(56.0,18.0); float head = mix(-0.6,1.0,min(1.0,uK*3.0)); float tail = mix(-1.0,0.9,smoothstep(0.25,1.0,uK)); float along = clamp((q.x-tail)/max(0.05,head-tail),0.0,1.0); float w = 0.34*along*smoothstep(1.0,0.86,along);
+    float m = step(tail,q.x)*step(q.x,head)*step(abs(q.y),w); c = mix(uC*1.5,vec3(3.2),step(abs(q.y),w*0.45))*m*smoothstep(1.0,0.6,uK);`,
+  net: `float r = max(abs(p.x),abs(p.y))*0.55+length(p)*0.45; vec2 g = abs(fract((p+0.06*sin(p.yx*5.0+uTime*4.0))*4.0)-0.5); float line = step(0.4,max(g.x,g.y)); float rim = step(abs(r-0.86),0.05); c = uC*(line*step(r,0.88)+rim)*smoothstep(0.0,0.12,uK)*smoothstep(1.0,0.7,uK);`,
   dome: `float r = length(p); float hx = abs(sin(p.x*13.0))*abs(sin(p.y*11.0+p.x*6.0)); float e = smoothstep(0.75,0.97,r)*step(r,0.98); float sweep = smoothstep(0.16,0.0,abs(p.y+1.1-uK*2.6)); c = uC*(e*1.7+step(r,0.97)*(0.1+0.22*step(0.8,hx)+sweep*0.7))*sin(uK*3.14159);`,
   blade: `vec2 q = floor(p*vec2(16.0,44.0))/vec2(16.0,44.0); float y = q.y; float w = 0.3*smoothstep(-1.0,-0.55,y); float bl = step(abs(q.x),w)*step(y,0.45); float core = step(abs(q.x),w*0.4)*step(y,0.45); float gd = step(abs(y-0.5),0.05)*step(abs(q.x),0.85); float gr = step(abs(q.x),0.12)*step(0.5,y)*step(y,0.9);
     c = uC*(bl*1.3+gd*1.8+gr*1.2)+vec3(2.6)*core+uC*0.6*pow(max(0.0,1.0-abs(p.x)),3.0)*smoothstep(1.0,0.4,abs(p.y)); c *= smoothstep(0.0,0.18,uK);`,
@@ -74,6 +79,7 @@ export class Fx {
   sweep() {
     this.ps = [];
     for (const m of [...this.group.children]) if (m !== this.pts && m !== this.veil) this.group.remove(m);
+    this.dark = this.darkTo = 0;
     if (this.veil) this.veil.visible = false;
   }
 
@@ -121,6 +127,12 @@ export class Fx {
 
   tick(ms: number) {
     const dt = ms / 1000;
+    if (this.veil && this.dark !== this.darkTo) {
+      const step = ms / 420;
+      this.dark = Math.abs(this.darkTo - this.dark) <= step ? this.darkTo : this.dark + Math.sign(this.darkTo - this.dark) * step;
+      (this.veil.material as THREE.ShaderMaterial).uniforms.uA.value = this.dark;
+      this.veil.visible = this.dark > 0.004;
+    }
     let n = 0;
     const keep: P[] = [];
     for (const p of this.ps) {
@@ -190,7 +202,9 @@ export class Fx {
   }
 
   private veil?: THREE.Mesh;
-  /** Darkens the scene behind the magic (not the magic itself): 0 clears it. */
+  private dark = 0;
+  private darkTo = 0;
+  /** Darkens the scene behind the magic (not the magic itself), little by little: 0 clears it. */
   dim(color: number, a: number) {
     if (!this.veil) {
       const m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uC: { value: new THREE.Color() }, uA: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy,0.0,1.0); }', fragmentShader: 'uniform vec3 uC; uniform float uA; void main(){ gl_FragColor = vec4(uC,uA); }' });
@@ -200,9 +214,8 @@ export class Fx {
       this.group.add(this.veil);
     }
     const u = (this.veil.material as THREE.ShaderMaterial).uniforms;
-    u.uC.value.set(color);
-    u.uA.value = a;
-    this.veil.visible = a > 0.004;
+    if (a > 0) u.uC.value.set(color);
+    this.darkTo = a;
   }
 
   /** A flare of real light. */
@@ -231,6 +244,23 @@ export class Fx {
         m.rotation.z = Math.atan2(from.x - at.x, from.y - at.y) * -1;
         m.rotation.y = spin * k;
       }, ease)
+      .then(() => this.drop(m));
+  }
+
+  /** Something that bursts out of the ground, stands for a moment and sinks back: stone, or a thorn. */
+  spike(at: V, size: number, color: number, ms: number, o: { lean?: number; wide?: number } = {}): Promise<void> {
+    const mt = this.keep('shard', shardMat(color));
+    (mt as THREE.MeshLambertMaterial).emissiveIntensity = 0.12;
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mt);
+    m.scale.set(size * (o.wide ?? 0.3), size, size * (o.wide ?? 0.3));
+    m.rotation.set((o.lean ?? 0) * 0.7, at.x * 9, o.lean ?? 0);
+    m.castShadow = true;
+    this.group.add(m);
+    return this.anim
+      .run(ms, (k) => {
+        const up = k < 0.18 ? k / 0.18 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+        m.position.set(at.x, at.y - size + size * 1.15 * up, at.z);
+      }, linear)
       .then(() => this.drop(m));
   }
 

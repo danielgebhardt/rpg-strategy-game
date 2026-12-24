@@ -26,6 +26,7 @@
 ## Rules to keep
 - Permanent losses are chosen at New Game and locked. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
 - Bosses: little health, different mechanics each, a hint before the battle and none during it, a visible sign when something about them changes. Charms change a rule and never just add a number.
+- The ground has to matter: `npx tsx tools/ground.ts` counts the ledges and the water on each map. Height is worth 8% a step (up to four), being pushed down two steps or more is a fall (`LEDGE`, `fallOf` in `battle.ts`). A deed that asks for a fall needs a map with ledges.
 - Saves: never rename a shipped flag, battle id, hero id or item id. `step` in a save is an index into `ROUTE`: never put a new step before a shipped one. The next chapter's steps take the place of the last one (the camp to `next`).
 - A battle is fought at its own level, or one under the company's if that is higher (`levelFor`), so side battles never make the story too easy. Its deeds and what it gives count once.
 

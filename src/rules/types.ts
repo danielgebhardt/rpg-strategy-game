@@ -150,7 +150,7 @@ export interface Skill {
   /** each hit does the full amount again */
   hits?: number;
   /** rules coded by name in battle.ts */
-  rule?: 'swap' | 'raise' | 'wall' | 'stone' | 'trap' | 'mpheal' | 'break' | 'mug' | 'fell';
+  rule?: 'swap' | 'raise' | 'wall' | 'stone' | 'trap' | 'mpheal' | 'break' | 'mug' | 'fell' | 'debts';
   /** only with one of these in hand */
   needs?: WeaponKind[];
   /** what it looks like (view/spells.ts) */
