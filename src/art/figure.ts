@@ -29,7 +29,17 @@ export interface Build extends HeadBuild {
   tall?: number;
   bare?: boolean;
   /** what the weapon really is, where its kind doesn't say: drawn in its place, held the same way */
-  tool?: 'lance';
+  tool?: 'lance' | 'halberd' | 'fork' | 'ladle' | 'lamp';
+  /** no sign on the shield or the tabard */
+  plain?: boolean;
+  /** a chain of office */
+  chain?: RGB;
+  /** a ring of keys at the belt */
+  keys?: boolean;
+  /** burnt along the hem of a robe */
+  singed?: boolean;
+  /** specks of stone dust */
+  dusty?: boolean;
 }
 
 export const FW = 76;
@@ -195,7 +205,8 @@ export function person(look: Look, b: Build, k: Frame, back: boolean, seat?: Sea
     const h = P(s * 2.7 * bulk, 0, hip);
     const foot = P(s * 3 * bulk, ff, fu + 1.6);
     const knee = P(s * 3.2 * bulk, ff * 0.5 + 1.6, hip * 0.5 + fu * 0.6);
-    add(D(s * 3, ff * 0.4) - 1, () => {
+    // a robe hangs over both
+    add(long ? -1 : D(s * 3, ff * 0.4) - 1, () => {
       const far = D(s * 3, 0) < 0 ? -1 : 0;
       const pr = b.torso === 'plate' ? plate : pants;
       f.paint(cap(h[0], h[1], 2.9 * bulk, knee[0], knee[1], 2.5 * bulk), pr, { d: far });
@@ -245,7 +256,7 @@ export function person(look: Look, b: Build, k: Frame, back: boolean, seat?: Sea
       const o = back ? -1.2 : 1.4;
       const lo = P(0, o, seat ? hip - 4 : legs * (long ? 0.2 : 0.42));
       f.paint(poly([[cS[0] + o - 3.6, cS[1]], [cS[0] + o + 3.4, cS[1]], [cW[0] + o + 3.2, cW[1]], [lo[0] + 3.8, lo[1]], [lo[0] - 3.4, lo[1] + 0.6], [cW[0] + o - 3.4, cW[1]]], 0.6), tb, { soft: true });
-      if (!back) for (const [x, y] of [[0, 4], [-1, 5], [0, 5], [1, 5], [0, 6], [0, 7]]) f.dot(cS[0] + o + x, cS[1] + y, accent, 4);
+      if (!back && !b.plain) for (const [x, y] of [[0, 4], [-1, 5], [0, 5], [1, 5], [0, 6], [0, 7]]) f.dot(cS[0] + o + x, cS[1] + y, accent, 4);
     }
     if (b.apron !== undefined && !back) {
       const lo = P(0, 2, legs * 0.35);
@@ -266,6 +277,22 @@ export function person(look: Look, b: Build, k: Frame, back: boolean, seat?: Sea
       const bg = P(back ? 4 : 5, 0, hip + 0.5);
       f.paint(ell(bg[0], bg[1] + 1, 2.8, 2.6), ramp(b.bag));
       f.line(cS[0] + (back ? -4 : 4), cS[1], bg[0], bg[1] - 1, ramp(b.bag), 2);
+    }
+    if (b.singed) {
+      const lo = P(0, 0, 2.2);
+      for (let x = Math.floor(lo[0] - wa * 1.8); x < lo[0] + wa * 1.8; x++) for (let y = 0; y < 5; y++) if (f.solid(x, lo[1] - 3 + y) && y >= 2 + Math.sin(x * 2.1) * 1.4) f.dot(x, lo[1] - 3 + y, ramp(0x4a342c), y > 3 ? 1 : 2);
+    }
+    if (b.dusty) for (let i = 0; i < 9; i++) f.shift(cW[0] - 5 + ((i * 37) % 11), cS[1] + 3 + ((i * 23) % 14), 2);
+    if (b.chain !== undefined) {
+      const g = ramp(b.chain, 'metal');
+      const u = back ? 0 : 1.6;
+      for (let i = 0; i <= 8; i++) f.dot(cS[0] + u - 4 + i, cS[1] + (back ? 1 : 1 + 4 * (1 - ((i - 4) / 4) ** 2)), g, i % 2 ? 3 : 5);
+      if (!back) f.paint(ell(cS[0] + u + 0.5, cS[1] + 6.6, 1.7, 1.7), g, { max: 5 });
+    }
+    if (b.keys) {
+      const g = ramp(0xc8b070, 'metal');
+      const [x, y] = P(back ? 4.6 : 4.4, 1, hip + 1);
+      for (const [i, j, t] of [[0, 0, 4], [1, 1, 3], [0, 2, 3], [-1, 1, 5], [-1, 3, 5], [-1, 4, 4], [-1, 5, 3], [0, 5, 4], [1, 3, 5], [1, 4, 4], [2, 4, 3]]) f.dot(x + i, y + j, g, t);
     }
   });
 
@@ -294,7 +321,7 @@ export function person(look: Look, b: Build, k: Frame, back: boolean, seat?: Sea
       if (b.plates !== undefined) f.paint(ell(S[0], S[1] - 0.4, 3.5 * bulk, 2.9 * bulk), plate, { d: far, max: 5 });
       else if (b.short && b.cape !== undefined) f.paint(ell(S[0], S[1] + 0.2, 3.3 * bulk, 3.2), ramp(b.cape), { d: far });
     });
-    if (s < 0 && b.shield !== undefined) add(z + 1.4, () => shield(f, H[0] + (back ? -1 : 1), H[1], ramp(b.shield!, 'cloth'), steel, accent, back));
+    if (s < 0 && b.shield !== undefined) add(z + 1.4, () => shield(f, H[0] + (back ? -1 : 1), H[1], ramp(b.shield!, 'cloth'), steel, accent, back, b.plain));
     const holds = b.weapon && (b.weapon === 'bow' ? s < 0 : s > 0);
     if (holds) {
       const [ws, wf, wu] = p.w;
@@ -324,10 +351,11 @@ export function person(look: Look, b: Build, k: Frame, back: boolean, seat?: Sea
   return f;
 }
 
-function shield(f: Fig, x: number, y: number, c: Ramp, rim: Ramp, mark: Ramp, back: boolean) {
+function shield(f: Fig, x: number, y: number, c: Ramp, rim: Ramp, mark: Ramp, back: boolean, plain = false) {
   const pts: Pt[] = [[x - 4, y - 7.5], [x + 4.4, y - 8.4], [x + 4.6, y + 1], [x + 0.8, y + 7.6], [x - 3.8, y + 2.6]];
   f.paint(poly(pts.map(([a, b]): Pt => [x + (a - x) * 1.22, y + (b - y) * 1.16]), 0.7), rim, { max: 5 });
   f.paint(poly(pts, 0.7), c);
+  if (plain && !back) return;
   if (!back) for (let i = -5; i < 5; i++) f.dot(x + 0.4, y + i, mark, 4), i > -4 && i < 0 && (f.dot(x - 1, y + i + 0, mark, i === -2 ? 4 : 2), f.dot(x + 2, y + i, mark, i === -2 ? 3 : 1));
   else f.line(x - 2, y - 3, x + 2, y + 2, rim, 2);
 }
@@ -378,6 +406,38 @@ function arm(f: Fig, [x, y]: Pt, v: Pt, w: WeaponKind | NonNullable<Build['tool'
       const level = Math.abs(v[0]) > Math.abs(v[1]);
       const tail: Pt = level ? [(a[0] + c[0]) / 2 - 5, (a[1] + c[1]) / 2 + 9] : [a[0] - 11, (a[1] + c[1]) / 2 + 3];
       f.paint(poly([a, c, tail], 0.7), ramp(look.clothes), { fold: (x, y) => (Math.sin(x * 0.9 + y * 0.6) > 0.8 ? -1 : 0) });
+      return;
+    }
+    case 'halberd':
+      rod(-15, 21, 1.05, wood);
+      f.paint(poly([at(13, 0.6), at(12.4, 5.6), at(16, 7), at(19.8, 5), at(19, 0.6)], 0.85), steel, { max: 5 });
+      f.line(...at(12.6, 5.8), ...at(19.4, 5.4), steel, 5);
+      f.paint(poly([at(15, -0.6), at(16, -5), at(18.4, -0.6)], 0.85), steel, { max: 5 });
+      f.paint(poly([at(20, 1.4), at(29, 0), at(20, -1.4)], 0.9), steel, { max: 5 });
+      return;
+    case 'fork':
+      rod(-15, 16, 1, wood);
+      f.paint(cap(...at(16, 3), 0.9, ...at(16, -3), 0.9), steel);
+      for (const q of [-3, 0, 3]) f.paint(cap(...at(16, q), 0.8, ...at(24, q * 0.86), 0.5), steel, { max: 5, soft: true });
+      return;
+    case 'ladle':
+      rod(-3, 9, 0.8, steel);
+      f.paint(ell(...at(11), 2.9, 2.6), steel, { max: 5 });
+      f.paint(ell(...at(11), 1.4, 1.2), steel, { d: -2, soft: true });
+      return;
+    case 'lamp': {
+      // a crook with a lantern hanging from it, whichever way the staff leans
+      rod(-15, 18, 1.05, wood);
+      const s = v[0] >= 0 ? 1 : -1;
+      const [tx, ty] = at(18);
+      f.paint(cap(tx, ty, 1, tx + s * 4, ty + 0.4, 0.8), wood, { soft: true });
+      const [lx, ly] = [tx + s * 4, ty + 6];
+      f.line(lx, ty + 1, lx, ly - 3, steel, 2);
+      f.paint(ell(lx, ly, 2.9, 3.2), accent, { max: 5 });
+      f.paint(ell(lx, ly + 0.2, 1.6, 2), ramp(0xfff0b0), { max: 5, soft: true });
+      f.paint(poly([[lx - 2.6, ly - 2], [lx, ly - 4.4], [lx + 2.6, ly - 2]]), steel);
+      f.line(lx - 2, ly + 3, lx + 1.6, ly + 3, steel, 1);
+      f.halo(lx, ly, 7, 0xffb050, 0.34);
       return;
     }
     case 'staff':

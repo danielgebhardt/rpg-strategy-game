@@ -37,7 +37,7 @@ export interface Features {
   /** a mouth that turns up (above 0) or down at rest */
   smile?: number;
   freckles?: boolean;
-  scar?: 'cheek' | 'brow' | 'nose';
+  scar?: 'cheek' | 'brow' | 'nose' | 'burn';
   blush?: number;
   /** the mood 'happy' keeps the mouth shut */
   quiet?: boolean;
@@ -117,6 +117,13 @@ export function paintFace(p: Painter, f: Features, mood: Mood): Mask {
   }
   nose(p, f, skin, face);
   if (f.scar === 'cheek') p.flat(p.stroke([38, 43.6, 41, 47, 42.6, 51], (t) => 1.5 - Math.abs(t - 0.4)), mix(skin[1], 0xc05050, 0.3), 0.8, face), p.flat(p.stroke([39, 43.6, 42, 47, 43.6, 51], 0.7), skin[5], 0.7, face);
+  if (f.scar === 'burn') {
+    // healed long ago: drawn, shiny skin from the temple to the jaw
+    const m = p.inside(p.blob([32, 33, 38, 34, 38.6, 41.4, 43.4, 46, 42.6, 52, 46, 56.4, 40, 58, 30, 48]), face);
+    p.flat(m, mix(skin[2], 0xb03c40, 0.55), 0.92);
+    for (const l of [[34, 36, 37, 42, 36.4, 48], [36.6, 42, 41, 47, 40, 53], [35, 47, 39, 51, 43.6, 55.6]] as Line[]) p.flat(p.stroke(l, 1), mix(skin[1], 0x9a3038, 0.4), 0.7, m);
+    for (const l of [[35.4, 37, 38, 41.6], [38.4, 45.4, 40.6, 49.6], [37, 50, 41, 54]] as Line[]) p.flat(p.stroke(l, 1), skin[5], 0.6, m);
+  }
   if (f.scar === 'nose') p.flat(p.stroke([50, 42.6, 54, 41.6, 58, 42.8], 1.2), mix(skin[1], 0xc05050, 0.3), 0.75, face);
   return face;
 }

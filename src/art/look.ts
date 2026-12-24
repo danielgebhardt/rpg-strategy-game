@@ -1,6 +1,6 @@
 import type { RGB } from './pixel';
 
-export type Hat = 'none' | 'wizard' | 'hood' | 'bandana' | 'cap' | 'helm' | 'crown' | 'kettle' | 'mask' | 'circlet' | 'coif';
+export type Hat = 'none' | 'wizard' | 'hood' | 'bandana' | 'cap' | 'helm' | 'crown' | 'kettle' | 'mask' | 'circlet' | 'coif' | 'greathelm' | 'feather';
 /** A person's colours. How they are built is in figure.ts. */
 export interface Look {
   hair: RGB;

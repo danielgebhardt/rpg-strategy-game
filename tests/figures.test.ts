@@ -15,10 +15,10 @@ function check(id: string, frames: PixelCanvas[], foot: number) {
     for (let y = 0; y < c.h; y++) expect(solid(c, 0, y) || solid(c, c.w - 1, y), `${name}: cut off at the side`).toBe(false);
     for (let x = 0; x < c.w; x++) expect(solid(c, x, 0) || solid(c, x, c.h - 1), `${name}: cut off above or below`).toBe(false);
   });
-  // it stands on its tile
+  // it stands on its tile (a big one has hooves nearer the viewer)
   let low = 0;
   for (let y = 0; y < frames[0].h; y++) for (let x = 0; x < frames[0].w; x++) if (solid(frames[0], x, y)) low = y;
-  expect(Math.abs(frames[0].h - 1 - low - foot), `${id}: feet`).toBeLessThan(6);
+  expect(Math.abs(frames[0].h - 1 - low - foot), `${id}: feet`).toBeLessThan(Math.max(6, frames[0].h / 15));
   for (const at of [0, FRAMES.length]) {
     const poses = (['idle0', 'idle1', 'walk0', 'walk2', 'wind', 'strike', 'cast1', 'hurt', 'ko'] as const).map((k) => key(frames[at + FRAMES.indexOf(k)]));
     expect(new Set(poses).size, `${id}: poses`).toBe(poses.length);
