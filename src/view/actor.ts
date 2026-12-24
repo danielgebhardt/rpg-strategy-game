@@ -91,6 +91,10 @@ export class Actor {
     this.look = look;
     this.sprite.setSheet(figure(look).sheet, 0.72);
   }
+  setSide(side: Side) {
+    this.side = side;
+    (this.ring.material as THREE.MeshBasicMaterial).color.set(TEAM[side]);
+  }
   /** Stands on its tile. */
   settle() {
     const [x, y] = [this.x, this.y];

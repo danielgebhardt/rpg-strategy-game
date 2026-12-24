@@ -6,7 +6,7 @@ export const inside = (f: Field, x: number, y: number) => x >= 0 && y >= 0 && x 
 export const dist = (ax: number, ay: number, bx: number, by: number) => Math.abs(ax - bx) + Math.abs(ay - by);
 
 /** Things one can't stand on or walk through. */
-const SOLID: ReadonlySet<Obj> = new Set<Obj>(['tree', 'pine', 'dead', 'rock', 'wall', 'fence', 'crate', 'barrel', 'oil', 'pillar', 'well', 'cart', 'hay', 'stump', 'lamp', 'grave', 'statue', 'table', 'tent', 'bell', 'shelf', 'post', 'boat', 'stall', 'brace', 'winch', 'beacon', 'house']);
+const SOLID: ReadonlySet<Obj> = new Set<Obj>(['tree', 'pine', 'dead', 'rock', 'wall', 'fence', 'crate', 'barrel', 'oil', 'pillar', 'well', 'cart', 'hay', 'stump', 'lamp', 'grave', 'statue', 'table', 'tent', 'bell', 'shelf', 'post', 'boat', 'stall', 'brace', 'winch', 'beacon', 'house', 'mill']);
 /** How tall they are, for what they block: arrows and spells fly over anything lower than two steps. */
 export const solid = (o: Obj | null) => o !== null && SOLID.has(o);
 /** Things a blow can break. */
@@ -168,7 +168,8 @@ export function distances(b: Battle, u: Unit, x: number, y: number): Map<number,
 export function rangeOf(u: Unit, s: Skill): [number, number] {
   const [lo, hi] = s.weapon ? u.reach : s.range;
   const far = s.weapon && u.weapon === 'bow' && has(u, 'longshot') ? 1 : 0;
-  return [lo, hi + far];
+  const spell = !s.weapon && !s.item && (s.kind === 'mag' || s.kind === 'heal') && hi > 1 && has(u, 'longarm') ? 1 : 0;
+  return [lo, hi + far + spell];
 }
 
 /** May the skill be aimed at this tile from (x, y)? */

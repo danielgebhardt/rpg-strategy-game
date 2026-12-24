@@ -13,6 +13,7 @@ import { VOICES } from '../src/data/voices';
 import { GEARS, THINGS } from '../src/data/items';
 import { LIGHTS } from '../src/view/moods';
 import { isPerson } from '../src/art/people';
+import { isBeast } from '../src/art/beasts';
 import { FRAMES } from '../src/art/figure';
 
 const lookOf = (w: string) => (CAST[w] ? w : (VOICES[w]?.look ?? w));
@@ -37,7 +38,7 @@ for (const d of Object.values(SCENES))
       }
       const [a, b] = c.a;
       expect(DOES.has(c.do), c.do).toBe(true);
-      if (c.do === 'at') expect(isPerson(lookOf(a)), `${a} looks like nobody`).toBe(true), here.delete(a), here.set(a, spot(b));
+      if (c.do === 'at') expect(isPerson(lookOf(a)) || isBeast(lookOf(a)), `${a} looks like nobody`).toBe(true), here.delete(a), here.set(a, spot(b));
       else if (c.do.startsWith('walk')) expect(here.has(a), `${a} walks`).toBe(true), here.set(a, spot(b));
       else if (c.do === 'gone') expect(here.delete(a), `${a} goes`).toBe(true);
       else if (c.do === 'face' || c.do === 'pose') {

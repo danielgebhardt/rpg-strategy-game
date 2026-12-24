@@ -1,5 +1,5 @@
 /** A battle as it is played: turns the player's clicks and keys into orders, and lets the rules and the screen do the rest. */
-import { act, advance, canUndo, COST, forecast, legal, move, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
+import { act, advance, canUndo, COST, forecast, legal, move, mpOf, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
 import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, footing, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
@@ -473,7 +473,7 @@ export class Fight {
     const list = ['attack', ...u.skills];
     list.forEach((id, i) => {
       const s = skillOf(id);
-      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${s.mp} MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
+      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${mpOf(u, s)} MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
     });
     const things = Object.values(b.bag).reduce((a, c) => a + c, 0);
     cs.push({ key: 'I', label: 'Items', sub: things ? `${things} in the bag` : 'none', no: b.acted ? 'Already acted' : things ? null : 'The bag is empty', on: this.mode === 'bag', tip: 'Items\nUse something from the bag instead of an attack.', run: () => this.bag() });

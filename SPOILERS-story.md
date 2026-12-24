@@ -1,7 +1,7 @@
 # SPOILERS: the whole story of The Ninth Bridge
 
 **Daniel: stop here if you want to play it fresh.** Everything below gives away the plot, start to end.
-Chapters 1 and 2 are built. Chapters 3 to 10 are the plan.
+Chapters 1 and 2 are built. Chapters 3 and 4 are planned scene by scene in `SPOILERS-chapters-3-4.md`. Chapters 5 to 10 are the plan.
 
 ## The idea in one paragraph
 

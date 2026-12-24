@@ -150,7 +150,7 @@ export interface Skill {
   /** each hit does the full amount again */
   hits?: number;
   /** rules coded by name in battle.ts */
-  rule?: 'swap' | 'raise' | 'wall' | 'trap' | 'mpheal' | 'break' | 'mug' | 'fell';
+  rule?: 'swap' | 'raise' | 'wall' | 'stone' | 'trap' | 'mpheal' | 'break' | 'mug' | 'fell';
   /** only with one of these in hand */
   needs?: WeaponKind[];
   /** what it looks like (view/spells.ts) */
@@ -171,7 +171,9 @@ export type Obj =
 export interface Tile {
   /** clock time it ends */
   until: number;
-  id: 'fire' | 'ice' | 'trap' | 'wall';
+  /** `wall` is thorns, or stone if `stone`; `crack` is about to fall away */
+  id: 'fire' | 'ice' | 'trap' | 'wall' | 'crack';
+  stone?: boolean;
   by?: string;
   side?: Side;
   power?: number;
@@ -256,6 +258,10 @@ export interface Battle {
   xp: Record<string, number>;
   /** water that comes and goes on the tiles marked `tide`: every so many rounds */
   tide?: { every: number; up: boolean };
+  /** heroes who are near, and come in when the story says so */
+  wings?: { id: string; x: number; y: number }[];
+  /** ground that falls away: the tiles marked with each letter in turn, one letter a round from round `from` on */
+  crumble?: { marks: string; from: number };
   /** the last round that has begun */
   round: number;
   /** for naming things that arrive */
@@ -290,6 +296,9 @@ export type Ev =
   | { t: 'rise'; id: string }
   | { t: 'gone'; id: string }
   | { t: 'come'; ids: string[] }
+  /** someone changes sides */
+  | { t: 'side'; id: string }
+  | { t: 'crumble'; tiles: [number, number][] }
   | { t: 'shove'; id: string; to: [number, number]; drop: number; bump?: boolean; wash?: boolean }
   | { t: 'leap'; id: string; to: [number, number] }
   | { t: 'swap'; a: string; b: string }

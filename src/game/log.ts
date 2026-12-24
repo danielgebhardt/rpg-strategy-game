@@ -49,6 +49,12 @@ export function writeDown(b: Battle, evs: Ev[], names: Map<string, string>): str
       case 'come':
         out.push(`${e.ids.map(nm).join(', ')} ${e.ids.length > 1 ? 'arrive' : 'arrives'}.`);
         break;
+      case 'side':
+        out.push(`${nm(e.id)} is on our side now.`);
+        break;
+      case 'crumble':
+        out.push('A piece of the ground falls away.');
+        break;
       case 'gone':
         out.push(`${nm(e.id)} leaves.`);
         break;

@@ -10,8 +10,9 @@ import { distances, footing, unitAt } from '../src/rules/grid';
 import { isPerson } from '../src/art/people';
 import { isBeast } from '../src/art/beasts';
 import { ROSTER } from './roster';
+import { TRIALS } from '../src/data/trials';
 
-for (const d of BATTLES)
+for (const d of [...BATTLES, ...TRIALS.map((t) => t.def)])
   describe(d.name, () => {
     const { t, z, m } = d.map;
     it('has a map whose three pictures are the same size', () => {
@@ -22,7 +23,7 @@ for (const d of BATTLES)
       }
     });
     const f = fieldOf(d.map);
-    const party = ROSTER(d).map((id) => newHero(id, d.level));
+    const party = (TRIALS.find((t) => t.def === d)?.who ?? ROSTER(d)).map((id) => newHero(id, d.level));
     const tiles = startTiles(d);
     it('has room for the company', () => {
       expect(tiles.length).toBeGreaterThanOrEqual(d.max);

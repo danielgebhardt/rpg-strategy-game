@@ -265,6 +265,31 @@ export class Playback {
         await anim.run(460, (k) => as.forEach((a) => a.alpha(k)));
         return anim.wait(200);
       }
+      case 'side': {
+        const u = byId(b, e.id);
+        const a = this.act(e.id);
+        if (!u || !a) return;
+        a.setSide(u.side);
+        s.look(a.x + 0.5, a.y + 0.5);
+        a.strike('cheer');
+        sfx('good');
+        s.fx.emit(20, this.head(a), 0x90d0ff, { v: 0.6, up: 1.4, life: 620, size: 0.11, glow: 2 });
+        hooks.refresh();
+        return anim.wait(380);
+      }
+      case 'crumble': {
+        const [cx, cy] = [e.tiles.reduce((q, t) => q + t[0], 0) / e.tiles.length, e.tiles.reduce((q, t) => q + t[1], 0) / e.tiles.length];
+        s.look(cx + 0.5, cy + 0.5);
+        await anim.wait(260);
+        sfx('break');
+        s.stage.shake(0.3, 620);
+        for (const [x, y] of e.tiles) s.fx.emit(9, { x: x + 0.5, y: 1, z: y + 0.5 }, 0xb09068, { v: 1.8, up: 2.4, g: 7, life: 760, size: 0.17, glow: 1 });
+        s.rebuild(true);
+        this.water();
+        await anim.wait(340);
+        sfx('splash');
+        return anim.wait(260);
+      }
       case 'shove': {
         const a = this.act(e.id);
         if (!a) return;

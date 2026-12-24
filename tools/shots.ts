@@ -1,6 +1,6 @@
 /**
  * Pictures of any place in the game: npx tsx tools/shots.ts <dir> <what>...
- *   title | new | step:<n> (the save stands at that step of the route) | camp:<n>,<page> (company, shop, saves, map, promo) | fight:<battle> | turn:<battle>,<key>,... (the first turn of ours, after those keys) | scene:<id>@<ms>,<ms>
+ *   title | new | step:<n> (the save stands at that step of the route) | camp:<n>,<page> (company, shop, saves, map, promo) | fight:<battle> | turn:<battle>,<key>,... (the first turn of ours, after those keys) | trial:<n>,<key>,... (a test battle, 1 to 6; none: the list) | scene:<id>@<ms>,<ms>
  *   W=1440 H=790 SCALE=2 LV=<level> PARTY=joss,dunstan
  */
 import { mkdirSync } from 'node:fs';
@@ -50,9 +50,15 @@ for (const what of whats) {
       for (let q = 0; q < 6 && (await talking()) && (await p.textContent('.talk')) === was; q++) await p.keyboard.press('Enter'), await s.run(40);
     }
   }
-  if (k === 'turn') {
+  if (k === 'trial') {
+    await p.click('text=Test battles');
+    if (!arg) await p.waitForTimeout(200), await s.shot(`${dir}/trials.png`);
+    else await p.click(`.trials .lcard:nth-child(${Number(arg.split(',')[0])})`);
+  }
+  if (k === 'turn' || (k === 'trial' && arg)) {
     const mode = () => p.evaluate(() => (window as any).__nb.app.fight?.state?.mode);
     for (let i = 0; i < 60 && (await mode()) !== 'deploy'; i++) await s.run(200);
+    if (k === 'trial') await s.run(1200), await s.shot(`${dir}/${name}-start.png`);
     await p.keyboard.press('Enter');
     for (let i = 0; i < 200 && (await mode()) !== 'idle'; i++) {
       if (await talking()) await p.keyboard.press('Escape');

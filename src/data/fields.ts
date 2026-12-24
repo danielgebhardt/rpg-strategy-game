@@ -39,5 +39,10 @@ export function fieldOf(d: MapDef): Field {
       const m = d.m?.[y]?.[x];
       if (m && m !== '.' && m !== ' ') (f.marks[m === '~' ? 'tide' : m] ??= []).push([x, y]);
     }
+  // what grows or lies about in the snow has snow under it
+  if (f.t.includes('snow')) {
+    const open = f.t.map((t, i) => t === 'grass' && !f.o[i]);
+    if (!open.includes(true)) f.t = f.t.map((t) => (t === 'grass' ? 'snow' : t));
+  }
   return f;
 }
