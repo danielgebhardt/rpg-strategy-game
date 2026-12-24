@@ -27,7 +27,8 @@ export const VOICES: Record<string, Voice> = {
   d2: V('Deserter', 'bruiser'),
   d3: V('Deserter', 'torcher'),
   w1: V('Western Regular', 'westsword'),
-  wren: V('Wren', 'wren'),
+  /** without the mask. The box keeps her old name until somebody in the story says the other one. */
+  wren: V('The Heron', 'wren'),
   e1: V('Eastern Guard', 'eastsword'),
   e2: V('Eastern Guard', 'eastsword'),
   e3: V('Eastern Longbow', 'eastbow'),

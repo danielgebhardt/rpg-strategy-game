@@ -61,6 +61,7 @@ export class Story {
   /** Plays on from wherever a game stands. Resolves to a game to go on with instead, or null for the title. */
   private async play(g: Game): Promise<Game | null> {
     for (;;) {
+      if (g.fight && !BATTLES.some((b) => b.id === g.fight!.id)) delete g.fight;
       if (g.fight) {
         const id = g.fight.id;
         const side = SIDES.find((q) => q.battle === id);
@@ -72,6 +73,7 @@ export class Story {
         if (r !== 'won' && !this.campBefore(g)) return null;
         continue;
       }
+      g.step = Math.min(g.step, ROUTE.length - 1);
       const st: Step | undefined = ROUTE[g.step];
       write('auto', g);
       if (!st) return null;

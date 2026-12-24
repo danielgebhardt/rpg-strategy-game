@@ -38,7 +38,7 @@ export const BATTLES2: BattleDef[] = [
     ],
     beats: [
       { id: 'chest', when: { enter: 'k' }, say: [{ who: '', text: 'The box has a ring in it, and a lock of hair, and a card that says “so that you don’t forget”. The rest of the ink has run.' }] },
-      { id: 'more', when: { round: 3 }, come: [{ foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }], say: [{ who: 'sorrel', mood: 'shock', text: 'There are more of them in the water, and the water’s coming up!' }] },
+      { id: 'more', when: { round: 3 }, come: [{ foe: 'sallowtall', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }], say: [{ who: 'sorrel', mood: 'shock', text: 'There are more of them in the water, and the water’s coming up!' }] },
       { id: 'more2', when: { round: 5 }, come: [{ foe: 'sallowtall', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowchild', at: 'r', dir: 0 }] },
       { id: 'more3', when: { round: 7 }, come: [{ foe: 'sallowtall', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }] },
     ],
@@ -70,7 +70,7 @@ export const BATTLES2: BattleDef[] = [
       ],
     },
     foes: [
-      { foe: 'constable', at: 'k', id: 'constable', dir: 2 }, { foe: 'eastsword', at: 's', dir: 3 }, { foe: 'eastsword', at: 's', dir: 3 }, { foe: 'eastlance', at: 's', dir: 3 }, { foe: 'eastsword', at: 's', dir: 3 }, { foe: 'eastscout', at: 's', dir: 2 },
+      { foe: 'constable', at: 'k', id: 'constable', dir: 2 }, { foe: 'eastsword', at: 's', dir: 3 }, { foe: 'eastsword', at: 's', dir: 3 }, { foe: 'eastlance', at: 's', dir: 3 }, { foe: 'eastscout', at: 's', dir: 2 },
       { foe: 'eastbow', at: 'p', dir: 2 }, { foe: 'eastbow', at: 'p', dir: 2 }, { foe: 'ordermend', at: 'g', dir: 3 },
     ],
     goals: [{ kind: 'reach', mark: 'x', who: 'joss' }], goalText: 'Get Joss out through the north gate.', losses: [{ kind: 'dead', id: 'joss' }], lossText: 'Joss must not fall. The book goes where he goes.',
@@ -324,7 +324,7 @@ export const BATTLES2: BattleDef[] = [
     },
     guests: [{ who: 'osric', at: 'q', level: 13, dir: 0, ai: 'guard' }],
     foes: [
-      { foe: 'sallowling', at: 's' }, { foe: 'sallowling', at: 's' }, { foe: 'sallowtall', at: 's' }, { foe: 'sallowling', at: 's' }, { foe: 'sallowling', at: 'n' }, { foe: 'sallowchild', at: 'n' },
+      { foe: 'sallowling', at: 's' }, { foe: 'sallowling', at: 's' }, { foe: 'sallowtall', at: 's' }, { foe: 'sallowling', at: 's' }, { foe: 'sallowling', at: 'n' }, { foe: 'sallowtall', at: 'n' }, { foe: 'sallowchild', at: 'n' },
     ],
     goals: [{ kind: 'survive', rounds: 7 }], goalText: 'Keep the ferryman standing until the end of round 7.', losses: [{ kind: 'dead', id: 'osric' }], lossText: 'Osric must not fall. He won’t leave his pier.',
     deeds: [

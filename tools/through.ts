@@ -7,7 +7,7 @@ import { battleOf } from '../src/story/battles';
 const num = (a: string | undefined, or: number) => (a === undefined ? or : /^\d+$/.test(a) ? Number(a) : ROUTE.findIndex((s) => 'id' in s && s.id === a));
 const [from, to] = [num(process.argv[2], 0), num(process.argv[3], ROUTE.length)];
 const dir = process.argv[4];
-const start = saveAt(from, 14);
+const start = saveAt(from, undefined, true);
 const s = await open({ storage: { 'ninthbridge.save.auto.v1': JSON.stringify(start), 'ninthbridge.settings.v1': JSON.stringify({ speed: 4, text: 0 }) } });
 const p = s.page;
 await s.run(300);
@@ -40,6 +40,9 @@ for (let i = 0; i < 4000; i++) {
       await s.run(80);
     }
     await p.click('.win.worldmap .btn');
+  } else if (q.over === 'lost' && q.win) {
+    console.log(`    LOST ${q.id} in round ${q.round}`);
+    await p.click('text=Start the battle again');
   } else if (q.win.includes('results') || q.win.includes('ask') || q.win.includes('chend')) await p.click('.win .btn.main');
   else if (q.win) throw new Error(`a window nobody expected: ${q.win} ${await p.textContent('.win')}`);
   else if (q.mode === 'deploy') {

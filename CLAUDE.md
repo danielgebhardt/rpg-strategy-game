@@ -11,19 +11,22 @@
   `forecast` (what an order would do), `order` (the turn strip), `ai.ts` (`think`), `play.ts` (`autoTurn`), `setup.ts` (`BattleDef` → `Battle`, story `beats`), `party.ts` (heroes, levels, gear).
   Damage is certain, only hitting is chance, and the dice are part of the battle (`rng`), so a battle taken back plays out the same if nothing changes.
 - `src/data/`: classes, skills, perks, items, foes, cast, words, `fields.ts` (what the letters of a map mean).
-- `src/story/`: SPOILERS. Battles (maps are three pictures in letters: ground, heights, marks), scenes and talks.
+- `src/story/`: SPOILERS. `route.ts` is the order of everything (`ROUTE`: chapters, scenes, camps, battles, joins; `SIDES`: optional battles; `SPOTS`: places on the map). `battlesN.ts` (maps are three pictures in letters: ground, heights, marks),
+  `scenesN.ts` (plays in the small language of `script.ts`), `talks.ts` (camp talks), `places.ts` (camps).
 - `src/view/`: the battlefield in 3D. `scene.ts` (camera, picking), `ground.ts`, `things.ts`, `actor.ts`, `overlay.ts` (marks on tiles), `spells.ts` (a `look` per skill), `playback.ts` (plays events).
   Tile = 1 unit, a height step = 0.4. The camera stands at 45° and turns by quarters, so nothing may be flat toward one side only.
 - `src/art/`: people, beasts and portraits drawn pixel by pixel. `src/gfx/`: the renderer, from Dawnshard's HD-2D look.
-- `src/game/`: `app.ts` (clock, mouse, keys), `fight.ts` (a battle as it is played), `story.ts` (what comes after what), `log.ts`, `settings.ts`. `src/ui/`: panels in HTML (`style.css`).
+- `src/game/`: `app.ts` (clock, mouse, keys), `fight.ts` (a battle as it is played), `story.ts` (walks the route: a loss goes back to the last camp of the chapter), `camp.ts`, `stage.ts` (plays scenes), `save.ts` (one autosave and three slots; `mend` puts a save right), `log.ts`, `settings.ts`. `src/ui/`: panels in HTML (`style.css`).
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
 
 ## Rules to keep
 - Permanent losses are chosen at New Game and locked. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
 - Bosses: little health, different mechanics each, a hint before the battle and none during it, a visible sign when something about them changes. Charms change a rule and never just add a number.
-- Saves: never rename a shipped flag, battle id, hero id or item id.
+- Saves: never rename a shipped flag, battle id, hero id or item id. `step` in a save is an index into `ROUTE`: never put a new step before a shipped one. The next chapter's steps take the place of the last one (the camp to `next`).
+- A battle is fought at its own level, or one under the company's if that is higher (`levelFor`), so side battles never make the story too easy. Its deeds and what it gives count once.
 
 ## Checks
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
 - `npx vite build`, then `npx tsx e2e/play.ts` (plays in a browser), `npx tsx tools/look.ts <dir>` (pictures of a battle), `tools/people.ts` and `tools/beasts.ts` (contact sheets).
+- `npx tsx tools/campaign.ts [0]` fights the whole route on paper with the XP and gold a player would have (0 = no side battles). `npx tsx tools/through.ts <from> <to> [dir]` plays any part of the route in a browser on Auto, `tools/shots.ts` takes pictures of any camp page, battle or scene.
   The checks step the game's clock themselves (`window.__nb.app.manual`, `step`).
