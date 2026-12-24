@@ -4,6 +4,7 @@ import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, footing, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
 import { autoTurn } from '../rules/play';
+import { placesOf, threat, wordsOf, type Place } from '../rules/shown';
 import type { Hero } from '../rules/party';
 import { STEP, type Battle, type Dir, type Ev, type Hit, type Skill, type Unit } from '../rules/types';
 import { THINGS } from '../data/items';
@@ -80,12 +81,13 @@ export class Fight {
   private names = new Map<string, string>();
   private dead = false;
   private lessonEl = h('div', 'lesson');
-  private goalText: string;
   private heroTurns = 0;
+  private places: Place[] = [];
+  /** what the foes could hit as things stand, worked out once */
+  private threats: [number, number][] | null = null;
 
   constructor(private s: Scene, root: HTMLElement, private talk: Talk, private o: FightOpts) {
     this.def = o.def;
-    this.goalText = o.def.goalText;
     this.hud = new Hud(root, s);
     this.hud.onSlot = (id) => {
       this.hud.light(id);
@@ -99,6 +101,9 @@ export class Fight {
     if (o.resume) {
       this.b = o.resume.b;
       this.book = o.resume.book;
+      // the turn it was kept in is written down again as it goes on
+      if (this.book.at(-1)?.who === this.b.active && !this.book.at(-1)!.lines.length) this.book.pop();
+      this.heroTurns = this.book.filter((e) => e.side === 'hero').length;
     } else {
       const able = o.party.filter((p) => !p.lost && !this.def.without?.includes(p.id));
       const first = [...able.filter((p) => this.def.must?.includes(p.id)), ...able.filter((p) => !this.def.must?.includes(p.id))].slice(0, Math.min(this.def.max, tiles.length));
@@ -120,9 +125,7 @@ export class Fight {
       refresh: () => this.cards(),
       beat: async (id) => {
         const q = this.def.beats?.find((x) => x.id === id);
-        if (q?.music) playMusic(q.music);
-        if (q?.goalText) this.goalText = q.goalText;
-        this.hud.goals(this.b, this.def, this.goalText);
+        this.aims();
         if (q?.say) await this.talk.say(q.say);
       },
       statuses: (id) => byId(this.b, id)?.st.map((x) => x.id) ?? [],
@@ -137,7 +140,7 @@ export class Fight {
 
   async run(): Promise<FightEnd> {
     this.toolbar();
-    this.hud.goals(this.b, this.def, this.goalText);
+    this.aims();
     const out = new Promise<FightEnd>((r) => (this.finish = r));
     void this.loop();
     const e = await out;
@@ -147,7 +150,7 @@ export class Fight {
   private async loop() {
     if (!this.o.resume) await this.deploy();
     if (this.dead) return;
-    playMusic(this.def.music);
+    this.aims();
     this.hud.banner(this.def.name, 'title');
     sfx('come');
     await this.s.anim.wait(1300);
@@ -170,7 +173,6 @@ export class Fight {
         const evs = [...advance(b), ...beats(b, this.def, this.o.party)];
         this.write(evs);
         this.strip();
-        this.hud.goals(b, this.def, this.goalText);
         await this.play(evs);
         continue;
       }
@@ -182,8 +184,11 @@ export class Fight {
         this.o.keep?.(b, this.book);
         await this.heroTurn(u);
       } else {
-        this.page(u);
-        if (u.side === 'hero') this.book.at(-1)!.snap = JSON.stringify(b);
+        const e = this.page(u);
+        if (u.side === 'hero') {
+          e.snap = JSON.stringify(b);
+          this.o.keep?.(b, this.book);
+        }
         await this.s.anim.wait(u.side === 'foe' ? 260 : 160);
         if (this.dead) return;
         const evs = autoTurn(b, this.def, this.o.party);
@@ -191,6 +196,15 @@ export class Fight {
         await this.play(evs);
       }
     }
+  }
+  /** Shows what the battle is about, on the page and on the ground. */
+  private aims() {
+    const { b, def } = this;
+    const w = wordsOf(b, def);
+    this.hud.goals(b, def, w.goal, w.loss);
+    this.places = placesOf(b, def);
+    for (const k of ['go', 'keep', 'deed'] as const) this.s.over.show(k, this.places.filter((p) => p.kind === k).flatMap((p) => p.tiles));
+    if (!b.over) playMusic(w.music);
   }
   private end(how: FightEnd['how']) {
     this.leaveModes();
@@ -203,6 +217,7 @@ export class Fight {
     this.hud.dispose();
     this.lessonEl.remove();
     this.s.over.clear();
+    this.s.over.clear('go', 'keep', 'deed');
     this.s.over.point(null);
     this.s.over.path([]);
     this.talk.onSpeak = () => {};
@@ -217,8 +232,11 @@ export class Fight {
     this.hud.say('');
     this.hud.card(this.hud.other, null);
     this.dangerShow();
-    await this.pb.play(this.b, evs);
+    const { b } = this;
+    await this.pb.play(b, evs);
     this.busy = false;
+    if (this.dead || this.b !== b) return;
+    this.aims();
     this.dangerShow();
   }
 
@@ -251,7 +269,7 @@ export class Fight {
     this.s.swap(this.b.field, this.b.units);
     sfx('ink');
     this.busy = false;
-    this.hud.goals(this.b, this.def, this.goalText);
+    this.aims();
     const go = this.doneTurn;
     this.doneTurn = null;
     go?.();
@@ -288,10 +306,7 @@ export class Fight {
       const n = await ask('The battle is lost', can ? 'The ledger is still open. Joss can strike out a line, and it will not have happened.' : 'There are no strikes left in the ledger for this one.', can ? ['Open the ledger', 'Start the battle again', 'Go back'] : ['Start the battle again', 'Go back'], true);
       const k = can ? n : n + 1;
       if (k === 0) {
-        if (await this.ledger()) {
-          playMusic(this.def.music);
-          return 'struck';
-        }
+        if (await this.ledger()) return 'struck';
       } else return k === 1 ? 'again' : 'leave';
     }
   }
@@ -404,6 +419,7 @@ export class Fight {
     const { b, u } = this;
     if (!u) return;
     this.mode = 'idle';
+    this.threats = null;
     this.skill = null;
     this.lock = null;
     const { over } = this.s;
@@ -415,7 +431,7 @@ export class Fight {
     this.cards();
     this.strip();
     this.commands();
-    this.hud.say(b.moved ? (b.acted ? '' : 'Pick someone in red to attack, or an order below. Backspace takes the walk back.') : b.acted ? 'Blue tiles: you can still walk. Space ends the turn.' : 'Blue: walk there. Red: attack them, walking up first if need be. Or pick an order below.');
+    this.hud.say(b.moved ? (b.acted ? '' : 'Pick someone in red to attack, or an order below. Z takes the walk back.') : b.acted ? 'You can still walk to a blue tile. Space ends the turn.' : 'Blue: walk there. Red: attack them, walking up first if need be. Or pick an order below.');
     this.hover(this.over);
   }
   /** Foes a skill could get at this turn, from here or after a walk. */
@@ -480,7 +496,7 @@ export class Fight {
     });
     cs.push({ key: 'Esc', label: 'Back', run: () => this.idle() });
     this.hud.commands(cs);
-    this.hud.say('What will it be?');
+    this.hud.say('Which one do you want to use? Esc: something else.');
   }
   private choose(id: string) {
     const { b, u } = this;
@@ -579,13 +595,15 @@ export class Fight {
   }
   private async after(u: Unit, evs: Ev[]) {
     const { b } = this;
-    evs.push(...beats(b, this.def, this.o.party));
+    const more = beats(b, this.def, this.o.party);
+    evs.push(...more);
+    // a walk that something has come of can't be taken back
+    if (more.length) b.from = null;
     if (!b.over && b.active === u.id && !alive(u)) evs.push(...end(b));
     this.write(evs);
     this.mode = 'watch';
     await this.play(evs);
     if (this.dead || this.b !== b) return;
-    this.hud.goals(b, this.def, this.goalText);
     if (b.over || b.active !== u.id) return this.over_();
     if (this.auto) return this.over_();
     if (b.moved && b.acted) this.face();
@@ -620,6 +638,7 @@ export class Fight {
     const d = facing(b, u, [u.x, u.y]);
     if (settings.autoFace) return void this.endTurn(d);
     this.mode = 'face';
+    this.threats = null;
     this.lock = null;
     this.skill = null;
     const { over } = this.s;
@@ -631,9 +650,9 @@ export class Fight {
     this.hud.card(this.hud.other, null);
     this.hud.commands([
       { key: 'Enter', label: 'Face this way', sub: 'end the turn', run: () => void this.endTurn(this.s.actors.get(u.id)!.dir) },
-      ...(canUndo(b) || !b.acted || !b.moved ? [{ key: 'Esc', label: 'Back', run: () => this.idle() }] : []),
+      ...(!b.acted || !b.moved ? [{ key: 'Esc', label: 'Back', run: () => void this.back() }] : canUndo(b) ? [{ key: 'Z', label: 'Walk back', sub: 'undo', run: () => void this.back() }] : []),
     ]);
-    this.hud.say(`Which way should ${u.name} face? Blows from behind hurt a third more and never miss for dodging.`);
+    this.hud.say(`Which way should ${u.name} face? A blow from behind hurts a third more and can’t be dodged.`);
   }
   private turnTo(d: Dir) {
     const a = this.u && this.s.actors.get(this.u.id);
@@ -666,10 +685,14 @@ export class Fight {
   private dangerShow() {
     const { over } = this.s;
     over.clear('danger');
+    if (this.busy) this.threats = null;
     if (!this.danger || this.busy) return;
-    const all = new Map<number, [number, number]>();
-    for (const u of this.b.units) if (u.side === 'foe' && alive(u) && !u.thing) for (const [x, y] of threat(this.b, u)) all.set(at(this.b.field, x, y), [x, y]);
-    over.show('danger', [...all.values()]);
+    if (!this.threats) {
+      const all = new Map<number, [number, number]>();
+      for (const u of this.b.units) if (u.side === 'foe' && alive(u) && !u.thing) for (const [x, y] of threat(this.b, u)) all.set(at(this.b.field, x, y), [x, y]);
+      this.threats = [...all.values()];
+    }
+    over.show('danger', this.threats);
   }
   private ground(t: [number, number] | null) {
     if (!t) return this.hud.tile('', [], null);
@@ -678,7 +701,7 @@ export class Fight {
     const o = f.o[i];
     const fx = f.fx[i];
     const g = f.t[i];
-    const notes: string[] = [];
+    const notes = this.places.filter((p) => p.tiles.some(([x, y]) => x === t[0] && y === t[1])).map((p) => p.note);
     if (o && OBJ[o]) notes.push(OBJ[o]!);
     if (fx?.id === 'ice') notes.push('Frozen over: safe to cross, for now');
     else if (GROUND_NOTE[g]) notes.push(GROUND_NOTE[g]!);
@@ -789,7 +812,7 @@ export class Fight {
       this.idle();
       return true;
     }
-    if (this.mode === 'idle' && canUndo(this.b)) {
+    if ((this.mode === 'idle' || this.mode === 'face') && canUndo(this.b)) {
       this.undoMove();
       return true;
     }
@@ -897,7 +920,13 @@ export class Fight {
     this.dangerShow();
   }
   private async openLedger() {
-    if (this.busy || this.mode === 'deploy') return sfx('no');
+    // only on a turn of ours: the battle goes on in between
+    if (!this.doneTurn) {
+      sfx('no');
+      if (!this.busy && this.mode !== 'deploy') this.hud.say('The Ledger opens on a turn of yours.', 'warn');
+      return;
+    }
+    if (this.busy) return sfx('no');
     sfx('page');
     await this.ledger();
   }
@@ -942,22 +971,4 @@ export class Fight {
   get state() {
     return { mode: this.mode, busy: this.busy, lock: this.lock, dir: DIRS };
   }
-}
-
-/** Every tile a foe could strike on its next turn. */
-export function threat(b: Battle, u: Unit): [number, number][] {
-  const f = b.field;
-  const out = new Map<number, [number, number]>();
-  const s = skillOf('attack');
-  if (u.ai === 'still') return [];
-  for (const q of reach(b, u).values())
-    for (let dy = -u.reach[1] - 2; dy <= u.reach[1] + 2; dy++)
-      for (let dx = -u.reach[1] - 2; dx <= u.reach[1] + 2; dx++) {
-        const [x, y] = [q.x + dx, q.y + dy];
-        if (x < 0 || y < 0 || x >= f.w || y >= f.h) continue;
-        const i = at(f, x, y);
-        if (out.has(i) || f.t[i] === 'void' || f.t[i] === 'deep') continue;
-        if (inRange(b, u, s, x, y, q.x, q.y)) out.set(i, [x, y]);
-      }
-  return [...out.values()];
 }

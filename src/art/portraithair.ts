@@ -15,13 +15,14 @@ function comb(p: Painter, r: Ramp, m: Mask, lines: Line[], t = 1, a = 0.7, w = 1
   for (const l of lines) p.flat(p.stroke(l, (u) => w * (1.3 - Math.abs(u - 0.5) * 1.6)), r[t], a, m);
 }
 
-export type Cut = 'spiky' | 'tousled' | 'neat' | 'swept' | 'wing' | 'ponytail' | 'tail' | 'neartail' | 'bob' | 'childbob' | 'plaits' | 'bun' | 'bigbun' | 'long' | 'wavy' | 'mane' | 'bald' | 'crop';
+export type Cut = 'spiky' | 'tousled' | 'neat' | 'swept' | 'wing' | 'ponytail' | 'tail' | 'neartail' | 'bob' | 'childbob' | 'plaits' | 'bun' | 'bigbun' | 'long' | 'wavy' | 'mane' | 'bald' | 'crop' | 'crown';
 /** The plain cut that goes with a look on the map. */
 export function cutOf(b: Build): Cut {
   switch (b.hair) {
     case 'spiky': return 'spiky';
     case 'long': return 'long';
     case 'bun': return 'bun';
+    case 'crown': return 'crown';
     case 'pigtails': return 'plaits';
     case 'bald': return 'bald';
     case 'bob': return 'bob';
@@ -201,6 +202,21 @@ export function hairFront(p: Painter, cut: Cut, look: Look, skinRamp: Ramp, face
       locks(p, h, [[2.6, 3.6, 34.6, 36, 32.6, 43, 34.4, 51]]);
       break;
     }
+    case 'crown': {
+      // parted and drawn back, with a thick plait laid round the head
+      const m = top([62.4, 31, 59, 24, 52, 20.6, 45, 22, 39, 28, 35.4, 40]);
+      comb(p, h, m, [[52, 19, 44, 18.6, 36, 23, 31, 32], [47, 21, 39, 25, 34, 32, 31, 40], [58, 20, 62, 25, 63.4, 31]], 1, 0.8, 1.2);
+      const n = 13;
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI * (1.13 - (i / (n - 1)) * 1.12);
+        const [x, y] = [46.6 + Math.cos(a) * 19, 23 - Math.sin(a) * 14.6];
+        const turn = Math.atan2(Math.cos(a) * 14.6, Math.sin(a) * 19) + (i % 2 ? 0.7 : -0.7);
+        const knot = p.fill(p.oval(x, y, 5, 3.7, turn), h, { t: i % 2 ? 2.5 : 3.1, round: 2.4, edge: 0.85 });
+        p.flat(p.stroke([x - Math.cos(turn) * 3, y - Math.sin(turn) * 3 - 0.6, x + Math.cos(turn) * 2.6, y + Math.sin(turn) * 2.6 - 0.6], 1.1), h[5], 0.4, knot);
+      }
+      locks(p, h, [[2.8, 4, 36, 35, 34, 43, 36.4, 51], [2.8, 3.4, 60, 22, 62.6, 28, 62.6, 36]]);
+      break;
+    }
     case 'long':
     case 'wavy':
     case 'mane': {
@@ -255,14 +271,14 @@ export function beard(p: Painter, kind: Beard, look: Look, face: Mask) {
 
 /** The inside of a hood, behind the neck. */
 export function hatBack(p: Painter, look: Look) {
-  if (look.hat === 'hood' || look.hat === 'coif') p.flat(p.blob([30, 24, 46, 12, 62, 20, 66, 40, 64, 60, 56, 78, 42, 78, 31, 60, 28, 42]), ramp(look.hatColor ?? look.hair)[0]);
+  if (look.hat === 'hood' || look.hat === 'coif' || look.hat === 'greathelm') p.flat(p.blob([30, 24, 46, 12, 62, 20, 66, 40, 64, 60, 56, 78, 42, 78, 31, 60, 28, 42]), ramp(look.hatColor ?? look.hair)[0]);
 }
 
 /** Hats, drawn last, over the hair. */
 export function hat(p: Painter, look: Look, face: Mask, skin: Ramp) {
   const kind = look.hat ?? 'none';
   if (kind === 'none') return;
-  const metal = kind === 'helm' || kind === 'kettle';
+  const metal = kind === 'greathelm' || kind === 'helm' || kind === 'kettle';
   const c = ramp(look.hatColor ?? look.hair, metal ? 'metal' : 'cloth');
   const trim = ramp(look.accent ?? 0xe8c860, 'metal');
   const shade = (m: Line) => p.flat(p.blob(m), skin[1], 0.45, face);
@@ -307,6 +323,28 @@ export function hat(p: Painter, look: Look, face: Mask, skin: Ramp) {
     p.flat(p.stroke([50, 5.4, 55.6, 14, 57.6, 25], 1.6), c[5], 0.8, m);
     p.flat(p.stroke([51.6, 5.4, 57.2, 14, 59.2, 25], 1), c[1], 0.7, m);
     p.fill(p.stroke([39.4, 53, 36.6, 44, 35.6, 33, 41, 28, 50, 25.2, 60, 25.6, 66, 27], 2.6), trim, { round: 1 });
+  } else if (kind === 'greathelm') {
+    // closed: only the eyes show, in the dark of the slit
+    const slit = p.blob([34.6, 37.6, 44, 36.6, 55, 36.8, 65, 38, 65, 42.6, 55, 43, 44, 43, 34.6, 42.4]);
+    p.flat(slit, 0x140c1c, 0.4);
+    const m = p.without(p.blob([33, 62, 27.6, 48, 26, 32, 28, 17, 36, 7.6, 47, 4, 58, 6.6, 66, 15, 68, 30, 66.6, 47, 62, 60, 55, 66.4, 46, 66.6]), slit);
+    p.fill(m, c, { round: 9, amp: 1.7, max: 5 });
+    p.flat(p.stroke([51, 4.6, 57, 16, 58.6, 36], 1.8), c[5], 0.8, m);
+    p.flat(p.stroke([53, 4.6, 59, 16, 60.4, 36], 1.1), c[1], 0.8, m);
+    p.flat(p.stroke([58.4, 43.4, 57.4, 55, 55, 66], 1.8), c[5], 0.7, m);
+    p.flat(p.stroke([60, 43.4, 59, 55, 56.6, 65], 1.1), c[1], 0.8, m);
+    p.fill(p.stroke([28, 35.6, 44, 34.4, 56, 34.6, 67.4, 36], 2.6), c, { round: 1, t: 3.6 });
+    p.fill(p.stroke([28.6, 44.6, 44, 45, 56, 45, 66.6, 44.4], 2.6), c, { round: 1, t: 2.6 });
+    for (const [x, y] of [[41, 51], [46, 51.6], [51, 52], [43, 55.4], [48, 56], [52.6, 56], [46, 60], [50.6, 60.4], [62, 50.6], [61, 55]]) p.flat(p.oval(x, y, 0.9, 1), 0x1a1222, 1, m);
+  } else if (kind === 'feather') {
+    shade([30, 26, 64, 24, 63.6, 30, 48, 31.6, 34, 34]);
+    const fe = ramp(0xf0ece0);
+    const q = p.fill(p.blob([33, 17, 26, 9, 14, 3.6, 4, 4, 9, 10, 7.6, 15, 14, 18, 15, 22.6, 24, 23, 32, 23]), fe, { round: 3 });
+    comb(p, fe, q, [[30, 19, 20, 11, 7, 5.4], [22, 14, 20, 19], [16, 10, 12, 14], [25, 15, 27, 11]], 1, 0.7, 1.1);
+    const m = p.fill(p.blob([29.6, 27, 24, 21, 27, 11, 37, 4.6, 50, 3, 62, 7, 68.6, 15, 67, 23, 56, 21.6, 42, 22.6]), c, { round: 8, amp: 1.4 });
+    comb(p, c, m, [[30, 19, 40, 12, 54, 10], [64, 18, 57, 11, 48, 8], [34, 10, 44, 7]], 1, 0.6, 1.4);
+    p.fill(p.stroke([29.4, 25.6, 42, 21.4, 56, 20.6, 67, 21.6], 3.6), trim, { round: 1, t: 2.6 });
+    p.fill(p.oval(33, 22, 3, 3), trim, { round: 2, t: 3.4 });
   } else if (kind === 'coif' || kind === 'hood') {
     const deep = kind === 'hood';
     shade([30, 24, 64, 22, 63.6, 29, 48, 31, 37, 37, 36, 48, 32, 50]);

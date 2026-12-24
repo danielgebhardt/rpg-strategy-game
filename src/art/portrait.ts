@@ -52,6 +52,24 @@ const SITTERS: Record<string, Sitter> = {
   keeper: { cut: 'bun', age: 1.7, eyes: 0x5a7a4a, jaw: 1.8, smile: 0.9, lips: 0.7, blush: 0.55, lids: 0.1, dy: 3 },
   envoywest: { cut: 'swept', beard: 'goatee', age: 1.9, eyes: 0x5a4a4a, gaunt: 1, slant: 0.6, lids: 0.34, chin: 1, nose: 0.6, hook: 0.8, brow: 0.9, smile: 0.3, quiet: true },
   envoyeast: { cut: 'long', age: 1.5, eyes: 0x4a7a5a, slant: 0.6, lids: 0.2, stern: 0.5, jaw: -0.6, chin: 0.6, lips: 0.6, gaunt: 0.4, quiet: true },
+  ilse: { cut: 'crown', age: 0.75, eye: 1.04, slant: 0.4, stern: 0.7, jaw: -0.3, chin: 0.2, brow: 1.25, lips: 0.3, blush: 0.25, nose: 0, quiet: true, size: 0.97, dy: 4 },
+  thorne: { cut: 'crop', beard: 'short', age: 2.5, eyes: 0x5a6a72, jaw: 1.8, chin: 2, gaunt: 1.3, stern: 1.5, brow: 1.7, lids: 0.16, nose: 0.7, hook: 0.8, smile: -0.7, scar: 'brow', quiet: true, dy: 2 },
+  plainknight: { cut: 'crop', eyes: 0x6a7a80, stern: 1, slant: 0.4, lids: 0.14, quiet: true },
+  eastknight: { cut: 'crop', eyes: 0x4a6a4a, stern: 0.6, quiet: true },
+  herald: { cut: 'bob', age: 0.9, eyes: 0x4a6a9a, jaw: -0.6, chin: 0.4, nose: 0.3, smile: 0.7, brow: 0.8, blush: 0.45, dy: 4 },
+  jackdaw: { cut: 'wing', age: 0.95, eyes: 0x3a4a6a, slant: 1, jaw: -0.9, chin: -0.4, smile: 0.8, lids: 0.14, brow: 1.1, lips: 0.3, nose: -0.1 },
+  quiet: { cut: 'crop', eyes: 0x8a98a8, slant: 0.3, lids: 0.34, stern: 0.3, gaunt: 0.8, brow: 0.7, quiet: true },
+  crane: { cut: 'bald', age: 2, eyes: 0x5a6a7a, jaw: 4.4, chin: 1.2, nose: 1.2, brow: 1.5, stern: -0.3, eye: 0.86, smile: 0.4, size: 1.05, dy: 1 },
+  westhalberd: { cut: 'crop', age: 1.6, eyes: 0x5a4a3a, jaw: 2.4, stern: 0.8, nose: 0.7, brow: 1.4, scar: 'cheek', stubble: true, smile: -0.4, quiet: true },
+  roderic: { cut: 'swept', beard: 'full', age: 2.1, eyes: 0x5a6a48, jaw: 2.2, chin: 1, lids: 0.24, stern: -0.4, slant: -0.3, brow: 1.4, nose: 0.4, smile: 0.1, quiet: true, size: 1.02 },
+  nell: { cut: 'bun', age: 2.2, eyes: 0x5a7a4a, jaw: 3, chin: -0.8, nose: 0.2, smile: 0.9, blush: 0.6, brow: 1.1, stern: -0.6, size: 0.97, dy: 4 },
+  hob: { cut: 'tousled', beard: 'bush', age: 2.2, eyes: 0x5a6a3a, jaw: 3.6, chin: 1, nose: 0.9, brow: 1.6, stern: -0.2, eye: 0.88, slant: -0.6, smile: 0.4, size: 1.04, quiet: true },
+  wat: { cut: 'tousled', age: 0.85, eyes: 0x5a7a4a, freckles: true, jaw: 1, chin: 0.4, nose: 0.4, brow: 1.1, stern: -0.6, slant: -0.5, smile: 0.5, size: 0.98, dy: 4 },
+  calla: { cut: 'crop', age: 1.4, eyes: 0x9a7a4a, scar: 'burn', lids: 0.26, stern: -0.5, gaunt: 0.9, jaw: -0.2, brow: 0.6, lips: 0.2, smile: 0.5, blush: 0.05, quiet: true },
+  kell: { cut: 'crop', age: 1.8, eyes: 0x6a5a3a, gaunt: 1.2, jaw: -0.6, chin: 0.8, nose: 0.8, hook: 0.5, brow: 0.35, stubble: true, slant: 0.5, smile: 0.6, size: 0.96, dy: 3 },
+  penn: { cut: 'bigbun', age: 2.8, eyes: 0x4a6a8a, jaw: 3.2, chin: 0.2, nose: 0.4, stern: 0.6, brow: 1.3, lids: 0.1, smile: -0.2, blush: 0.4, lips: 0.4, quiet: true, dy: 3 },
+  ann: { cut: 'tail', age: 2.8, eyes: 0x6a94a8, jaw: 0.4, stern: -1.1, slant: -0.6, brow: 0.9, nose: 0.1, smile: 0.4, blush: 0.35, eye: 1.08, quiet: true, dy: 1 },
+  mott: { cut: 'bald', age: 1.9, eyes: 0x5a4a3a, jaw: 4.6, chin: -0.2, nose: 1, brow: 1.6, stern: 1, eye: 0.84, lids: 0.3, stubble: true, smile: -0.8, size: 1.03, dy: 1 },
   constable: { cut: 'crop', beard: 'full', age: 1.9, eyes: 0x4a4a3a, jaw: 3.4, nose: 1.2, brow: 1.7, stern: 0.9, eye: 0.88, smile: -0.5, dy: 4 },
   marrow: { cut: 'wavy', age: 3, eyes: 0x5a9a7a, gaunt: 0.6, jaw: 0.4, nose: 0.9, hook: 1, smile: 0.7, slant: 0.2, eye: 1.08, blush: 0.3, brow: 1.1 },
   letter: { cut: 'neat', age: 1, eyes: 0x5a4a2a, gaunt: 0.6, stern: -0.8, nose: 0.5, chin: 0.4, smile: 0.4, brow: 0.9, dy: 5 },
@@ -66,8 +84,8 @@ const SITTERS: Record<string, Sitter> = {
 export const SAT = Object.keys(SITTERS);
 export const hasPortrait = (id: string) => id.split(':')[0] in SITTERS || isPerson(id);
 
-const HATTED = new Set(['wizard', 'cap', 'kettle', 'helm', 'coif', 'hood', 'bandana']);
-const CLOSE = new Set(['hood', 'coif', 'helm']);
+const HATTED = new Set(['feather', 'greathelm', 'wizard', 'cap', 'kettle', 'helm', 'coif', 'hood', 'bandana']);
+const CLOSE = new Set(['greathelm', 'hood', 'coif', 'helm']);
 
 export function paintPortrait(id: string, mood: Mood = 'plain'): PixelCanvas {
   const [who, klass] = id.split(':');
@@ -87,7 +105,7 @@ export function paintPortrait(id: string, mood: Mood = 'plain'): PixelCanvas {
   const size = s.size ?? 1;
   const nod = mood === 'sad' ? 1.2 : mood === 'shut' ? 0.8 : mood === 'shock' ? -0.8 : 0;
   // hats that a promotion brings need room above
-  const room = Math.max(s.dy ?? 0, { cap: 4, kettle: 4, hood: 4, helm: 4, wizard: 5, bandana: 0, coif: 0, crown: 6, circlet: 0, mask: 0, none: 0 }[hatKind]);
+  const room = Math.max(s.dy ?? 0, { greathelm: 4, feather: 4, cap: 4, kettle: 4, hood: 4, helm: 4, wizard: 5, bandana: 0, coif: 0, crown: 6, circlet: 0, mask: 0, none: 0 }[hatKind]);
   const head = (fn: () => void) => p.within(48, 60, size, ((s.tilt ?? 0) * Math.PI) / 180, s.dx ?? 0, room + nod, fn);
   const close = CLOSE.has(hatKind);
 
@@ -99,8 +117,15 @@ export function paintPortrait(id: string, mood: Mood = 'plain'): PixelCanvas {
     if (!close) hairFall(p, cut, look);
     const face = paintFace(p, f, mood);
     paintEyes(p, f, mood, face);
-    if (bearded) beard(p, bearded, look, face);
+    if (bearded) beard(p, bearded, b.beardColor !== undefined ? { ...look, hair: b.beardColor } : look, face);
     paintMouth(p, f, mood, !!bearded && bearded !== 'moustache');
+    if (b.mouth !== undefined) {
+      // tied over the nose, so that only the eyes are left
+      const r = ramp(b.mouth);
+      const m = p.fill(p.blob([32.6, 43, 42, 45, 50, 42.6, 56, 41, 61.6, 43.6, 62, 50, 58.6, 60, 52, 66, 43, 62, 35, 54]), r, { round: 5 });
+      for (const l of [[34, 45, 44, 50, 56, 47], [36, 50, 45, 55.6, 57, 52.6], [40, 56, 48, 60.4, 56, 57.6]]) p.flat(p.stroke(l, 1.2), r[1], 0.7, m);
+      p.flat(p.stroke([36, 46.4, 46, 48.6, 55, 44.6], 1.2), r[5], 0.6, m);
+    }
     hairFront(p, hatKind === 'coif' ? 'crop' : cut, look, skin, face);
     if (hatKind !== 'mask') paintBrows(p, f, mood, 0.92);
     hat(p, look, face, skin);

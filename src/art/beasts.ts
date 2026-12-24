@@ -2,11 +2,14 @@
 import { cap, ell, Fig, poly, ramp, type Pt } from './charfig';
 import { FRAMES, type Frame } from './figure';
 import { PixelCanvas, type RGB } from './pixel';
+import { mounted, RIDERS } from './riders';
 
+/** Everything drawn here, for contact sheets and checks. */
+export const allBeasts = () => [...Object.keys(MAKE), ...Object.keys(RIDERS)];
 export const isBeast = (look: string) => look.startsWith('mon:') || look.startsWith('thing:');
 
 const W = 84;
-const H = 68;
+const H = 76;
 const GY = H - 10;
 const K = 0.72;
 
@@ -16,10 +19,12 @@ interface Out {
   ppu: number;
   foot: number;
   tall: number;
+  /** what a small picture shows: left, top and width */
+  face?: [number, number, number];
 }
 
 /** A four-legged one: long axis forward. */
-function quad(k: Frame, back: boolean, o: { fur: RGB; belly: RGB; eye: RGB; size: number; mane?: RGB; tusk?: boolean; thick: number }): Fig {
+function quad(k: Frame, back: boolean, o: { fur: RGB; belly: RGB; eye: RGB; size: number; mane?: RGB; tusk?: boolean; thick: number; /** a war dog: hanging ears, blunt muzzle, a spiked collar and a cloth of this colour */ coat?: RGB }): Fig {
   const f = new Fig(W, H, -1);
   const d = back ? -1 : 1;
   const s = o.size;
@@ -57,6 +62,13 @@ function quad(k: Frame, back: boolean, o: { fur: RGB; belly: RGB; eye: RGB; size
     const a = P(0, 7.5, 14.5 - crouch * 1.3 + (st ? 2 : 0));
     const b = P(0, -7.5, 14 - crouch * 0.4);
     f.paint(cap(a[0], a[1], 6 * s * o.thick, b[0], b[1], 5.2 * s * o.thick), fur, { fold: strands });
+    if (o.coat !== undefined) {
+      const c = ramp(o.coat);
+      const hem = ramp(0xf0d890);
+      const q: Pt[] = [P(0, -7, 20.4 - crouch * 0.6), P(0, 6, 20.8 - crouch * 1.2), P(4.6, 6.4, 15 - crouch), P(4.8, 5, 9.6 - crouch * 0.6), P(4.8, -6, 9.4), P(4.4, -8, 15)];
+      f.paint(poly(q, 0.75), c, { fold: (x, y) => (Math.sin(x * 0.9 + y * 0.2) > 0.86 ? -1 : 0) });
+      f.line(q[3][0], q[3][1] - 1, q[4][0], q[4][1] - 1, hem, 4);
+    }
     if (!back) f.paint(ell(a[0] - 1, a[1] + 3 * s, 3.4 * s, 3 * s), pale, { soft: true });
     if (o.mane !== undefined) for (let i = -8; i < 9; i += 2) { const q = P(0, i, 19 * (0.92 + o.thick * 0.06) - crouch); f.paint(poly([[q[0] - 2.4 * s, q[1] + 3 * s], [q[0] - 1.6 * s, q[1] - 3 * s], [q[0] + 2 * s, q[1] + 3 * s]]), ramp(o.mane!)); }
   }]);
@@ -70,13 +82,19 @@ function quad(k: Frame, back: boolean, o: { fur: RGB; belly: RGB; eye: RGB; size
   items.push([D(0, 13) + 1.5, () => {
     const low = k === 'wind' ? 4 : k === 'cast1' || k === 'cheer' ? -5 : k === 'hurt' ? 2 : 0;
     const [hx, hy] = P(0, 13.5, (o.tusk ? 14.5 : 19) - crouch - low);
-    for (const e of [-1, 1]) f.paint(poly([[hx + e * 4.6 * s - 1.6 * s, hy - 2.4 * s], [hx + e * 5.2 * s, hy - 8.6 * s], [hx + e * 4.4 * s + 2 * s, hy - 1.8 * s]]), fur, { d: e > 0 ? -1 : 0 });
+    if (o.coat !== undefined) {
+      const [cx0, cy0] = P(0, 10.4, 16.4 - crouch - low * 0.5);
+      f.paint(cap(cx0 - 3.6 * s, cy0 - 1.6 * s, 1.9 * s, cx0 + 2.6 * s, cy0 + 2.6 * s, 1.9 * s), ramp(0x7a1c26));
+      for (const t of [0, 0.35, 0.7, 1]) f.px(cx0 + (-3.6 + 6.2 * t) * s, cy0 + (-2 + 4.2 * t) * s, 0xe8ecf4);
+    } else for (const e of [-1, 1]) f.paint(poly([[hx + e * 4.6 * s - 1.6 * s, hy - 2.4 * s], [hx + e * 5.2 * s, hy - 8.6 * s], [hx + e * 4.4 * s + 2 * s, hy - 1.8 * s]]), fur, { d: e > 0 ? -1 : 0 });
     f.paint(ell(hx, hy, 6 * s, 5.4 * s), fur, { fold: strands });
-    if (back) return;
+    const flop = () => { for (const e of [-1, 1]) f.paint(poly([[hx + e * 3 * s, hy - 4.4 * s], [hx + e * 6.6 * s, hy - 4 * s], [hx + e * 7.4 * s, hy + 1.6 * s], [hx + e * 4.8 * s, hy + 0.4 * s]]), fur, { d: -1 }); };
+    if (back) return o.coat !== undefined ? flop() : undefined;
     const up = k === 'cast1' || k === 'cheer' ? -4 : 0;
     const [mx, my] = [hx + 4.6 * s, hy + (2.6 + up) * s];
     f.paint(cap(hx + 1.6 * s, hy + 1.4 * s, 3.4 * s, mx, my, 2.3 * s), pale, {});
     f.paint(ell(mx + 1.6 * s, my - 0.8 * s, 1.4 * s, 1.1 * s), ramp(0x241c24));
+    if (o.coat !== undefined) flop();
     if (k === 'strike' || k === 'cast1') f.paint(cap(hx + 2 * s, hy + 4.6 * s, 1.6 * s, mx, my + 3.4 * s, 1.2 * s), ramp(0x8a3038)), f.px(mx, my + 1.8 * s, 0xf8f4e8), f.px(mx - 2, my + 1.8 * s, 0xf8f4e8);
     if (o.tusk) for (const e of [0, 1]) f.paint(cap(hx + (3 + e * 2.4) * s, hy + 4.2 * s, 1, hx + (4.6 + e * 2.6) * s, hy + 0.6 * s, 0.7), ramp(0xf0e8d0));
     for (const e of [-1.6, 2.6]) f.px(hx + e * s, hy - 0.8 * s, k === 'hurt' ? 0x1a1018 : o.eye), f.px(hx + e * s + 1, hy - 0.8 * s, 0x1a1018);
@@ -137,6 +155,7 @@ const MAKE: Record<string, { draw: (k: Frame, back: boolean) => Fig; ppu: number
   'mon:wolf': { draw: (k, b) => quad(k, b, { fur: 0x6a7078, belly: 0xb4b0a8, eye: 0xf0d050, size: 0.95, thick: 0.92 }), ppu: 41, tall: 1.05 },
   'mon:alpha': { draw: (k, b) => quad(k, b, { fur: 0x9a9c9c, belly: 0xdcd8d0, eye: 0xf08040, size: 1.22, mane: 0xc4c4c0, thick: 1.02 }), ppu: 41, tall: 1.3 },
   'mon:boar': { draw: (k, b) => quad(k, b, { fur: 0x6a4a38, belly: 0x8a6a54, eye: 0xf06040, size: 1.05, mane: 0x3a5a34, tusk: true, thick: 1.28 }), ppu: 41, tall: 1.1 },
+  'mon:hound': { draw: (k, b) => quad(k, b, { fur: 0x8a6240, belly: 0x3a2a28, eye: 0xf0c860, size: 1.1, thick: 0.98, coat: 0x9c3038 }), ppu: 41, tall: 1.1 },
   'mon:sallow': { draw: (k, b) => sallow(k, b, { tall: 1, bulk: 1, arm: 1, tone: 0xa8ccc8 }), ppu: 40, tall: 1.4 },
   'mon:sallowtall': { draw: (k, b) => sallow(k, b, { tall: 1.42, bulk: 1.05, arm: 1.5, tone: 0x9cc0c4 }), ppu: 38, tall: 1.8 },
   'mon:sallowsmall': { draw: (k, b) => sallow(k, b, { tall: 0.7, bulk: 0.8, arm: 0.8, tone: 0xc0dcd4 }), ppu: 42, tall: 1.05 },
@@ -144,6 +163,7 @@ const MAKE: Record<string, { draw: (k: Frame, back: boolean) => Fig; ppu: number
 };
 
 export function beastFrames(look: string): Out {
+  if (look in RIDERS) return rider(look);
   const m = MAKE[look] ?? MAKE['mon:sallow'];
   const frames: PixelCanvas[] = [];
   for (const back of [false, true])
@@ -153,8 +173,21 @@ export function beastFrames(look: string): Out {
     }
   return { frames, ppu: m.ppu, foot: 9, tall: m.tall };
 }
+function rider(look: string): Out {
+  const under = RIDERS[look].under ?? 10;
+  const all = [false, true].flatMap((back) => FRAMES.map((k) => {
+    const d = mounted(look, k === 'ko' ? 'hurt' : k, back);
+    return k === 'ko' ? { canvas: flat(d.canvas, under), glow: d.glow && flat(d.glow, under) } : d;
+  }));
+  const [hx, hy] = mounted(look, 'idle0', false).head;
+  // a rider down to the saddle, a beast with its horns
+  const [l, t, n] = RIDERS[look].look ? [17, 15, 38] : look === 'mon:stag' ? [27, 38, 56] : [24, 18, 44];
+  return { face: [Math.round(hx) - l, Math.round(hy) - t, n], frames: all.map((d) => d.canvas), glow: all[0].glow && all.map((d) => d.glow!), ppu: 41, foot: under - 1, tall: RIDERS[look].tall };
+}
 /** Fallen: sunk down to a heap. */
-function flat(c: PixelCanvas) {
+function flat(c: PixelCanvas, under = 10) {
+  const [W, H] = [c.w, c.h];
+  const GY = H - under;
   const o = new PixelCanvas(W, H);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {

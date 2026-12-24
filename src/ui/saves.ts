@@ -1,7 +1,7 @@
 /** The page with the saved games. */
 import { ROUTE } from '../story/route';
 import { battleOf } from '../story/battles';
-import { clock, read, SLOTS, write, type Game, type Slot } from '../game/save';
+import { clock, keptByHand, read, SLOTS, write, type Game, type Slot } from '../game/save';
 import { CAST } from '../data/cast';
 import { lookOf } from '../rules/party';
 import { faceUrl } from '../view/figures';
@@ -36,15 +36,20 @@ export function openSaves(g: Game | null): Promise<'load' | null> {
           const q = read(s);
           const l = q && saveLine(q);
           return h('div', 'slotrow',
-            h('div', 'sname', s === 'auto' ? 'By itself' : `Save ${s}`),
+            h('div', 'sname', s === 'auto' ? 'Autosave' : `Save ${s}`),
             q && l ? h('div', 'sbody', h('div', '', h('b', '', l.title), h('small', '', l.sub)), h('div', 'sfaces', q.party.map((p) => img(faceUrl(CAST[p.id] ? lookOf(p) : 'man'))))) : h('div', 'sbody', h('small', '', 'Empty')),
             g && s !== 'auto' && button('btn small', async () => {
-              if (q && q.born !== g.born && (await ask('Save over it?', 'Another game is saved here. It will be gone for good.', ['Save over it', 'Keep it'])) !== 0) return;
-              sfx(write(s, g) ? 'ok' : 'no');
+              if (q && q.born !== g.born && (await ask('Save over it?', 'A different game is saved here, and it will be gone for good.', ['Save over it', 'Keep it'])) !== 0) return;
+              const ok = write(s, g);
+              sfx(ok ? 'ok' : 'no');
               draw();
+              if (!ok) await ask('Not saved', 'The browser has no room left for this save, or doesn’t allow this page to keep one.', ['All right']);
             }, 'Save here'),
             q && button('btn small', async () => {
-              if (g && (await ask('Load this one?', 'What has happened since the last save is lost.', ['Load', 'Stay'])) !== 0) return;
+              if (g && (await ask('Load this game?', 'You will lose anything you have done since you last saved.', ['Load', 'Cancel'])) !== 0) return;
+              // from the title: the autosave makes way for the one that is loaded
+              const auto = g || s === 'auto' ? null : read('auto');
+              if (auto && !keptByHand(auto) && (await ask('Load this game?', 'Your latest progress is only in the autosave, and the game you load will replace it. To keep it, choose Continue instead and save in one of the three slots at a camp.', ['Load anyway', 'Cancel'])) !== 0) return;
               pending.load = q;
               out = 'load';
               w.close();

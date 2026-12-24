@@ -1,5 +1,7 @@
 /** The browser check: from the title through the first scene into the first battle, by hand and then on Auto, on to camp and its pages, and back out of a save. */
 import { open } from '../tools/lib';
+import { saveAt } from '../tools/saves';
+import { ROUTE } from '../src/story/route';
 
 const s = await open({ w: 1440, h: 790 });
 const p = s.page;
@@ -14,7 +16,7 @@ async function until(f: (q: Awaited<ReturnType<typeof state>>) => unknown, what:
     const q = await state();
     if (await f(q)) return q!;
     if (await talking()) await p.keyboard.press('Escape');
-    await s.run(ms);
+    await s.run(ms, 40, i % 12 === 11);
   }
   throw new Error(`never happened: ${what}; ${JSON.stringify(await state())}\n${s.errors.join('\n')}`);
 }
@@ -38,11 +40,14 @@ try {
   const d = await until((q) => q?.mode === 'idle', 'the struck turn begins again');
   need(d.active === a.active && d.strikes === c.strikes - 1, 'striking a line goes back to that turn and costs a strike');
   // closing the page in the middle of a battle: Continue goes on from there
-  await p.reload();
-  await p.waitForFunction(() => !!(window as any).__nb?.app.scene.field);
-  await p.evaluate(() => { const a = (window as any).__nb.app; a.manual = true; a.scene.stage.autoQuality = false; });
-  await s.run(400);
-  await p.click('text=Continue');
+  const again = async () => {
+    await p.reload();
+    await p.waitForFunction(() => !!(window as any).__nb?.app.scene.field);
+    await p.evaluate(() => { const a = (window as any).__nb.app; a.manual = true; a.scene.stage.autoQuality = false; });
+    await s.run(400);
+    await p.click('text=Continue');
+  };
+  await again();
   const e = await until((q) => q?.mode === 'idle', 'the battle goes on after a reload');
   need(e.active === a.active && e.strikes === d.strikes, 'a battle is taken up where it was left');
   for (let i = 0; i < 2; i++) await p.keyboard.press('f');
@@ -50,9 +55,13 @@ try {
   await until(async (q) => !q || q.over || (await p.isVisible('.win')), 'the end of the battle on Auto', 250, 1600);
   await s.run(1500);
   need(await p.isVisible('.win.results'), 'the results are shown');
-  await p.click('.win.results .btn.main');
+  // closing the page over the results: the battle stays won, and pays only once
+  const kept = () => p.evaluate(() => { const g = JSON.parse(localStorage.getItem('ninthbridge.save.auto.v1')!); return `${Object.keys(g.done)} ${g.gold} ${g.party.map((h: any) => `${h.level}.${h.xp}`)}`; });
+  const paid = await kept();
+  await again();
   await until(async () => (await p.isVisible('.camp')) && !(await talking()), 'the camp');
   await p.waitForTimeout(500);
+  need((await kept()) === paid, 'a battle won before the page was closed is not fought again');
   for (const [key, win] of [['c', 'company'], ['m', 'shop'], ['v', 'saves']]) {
     await p.keyboard.press(key);
     need(await p.isVisible(`.win.${win}`), `the page “${win}” opens`);
@@ -70,4 +79,19 @@ try {
 } finally {
   if (s.errors.length) console.log(s.errors.slice(0, 5).join('\n'));
   await s.stop();
+}
+// a battle off the road was won, and the page closed before its scene: the newcomer still comes
+const g = saveAt(ROUTE.findIndex((q) => q.k === 'camp' && q.to === 'signal'));
+g.done.wood = { deeds: [], rounds: 6 };
+const t = await open({ storage: { 'ninthbridge.save.auto.v1': JSON.stringify(g) } });
+try {
+  await t.run(300);
+  await t.page.click('text=Continue');
+  for (let i = 0; i < 60 && !(await t.page.isVisible('.camp')); i++) {
+    if (await t.page.evaluate(() => document.body.classList.contains('talking'))) await t.page.keyboard.press('Escape');
+    await t.run(400);
+  }
+  need(await t.page.evaluate(() => JSON.parse(localStorage.getItem('ninthbridge.save.auto.v1')!).party.some((h: { id: string }) => h.id === 'bett')), 'whoever joins after a battle off the road comes even if the page was closed');
+} finally {
+  await t.stop();
 }

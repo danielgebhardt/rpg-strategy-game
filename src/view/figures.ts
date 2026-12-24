@@ -11,6 +11,7 @@ export interface Figure {
   frames: PixelCanvas[];
   /** world height of the head, for bars and numbers */
   tall: number;
+  face?: [number, number, number];
 }
 const PPU = 41;
 const made = new Map<string, Figure>();
@@ -19,7 +20,7 @@ export function figure(look: string): Figure {
   if (!f) {
     if (isBeast(look)) {
       const b = beastFrames(look);
-      f = { sheet: makeSheet(b.frames, b.ppu, b.foot, b.glow), frames: b.frames, tall: b.tall };
+      f = { sheet: makeSheet(b.frames, b.ppu, b.foot, b.glow), frames: b.frames, tall: b.tall, face: b.face };
     } else {
       const frames = personFrames(...lookFor(look));
       f = { sheet: makeSheet(frames, PPU, FOOT), frames, tall: 1.5 };
@@ -42,8 +43,9 @@ export function faceUrl(look: string, flip = false): string {
     let top = 0;
     const [mid, half] = beast ? [c.w / 2, c.w * 0.3] : [c.w / 2 - 1, 5];
     search: for (; top < c.h; top++) for (let x = Math.floor(mid - half); x < mid + half; x++) if (c.data[(top * c.w + x) * 4 + 3] > 200) break search;
-    const n = beast ? Math.min(c.w, Math.round(c.w * 0.62)) : 26;
-    const [x0, y0] = [Math.round(mid - n / 2) + (beast ? Math.round(c.w * 0.1) : 1), Math.max(0, top - 2)];
+    const own = figure(look).face;
+    const n = own ? own[2] : beast ? Math.min(c.w, Math.round(c.w * 0.62)) : 26;
+    const [x0, y0] = own ?? [Math.round(mid - n / 2) + (beast ? Math.round(c.w * 0.1) : 1), Math.max(0, top - 2)];
     const cv = document.createElement('canvas');
     cv.width = cv.height = n;
     const g = cv.getContext('2d')!;
@@ -69,11 +71,13 @@ export function bodyUrl(look: string): string {
     const c = figure(look).frames[0];
     const [x0, w] = c.w > 50 ? [Math.round(c.w / 2) - 25, 50] : [0, c.w];
     const cv = document.createElement('canvas');
+    const h = Math.min(c.h, 72);
+    const y0 = c.h - h;
     cv.width = w;
-    cv.height = c.h;
+    cv.height = h;
     const g = cv.getContext('2d')!;
-    const img = g.createImageData(w, c.h);
-    for (let y = 0; y < c.h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) img.data[(y * w + x) * 4 + k] = c.data[(y * c.w + x + x0) * 4 + k];
+    const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) img.data[(y * w + x) * 4 + k] = c.data[((y + y0) * c.w + x + x0) * 4 + k];
     g.putImageData(img, 0, 0);
     u = cv.toDataURL();
     bodies.set(look, u);

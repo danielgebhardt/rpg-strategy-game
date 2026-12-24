@@ -15,7 +15,7 @@
   `scenesN.ts` (plays in the small language of `script.ts`), `talks.ts` (camp talks), `places.ts` (camps).
 - `src/view/`: the battlefield in 3D. `scene.ts` (camera, picking), `ground.ts`, `things.ts`, `actor.ts`, `overlay.ts` (marks on tiles), `spells.ts` (a `look` per skill), `playback.ts` (plays events).
   Tile = 1 unit, a height step = 0.4. The camera stands at 45° and turns by quarters, so nothing may be flat toward one side only.
-- `src/art/`: people, beasts and portraits drawn pixel by pixel. `src/gfx/`: the renderer, from Dawnshard's HD-2D look.
+- `src/art/`: people, beasts and portraits drawn pixel by pixel. Riders, their horses and the biggest animals are in `riders.ts`: `person` with a `Seat` draws any look sitting down, between the parts of the horse. `Build.tool` draws something else in the place of a weapon. `src/gfx/`: the renderer, from Dawnshard's HD-2D look.
 - `src/game/`: `app.ts` (clock, mouse, keys), `fight.ts` (a battle as it is played), `story.ts` (walks the route: a loss goes back to the last camp of the chapter), `camp.ts`, `stage.ts` (plays scenes), `save.ts` (one autosave and three slots; `mend` puts a save right), `log.ts`, `settings.ts`. `src/ui/`: panels in HTML (`style.css`).
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
 
@@ -28,6 +28,6 @@
 
 ## Checks
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
-- `npx vite build`, then `npx tsx e2e/play.ts` (plays in a browser), `npx tsx tools/look.ts <dir>` (pictures of a battle), `tools/people.ts` and `tools/beasts.ts` (contact sheets).
+- `npx vite build`, then `npx tsx e2e/play.ts` (plays in a browser), `npx tsx tools/look.ts <dir>` (pictures of a battle), `tools/people.ts` and `tools/beasts.ts` (contact sheets). `npx tsx tools/stand.ts <out.png> <look>...` stands any looks on a field at the size they have in a battle.
 - `npx tsx tools/campaign.ts [0]` fights the whole route on paper with the XP and gold a player would have (0 = no side battles). `npx tsx tools/through.ts <from> <to> [dir]` plays any part of the route in a browser on Auto, `tools/shots.ts` takes pictures of any camp page, battle or scene.
   The checks step the game's clock themselves (`window.__nb.app.manual`, `step`).
