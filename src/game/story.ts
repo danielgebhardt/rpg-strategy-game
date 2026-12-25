@@ -5,7 +5,7 @@ import { ROUTE, SIDES, SPOTS, FALLEN, sidesOwed, type Side, type Step } from '..
 import { SCENES } from '../story/scenes';
 import { LIVE } from '../story/live';
 import { newHero } from '../rules/party';
-import { levelFor, type BattleDef } from '../rules/setup';
+import { levelFor, easeFor, type BattleDef } from '../rules/setup';
 import { GEARS, nameOf } from '../data/items';
 import { fieldOf } from '../data/fields';
 import type { App } from './app';
@@ -170,7 +170,7 @@ export class Story {
     // a battle fought again keeps up with the company
     const again = !!g.done[def0.id];
     const def: BattleDef = {
-      ...def0, level: levelFor(def0, g.party, again), beats: again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats,
+      ...def0, level: levelFor(def0, g.party, again), ease: easeFor(def0, g.party), beats: again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats,
       ...(g.lasting ? {
         beats: (again ? def0.beats?.map((q) => ({ ...q, say: undefined })) : def0.beats)?.map((q) => (q.losses ? { ...q, losses: [...q.losses, { kind: 'dead' as const, id: 'joss' }], lossText: q.lossText === undefined ? undefined : withJoss(q.lossText) } : q)),
         losses: [...(def0.losses ?? []), { kind: 'dead' as const, id: 'joss' }], lossText: withJoss(def0.lossText) } : {}),

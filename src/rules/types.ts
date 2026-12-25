@@ -89,6 +89,8 @@ export type AiKind =
   | 'archer'
   /** looks after its own side first */
   | 'healer'
+  /** fights from where it stands and never walks */
+  | 'post'
   /** holds its ground until someone is in reach */
   | 'guard'
   /** goes for the objective (a person, a thing or a tile) before anything else */

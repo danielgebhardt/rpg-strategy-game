@@ -122,7 +122,7 @@ export function think(b: Battle): Plan {
     u.asleep = undefined;
   }
   const [ox, oy] = [u.x, u.y];
-  const spots = b.moved ? [{ x: ox, y: oy, cost: 0, from: -1 }] : [...reach(b, u).values()];
+  const spots = b.moved || ai === 'post' ? [{ x: ox, y: oy, cost: 0, from: -1 }] : [...reach(b, u).values()];
   if (ai === 'runner') return run(b, u, spots);
 
   // whoever must not fall hangs back until the way is clearer
@@ -178,6 +178,7 @@ export function think(b: Battle): Plan {
     }
     return { move: pick, dir: facing(b, u, pick ?? [ox, oy]), score: 0 };
   }
+  if (ai === 'post') return { score: 0, dir: facing(b, u, [ox, oy]) };
   if (ai === 'guard' && u.hp >= u.mhp && !enemies.some((o) => dist(o.x, o.y, ox, oy) <= u.move + u.reach[1] + 1)) return { score: 0, dir: facing(b, u, [ox, oy]) };
   const goal = aimFor(b, u, ai, enemies);
   if (!goal) return { score: 0 };
