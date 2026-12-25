@@ -27,8 +27,8 @@ export const BATTLES3: BattleDef[] = [
       ],
     },
     foes: [
-      { foe: 'wagon', at: 'w', id: 'wagon', dir: 1, side: 'guest', ai: 'still', name: 'Prisoners’ Wagon' }, { foe: 'eastsword', at: 'e', id: 'escort1', dir: 3, side: 'guest', name: 'Escort' }, { foe: 'eastlance', at: 'e', id: 'escort2', dir: 3, side: 'guest', name: 'Escort' },
-      { foe: 'westrider', at: 'r', dir: 1 }, { foe: 'westrider', at: 'r', dir: 1 }, { foe: 'westrider', at: 'r', dir: 1 }, { foe: 'westspear', at: 'r', dir: 1 }, { foe: 'westbow', at: 'b', dir: 1 }, { foe: 'westbow', at: 'b', dir: 3 }, { foe: 'westbow', at: 'b', dir: 1 },
+      { foe: 'wagon', at: 'w', id: 'wagon', dir: 1, side: 'guest', ai: 'still', lv: 9, name: 'Prisoners’ Wagon' }, { foe: 'eastsword', at: 'e', id: 'escort1', dir: 3, side: 'guest', lv: 5, name: 'Escort' }, { foe: 'eastlance', at: 'e', id: 'escort2', dir: 3, side: 'guest', lv: 5, name: 'Escort' },
+      { foe: 'westrider', at: 'r', dir: 1 }, { foe: 'westrider', at: 'r', dir: 1 }, { foe: 'westrider', at: 'r', dir: 1 }, { foe: 'westspear', at: 'r', dir: 1 }, { foe: 'westbow', at: 'b', dir: 1 }, { foe: 'westbow', at: 'b', dir: 3 },
     ],
     goals: [{ kind: 'rout' }], goalText: 'Defeat every rider.', losses: [{ kind: 'dead', id: 'wagon' }], lossText: 'The wagon must not be destroyed. The ledger is locked in it.',
     deeds: [
@@ -37,8 +37,8 @@ export const BATTLES3: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'draught' },
     ],
     beats: [
-      { id: 'east', when: { round: 3 }, come: [{ foe: 'westrider', at: 'p', dir: 3 }, { foe: 'westrider', at: 'p', dir: 3 }], say: [{ who: 'coyle', mood: 'shock', text: 'More of them, from the other end! They’ve been following us since the river!' }] },
-      { id: 'west', when: { round: 5 }, come: [{ foe: 'westrider', at: 'q', dir: 1 }, { foe: 'hound', at: 'q', dir: 1 }, { foe: 'hound', at: 'q', dir: 1 }] },
+      { id: 'east', when: { round: 2 }, come: [{ foe: 'westrider', at: 'p', dir: 3 }, { foe: 'westrider', at: 'p', dir: 3 }], say: [{ who: 'coyle', mood: 'shock', text: 'More of them, from the other end! They’ve been following us since the river!' }] },
+      { id: 'west', when: { felled: 5 }, come: [{ foe: 'westrider', at: 'q', dir: 1, id: 'leader', name: 'Outrider Captain', lv: 1 }, { foe: 'hound', at: 'q', dir: 1 }] },
     ],
     gold: 450,
   },
@@ -109,15 +109,15 @@ export const BATTLES3: BattleDef[] = [
         'wwwwwwwwwwwwwwwwww',
       ],
       z: [
-        '888888888888888888', '866666666666666668', '866666666666666668', '866666666666666668', '888885555555588888', '...8844444444488..', '...33333333333....', '...22222222222....', '...22..1111..22...', '.......1111.......', '.......1111.......', '........11........', '........11........', '..................', '..................',
+        '888888888888888888', '866666666666666668', '866666666666666668', '866666666666666668', '888885555555588888', '...884444444488...', '...33333333333....', '...22222222222....', '...22..1111..22...', '.......1111.......', '.......1111.......', '........11........', '........11........', '..................', '..................',
       ],
       m: [
         '..................', '..................', '........i.........', '..................', '......dddddd......', '......dddddd......', '....e........e....', '..................', '..~..~~....~~..~..', 's.~~~~~....~~~~~.s', 's....~~....~~....s', '.r....~~..~~....r.', 'r..s...~..~..s...r', '....s........s....', '........g.........',
       ],
     },
-    guests: [{ who: 'ilse', at: 'i', dir: 2, ai: 'guard' }],
+    guests: [{ who: 'ilse', at: 'i', dir: 2, ai: 'guard', level: 17 }],
     foes: [
-      { foe: 'pony', at: 'g', id: 'pony', dir: 0 }, { foe: 'eastknight', at: 'e', side: 'guest', name: 'Palace Guard' }, { foe: 'eastknight', at: 'e', side: 'guest', name: 'Palace Guard' },
+      { foe: 'pony', at: 'g', id: 'pony', dir: 0 }, { foe: 'eastknight', at: 'e', side: 'guest', lv: 3, name: 'Palace Guard' }, { foe: 'eastknight', at: 'e', side: 'guest', lv: 3, name: 'Palace Guard' },
       { foe: 'sallowling', at: 's', dir: 0 }, { foe: 'sallowling', at: 's', dir: 0 }, { foe: 'sallowtall', at: 's', dir: 0 }, { foe: 'sallowtall', at: 's', dir: 0 }, { foe: 'sallowchild', at: 's', dir: 0 }, { foe: 'sallowling', at: 's', dir: 0 },
     ],
     prey: 'ilse', tide: { every: 3 },
@@ -129,7 +129,7 @@ export const BATTLES3: BattleDef[] = [
     ],
     beats: [
       { id: 'tune', when: { round: 2 }, say: [{ who: 'pony', text: 'La, la la, la. ...Is she here? Is she still here?' }, { who: 'ilse', mood: 'shock', text: 'I know that tune. How does she know that tune?' }] },
-      { id: 'more', when: { round: 4 }, come: [{ foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowtall', at: 'r', dir: 0 }] },
+      { id: 'more', when: { round: 3 }, come: [{ foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowtall', at: 'r', dir: 0 }] },
       { id: 'near', when: { hp: 'pony', below: 0.33 }, say: [{ who: 'pony', mood: 'sad', text: 'You got big. You weren’t supposed to get big without me.' }] },
     ],
     gold: 520,
@@ -171,7 +171,7 @@ export const BATTLES3: BattleDef[] = [
     ],
     beats: [
       { id: 'mend', when: { round: 2 }, say: [{ who: 'crane', text: 'Look at this joint. You can’t get a knife into it. Nine days, start to finish, in the snow, and nobody ever thanked me.' }, { who: 'tibb', text: 'What did you do with the people? The ones who were tied to it?' }, { who: 'crane', text: 'I do stone, child. I don’t do people.' }] },
-      { id: 'more', when: { round: 5 }, come: [{ foe: 'orderguard', at: 'r', dir: 1 }, { foe: 'sapper', at: 'r', dir: 1, ai: 'bold' }, { foe: 'orderchain', at: 'r', dir: 1 }] },
+      { id: 'more', when: { round: 4 }, come: [{ foe: 'orderguard', at: 'r', dir: 1 }, { foe: 'sapper', at: 'r', dir: 1, ai: 'bold' }, { foe: 'orderchain', at: 'r', dir: 1 }] },
     ],
     gold: 560,
   },
@@ -247,7 +247,7 @@ export const BATTLES3: BattleDef[] = [
     },
     guests: [{ who: 'ilse', at: 'i', dir: 3, lead: true }],
     foes: [
-      { foe: 'corvinhorse', at: 'k', id: 'corvinhorse', dir: 1 }, { foe: 'westshield', at: 's', dir: 1 }, { foe: 'westshield', at: 's', dir: 1 }, { foe: 'westspear', at: 'f', dir: 1 }, { foe: 'westrider', at: 'f', dir: 1 }, { foe: 'westsword', at: 'f', dir: 1 }, { foe: 'westbow', at: 'p', dir: 1 }, { foe: 'westbow', at: 'p', dir: 1 }, { foe: 'westpriest', at: 'm', dir: 1 },
+      { foe: 'corvinhorse', at: 'k', id: 'corvinhorse', dir: 1 }, { foe: 'westshield', at: 's', dir: 1 }, { foe: 'westshield', at: 's', dir: 1 }, { foe: 'westspear', at: 'f', dir: 1 }, { foe: 'westrider', at: 'f', dir: 1 }, { foe: 'westsword', at: 'f', dir: 1 }, { foe: 'westbow', at: 'p', dir: 1 }, { foe: 'westbow', at: 'p', dir: 1 }, { foe: 'westpriest', at: 'm', dir: 1 }, { foe: 'westhalberd', at: 'c', dir: 1 },
     ],
     goals: [{ kind: 'reach', mark: 'x', who: 'ilse' }], goalText: 'Get Princess Ilse to the king’s stone at the far end of the causeway, where both armies can see her.', losses: [{ kind: 'dead', id: 'ilse' }], lossText: 'Princess Ilse must not fall.',
     deeds: [
@@ -257,9 +257,9 @@ export const BATTLES3: BattleDef[] = [
     ],
     beats: [
       { id: 'seen', when: { round: 2 }, say: [{ who: 'ilse', text: 'They have to see my face. I’m going to take my helmet off, and nobody is going to argue with me about it.' }] },
-      { id: 'more', when: { round: 5 }, come: [{ foe: 'westrider', at: 'q', dir: 1 }, { foe: 'westsword', at: 'c', dir: 1 }] },
+      { id: 'more', when: { round: 3 }, come: [{ foe: 'westrider', at: 'q', dir: 1 }, { foe: 'westrider', at: 'q', dir: 1 }] },
       { id: 'who', when: { near: 'corvinhorse', tiles: 3, who: 'ilse' }, say: [{ who: 'corvin', text: 'Turn back, my lady. I don’t know who you are, but you’re brave, and I’d hate to be the one who hurt you.' }, { who: 'ilse', text: 'You taught me to skip stones, Ser Corvin. You let me win.' }, { who: 'corvin', mood: 'sad', text: '...I do always let them win.' }] },
-      { id: 'late', when: { round: 9 }, come: [{ foe: 'westrider', at: 'q', dir: 1 }] },
+      { id: 'late', when: { round: 6 }, come: [{ foe: 'westrider', at: 'q', dir: 1 }, { foe: 'hound', at: 'q', dir: 1 }] },
     ],
     gold: 700,
   },
@@ -328,11 +328,11 @@ export const BATTLES3: BattleDef[] = [
         '77777188888119999999', '77777188888119999999', '77777788888999999999', '77777188888119999999', '77777188888119999999', '17111111111111181111', '16111111111111181111', '66661177777771777777', '66666677777771777777', '66661177777777777777', '66661177777771777777', '66665377777775777777', '11113111111113111111', '11111111111111111111',
       ],
       m: [
-        '..................xx', '..................xx', '.................x..', '.......o........o...', '....................', '....................', '....................', '....................', 'ddd.....j...........', 'dddd......o.........', 'ddd............o....', '....................', '....................', '......r.........r...',
+        '..................xx', '..................xx', '.................x..', '.......o........o...', '....................', '....................', '....................', '....................', 'ddd.................', 'dddd.....jo.........', 'ddd............o....', '....................', '....................', '......r.........r...',
       ],
     },
     foes: [
-      { foe: 'jackdaw', at: 'j', id: 'jackdaw', dir: 1 }, { foe: 'roofer', at: [6, 8], dir: 3 }, { foe: 'roofer', at: [6, 10], dir: 3 }, { foe: 'rooferbow', at: 'o', dir: 3 }, { foe: 'rooferbow', at: 'o', dir: 3 }, { foe: 'roofer', at: 'o', dir: 3 }, { foe: 'rooferbow', at: 'o', dir: 3 },
+      { foe: 'jackdaw', at: 'j', id: 'jackdaw', dir: 1 }, { foe: 'roofer', at: [6, 8], dir: 3 }, { foe: 'roofer', at: [6, 10], dir: 3 }, { foe: 'rooferbow', at: 'o', dir: 3 }, { foe: 'rooferbow', at: 'o', dir: 3 }, { foe: 'roofer', at: 'o', dir: 3 }, { foe: 'rooferbow', at: 'o', dir: 3 }, { foe: 'roofer', at: [8, 8], dir: 3 },
     ],
     prey: '@x',
     goals: [{ kind: 'kill', id: 'jackdaw' }], goalText: 'Catch Jackdaw before she gets over the last roof.', losses: [{ kind: 'reach', mark: 'x' }], lossText: 'If Jackdaw ends a turn on the far corner of the last roof, she is gone.',
