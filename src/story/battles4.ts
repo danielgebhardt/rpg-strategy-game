@@ -8,7 +8,7 @@ const whole = { id: 'whole', text: 'Nobody in the company falls', ok: (b: Battle
 
 export const BATTLES4: BattleDef[] = [
   {
-    id: 'pilgrims', name: 'Pilgrims', chapter: 4, level: 17, mood: 'wetnight', music: 'tension', max: 6, must: ['joss', 'dunstan'], dir: 3,
+    id: 'pilgrims', name: 'Pilgrims', chapter: 4, level: 17, ease: 0.92, mood: 'wetnight', music: 'tension', max: 6, must: ['joss', 'dunstan'], dir: 3,
     map: {
       base: 3,
       t: [
@@ -71,7 +71,7 @@ export const BATTLES4: BattleDef[] = [
         '777777777777666666', '666666666666555555', '666666666666555555', '666666666666555555', '666666666666555555', '666666666666555555', '444455554444444444', '444444444444444444', '444444444444444444', '444444444444444444', '333333333333333333', '333333333333333333', '222222222222222222', '222222222222222222',
       ],
       m: [
-        '..................', '...............u..', '.....n............', '........w.........', '...h.dddd.........', '.......ddddd......', '..................', 'q................q', 'q................q', '......a..a........', '..f..........f....', '......f..f........', '..r....s......r...', '..................',
+        '..................', '...............u..', '.....n............', '....h...w.........', '.....dddd.........', '.......ddddd......', '..................', 'q................q', 'q................q', '......a..a........', '..f..........f....', '......f..f........', '..r....s......r...', '..................',
       ],
     },
     foes: [
@@ -140,7 +140,7 @@ export const BATTLES4: BattleDef[] = [
     gold: 620,
   },
   {
-    id: 'mills', name: 'The Burning Mills', chapter: 4, level: 19, ease: 0.82, mood: 'autumn', music: 'fire', max: 6, must: ['joss'], dir: 3,
+    id: 'mills', name: 'The Burning Mills', chapter: 4, level: 19, ease: 0.78, mood: 'autumn', music: 'fire', max: 6, must: ['joss'], dir: 3,
     map: {
       t: [
         'PP..""""m"""..""m"".PP',
@@ -182,7 +182,7 @@ export const BATTLES4: BattleDef[] = [
     gold: 650,
   },
   {
-    id: 'arches', name: 'Under the Arches', chapter: 4, level: 20, ease: 0.92, mood: 'marsh', music: 'boss', max: 6, must: ['joss'], dir: 0,
+    id: 'arches', name: 'Under the Arches', chapter: 4, level: 20, ease: 0.84, mood: 'marsh', music: 'boss', max: 6, must: ['joss'], dir: 0,
     map: {
       t: [
         '####################',
@@ -210,7 +210,7 @@ export const BATTLES4: BattleDef[] = [
       { foe: 'orderguard', at: 'g', dir: 2 }, { foe: 'orderchain', at: 'g', dir: 2 }, { foe: 'orderguard', at: 'o', dir: 2 }, { foe: 'lampbrother', at: 'o', dir: 2 }, { foe: 'orderchain', at: 'o', dir: 2 },
     ],
     tide: { every: 3 },
-    goals: [{ kind: 'break', ids: ['k1', 'k2', 'k3', 'k4'] }], goalText: 'Break the four kegs under the arches before the fuses burn down.', losses: [{ kind: 'late', rounds: 9 }], lossText: 'The fuses burn down at the end of round 9.',
+    goals: [{ kind: 'break', ids: ['k1', 'k2', 'k3', 'k4'] }], goalText: 'Break the four kegs under the arches before the fuses burn down.', losses: [{ kind: 'late', rounds: 12 }], lossText: 'The fuses burn down at the end of round 12.',
     deeds: [
       { id: 'kell', text: 'Defeat Master Sapper Kell', ok: (b) => !!b.tally['dead:kell'], item: 'cordial' },
       { id: 'dry', text: 'Nobody in the company is swept away', ok: (b) => !b.tally.swept, gold: 600 },
