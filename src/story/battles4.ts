@@ -219,7 +219,6 @@ export const BATTLES4: BattleDef[] = [
     beats: [
       { id: 'fuse', when: { round: 2 }, say: [{ who: 'kell', text: 'Watch your feet! I’ve put little ones all over the place. They’re on a delay. I’m very proud of the delay.' }] },
       { id: 'more', when: { round: 3 }, come: [{ foe: 'sapper', at: 'r', dir: 1, ai: 'bold' }, { foe: 'orderguard', at: 'r', dir: 3 }] },
-      { id: 'last', when: { round: 6 }, come: [{ foe: 'orderchain', at: 'r', dir: 1 }, { foe: 'orderchoir', at: 'r', dir: 3 }] },
     ],
     gold: 650,
   },
