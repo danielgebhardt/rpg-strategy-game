@@ -21,7 +21,7 @@
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
 
 - `src/data/trials.ts`: the test battles on the first page (own maps, a company made by `rules/outfit.ts`, no story, never saved), played by `src/game/trials.ts`; `npx tsx tools/sims.ts trials`, `npx tsx e2e/trials.ts`, `tools/shots.ts <dir> trial:<n>`.
-- `src/story/live.ts`: `LIVE` is the last chapter the game shows. Chapter 3 is written but parked behind it (`battles3.ts`, `scenes3.ts`; camp talks still missing); chapter 4 is planned in `SPOILERS-chapters-3-4.md`.
+- `src/story/live.ts`: `LIVE` is the last chapter the game shows. Chapter 4 is planned in `SPOILERS-chapters-3-4.md`.
 
 ## Rules to keep
 - Permanent losses are chosen at New Game and locked. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
@@ -33,6 +33,7 @@
 ## Checks
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
 - `npx vite build`, then `npx tsx e2e/play.ts` (plays in a browser), `npx tsx tools/look.ts <dir>` (pictures of a battle), `tools/people.ts` and `tools/beasts.ts` (contact sheets). `npx tsx tools/stand.ts <out.png> <look>...` stands any looks on a field at the size they have in a battle.
+- `npx tsx tools/plan.ts <battle|trial> [level] [talents 0|1] [runs]` plays a battle with a player who thinks a turn ahead: tune with this one (it should win nearly always, at 45 to 65% health at the worst moment). `sims.ts` and Auto play much worse.
 - `npx tsx tools/campaign.ts [0]` fights the whole route on paper with the XP and gold a player would have (0 = no side battles). `npx tsx tools/through.ts <from> <to> [dir]` plays any part of the route in a browser on Auto, `tools/shots.ts` takes pictures of any camp page, battle or scene.
   `tools/monkey.ts <battle> [seed]` plays with random clicks and reloads and reports hangs; `tools/hitches.ts <battle>...` lists frames that take too long and how long turns last.
   The checks step the game's clock themselves (`window.__nb.app.manual`, `step`).

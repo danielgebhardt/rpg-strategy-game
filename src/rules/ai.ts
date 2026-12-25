@@ -112,7 +112,8 @@ function peril(b: Battle, u: Unit, x: number, y: number, threat: Map<string, num
   return v;
 }
 
-export function think(b: Battle): Plan {
+/** `all`, if given, collects everything that was weighed up. */
+export function think(b: Battle, all?: Plan[]): Plan {
   const u = byId(b, b.active!)!;
   const ai = u.ai ?? (u.weapon === 'staff' ? 'healer' : u.weapon === 'bow' || u.weapon === 'rod' ? 'archer' : 'bold');
   if (ai === 'still') return { score: 0 };
@@ -132,7 +133,10 @@ export function think(b: Battle): Plan {
   for (const o of enemies) threat.set(o.id, calc(b, o, skillOf('attack'), u).amount * careful);
   const way = road(b, u);
   const pull = u.side === 'hero' ? 1.4 : 4;
-  const on = (x: number, y: number) => (way ? Math.min(60, way.get(at(b.field, x, y)) ?? 60) * pull : 0);
+  // someone who must not fall doesn't run ahead of the others
+  const others = way && dear && enemies.length ? b.units.filter((o) => o !== u && alive(o) && o.side === 'hero').map((o) => way.get(at(b.field, o.x, o.y)) ?? 60).sort((p, q) => p - q) : [];
+  const lead = others.length > 1 ? others[1] : 0;
+  const on = (x: number, y: number) => (way ? Math.max(lead, Math.min(60, way.get(at(b.field, x, y)) ?? 60)) * pull : 0);
   const skills = b.acted ? [] : ['attack', ...u.skills, ...(u.side === 'hero' ? Object.keys(b.bag).filter((k) => b.bag[k] > 0).map((k) => `i_${k}`) : [])].map(skillOf).filter((s) => s && !usable(b, u, s) && s.rule !== 'swap' && s.rule !== 'trap');
   const forced = u.st.find((s) => s.id === 'taunt')?.by;
   let best: Plan = { score: way ? -60 * (pull / 1.4) : 0 };
@@ -158,6 +162,7 @@ export function think(b: Battle): Plan {
         v -= s.mp * mpc + (s.item ? (u.side === 'hero' ? 9 : 4) : 0);
         const safe = s.leap ? peril(b, u, x, y, threat) : bad;
         const total = v - safe - p.cost * 0.12 + (ai === 'archer' ? b.field.z[at(b.field, p.x, p.y)] * 0.35 : 0) + near(b, u) - on(s.leap ? x : p.x, s.leap ? y : p.y);
+        if (v > 1) all?.push({ move: p.x === ox && p.y === oy ? undefined : [p.x, p.y], act: { skill: s.id, x, y }, score: total });
         if (v > 1 && total > best.score + (best.act ? 0 : -999)) best = { move: p.x === ox && p.y === oy ? undefined : [p.x, p.y], act: { skill: s.id, x, y }, score: total };
       }
     }
