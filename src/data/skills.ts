@@ -185,6 +185,16 @@ const DATA: Record<string, Omit<Skill, 'id'>> = {
   f_bound: spell({ name: 'Bound', desc: '', mp: 0, kind: 'phys', on: 'tile', range: [3, 7], vert: 20, leap: true, power: 0.8, look: 'vault' }),
   f_moss: aid({ name: 'Moss', desc: '', mp: 0, range: [0, 0], shape: area(4), give: [{ id: 'regen', turns: 2 }, { id: 'ward', turns: 2 }], look: 'heal' }),
   f_smokebomb: spell({ name: 'Smoke Bomb', desc: '', mp: 4, kind: 'aid', range: [1, 4], shape: area(1), power: undefined, hit: 85, give: [{ id: 'blind', turns: 2 }], look: 'smoke' }),
+  f_spill: spell({ name: 'Spill the Lamp', desc: '', mp: 0, elem: 'fire', range: [1, 5], shape: area(1), power: 1.1, wait: 3, look: 'firebig' }),
+  f_lightrow: spell({ name: 'Light the Row', desc: '', mp: 0, elem: 'fire', range: [1, 5], shape: line(5), power: 1, look: 'fire' }),
+  f_backdraft: spell({ name: 'Backdraft', desc: '', mp: 0, elem: 'fire', range: [0, 0], shape: round(2), power: 0.95, push: 2, look: 'firebig' }),
+  f_latecharge: spell({ name: 'Delayed Charge', desc: '', mp: 0, elem: 'fire', kind: 'phys', range: [2, 6], shape: area(1), power: 1.5, push: 1, sure: true, wait: 5, look: 'firebig' }),
+  f_shortfuse: spell({ name: 'Short Fuse', desc: '', mp: 0, elem: 'fire', kind: 'phys', range: [1, 4], power: 1, push: 2, look: 'fire' }),
+  f_lockup: spell({ name: 'Under Lock and Key', desc: '', mp: 0, kind: 'phys', range: [1, 3], power: 0.75, pull: 2, give: [{ id: 'pinned', turns: 1 }, { id: 'hush', turns: 1 }], look: 'hook' }),
+  f_ladle: spell({ name: 'Soup', desc: '', mp: 3, kind: 'heal', on: 'ally', range: [0, 3], power: 1, look: 'heal' }),
+  f_roadcut: blow({ name: 'King’s Road Cut', desc: '', mp: 0, power: 1.25, look: 'slash' }),
+  f_bullrush: spell({ name: 'Bull Rush', desc: '', mp: 0, kind: 'phys', range: [1, 4], shape: line(4), power: 1.4, push: 3, wait: 2, look: 'bash' }),
+  f_lastcall: spell({ name: 'Wait for Me', desc: '', mp: 0, elem: 'dark', range: [1, 5], shape: line(5), power: 0.85, pull: 3, look: 'dark' }),
   f_hush: spell({ name: 'Finger to the Lips', desc: '', mp: 4, kind: 'aid', range: [1, 4], power: undefined, hit: 85, give: [{ id: 'hush', turns: 2 }], look: 'dark' }),
 };
 

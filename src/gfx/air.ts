@@ -1,10 +1,10 @@
-/** Things in the air: motes, petals, leaves, snow, embers, fireflies, chimney smoke, lamp glows and shafts of light. */
+/** Things in the air: motes, petals, leaves, snow, rain, embers, fireflies, chimney smoke, lamp glows and shafts of light. */
 import * as THREE from 'three';
 import { U } from './patch';
 
-export type Weather = 'motes' | 'petals' | 'leaves' | 'snow' | 'embers' | 'fireflies' | 'spores' | 'ash';
+export type Weather = 'motes' | 'petals' | 'leaves' | 'snow' | 'embers' | 'fireflies' | 'spores' | 'ash' | 'rain';
 
-const W: Record<Weather, { n: number; size: number; colors: number[]; vel: [number, number, number]; sway: number; glow: number; box: [number, number, number]; tw?: number }> = {
+const W: Record<Weather, { n: number; size: number; colors: number[]; vel: [number, number, number]; sway: number; glow: number; box: [number, number, number]; tw?: number; streak?: boolean }> = {
   motes: { n: 90, size: 0.035, colors: [0xffecc0, 0xfff8e0], vel: [0.12, 0.05, 0.04], sway: 0.4, glow: 1.4, box: [16, 5, 22], tw: 1 },
   petals: { n: 50, size: 0.065, colors: [0xf8c8d0, 0xf4e4b8, 0xffffff], vel: [0.7, -0.35, 0.25], sway: 0.6, glow: 0.8, box: [18, 7, 26] },
   leaves: { n: 90, size: 0.12, colors: [0xd88830, 0xc05a24, 0xe8b440], vel: [0.8, -0.5, 0.2], sway: 0.8, glow: 0.7, box: [18, 8, 26] },
@@ -12,6 +12,7 @@ const W: Record<Weather, { n: number; size: number; colors: number[]; vel: [numb
   embers: { n: 130, size: 0.06, colors: [0xff8030, 0xffc060, 0xff5020], vel: [0.25, 0.7, 0], sway: 0.4, glow: 3.4, box: [16, 6, 24], tw: 1 },
   fireflies: { n: 70, size: 0.08, colors: [0xd8ff80, 0xffe880], vel: [0.1, 0.04, 0.06], sway: 1.1, glow: 3.2, box: [18, 3, 26], tw: 3 },
   spores: { n: 130, size: 0.055, colors: [0x70ffd0, 0x90d8ff, 0xc0ffb0], vel: [0.06, 0.12, 0.02], sway: 0.6, glow: 2.4, box: [16, 4, 24], tw: 2 },
+  rain: { n: 520, size: 0.6, colors: [0x9ab4d8, 0xc4d4ec, 0x7c96c0], vel: [0.9, -10.5, 0.3], sway: 0, glow: 0.8, box: [20, 10, 28], streak: true },
   ash: { n: 160, size: 0.07, colors: [0x8a8080, 0xb0a498, 0xff9050], vel: [0.4, -0.35, 0.1], sway: 0.5, glow: 0.9, box: [18, 8, 26] },
 };
 
@@ -44,7 +45,9 @@ export function weather(kind: Weather, amount = 1): THREE.Points {
         vec3 q = (p-o)/uBox; vA = smoothstep(0.0,0.12,q.x)*smoothstep(1.0,0.88,q.x)*smoothstep(0.0,0.1,q.y)*smoothstep(1.0,0.85,q.y);
         vA *= smoothstep(9.5,5.0,abs(p.z-uFocus.z)); if (uTw>0.0) vA *= pow(0.5+0.5*sin(uTime*uTw*(0.6+aSeed)+aSeed*90.0), 1.0+uTw*0.6);
         vC = color; vS = aSeed; vec4 mv = viewMatrix*vec4(p,1.0); vA *= smoothstep(0.55, 0.8, -mv.z / distance(cameraPosition, uFocus)); gl_Position = projectionMatrix*mv; gl_PointSize = max(1.5, uSize*(0.7+aSeed*0.6)*uPx/-mv.z); }`,
-    fragmentShader: `varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC, vA); }`,
+    fragmentShader: d.streak
+      ? `varying vec3 vC; varying float vA; void main(){ vec2 q = gl_PointCoord-0.5; if (abs(q.x + q.y*0.09) > 0.035) discard; gl_FragColor = vec4(vC, vA*0.5*(1.0-2.0*abs(q.y))); }`
+      : `varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC, vA); }`,
   });
   const p = new THREE.Points(g, m);
   p.frustumCulled = false;

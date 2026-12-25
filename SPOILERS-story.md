@@ -1,7 +1,7 @@
 # SPOILERS: the whole story of The Ninth Bridge
 
 **Daniel: stop here if you want to play it fresh.** Everything below gives away the plot, start to end.
-Chapters 1 to 3 are built. Chapter 4 is planned scene by scene in `SPOILERS-chapters-3-4.md`. Chapters 5 to 10 are the plan.
+Chapters 1 to 4 are built (3 and 4 scene by scene in `SPOILERS-chapters-3-4.md`). Chapters 5 to 10 are the plan.
 
 ## The idea in one paragraph
 
@@ -86,7 +86,7 @@ First Bridge "was mended" the winter the king died: it stood open for nine days,
 Battles: a tournament that turns real; the river gate under the palace; a duel of champions that Averil must fight against her own commander. New jobs: Duelist, Banneret.
 Ends with Ilse giving Joss leave to cross the lines, and Wren refusing to speak to him.
 
-## Chapter 4: The Millbridge Fire (plan)
+## Chapter 4: The Millbridge Fire (built)
 
 Back west, over the Third Bridge, in disguise. Dunstan goes home. His mother is kind to the stranger. He mends their gate and leaves. Meanwhile the Order's sappers and Roderic's army arrive at Millbridge,
 and this time the party finds the powder in time, and loses the bridge anyway because the townspeople themselves break it, to keep the war out.
