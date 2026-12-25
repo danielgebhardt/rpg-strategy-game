@@ -1,7 +1,8 @@
 /** The game from the outside in: the clock, the mouse and the keys, and which screen is up. */
 import { Scene } from '../view/scene';
 import { Talk } from '../ui/talk';
-import { startTips } from '../ui/tips';
+import { HOLD, startTips } from '../ui/tips';
+import { startTouch } from '../ui/touch';
 import { onSettings } from '../ui/pages';
 import { Win } from '../ui/window';
 import { loadSettings, settings } from './settings';
@@ -11,6 +12,8 @@ import { Story } from './story';
 export interface Board {
   move(px: number, py: number): void;
   tap(px: number, py: number): void;
+  /** a finger held down: what is there? */
+  hold?(px: number, py: number): void;
   /** a right click or Escape: true if there was something to step back from */
   back(): boolean;
   key(e: KeyboardEvent): boolean;
@@ -20,6 +23,9 @@ export interface Board {
   /** played at the speed the player chose */
   readonly timed: boolean;
 }
+
+/** how far two fingers have to turn before the view does (radians) */
+const TWIST = 0.6;
 
 declare global {
   interface Window {
@@ -45,6 +51,7 @@ export class App {
     this.scene = new Scene(this.view);
     this.talk = new Talk(this.ui);
     startTips(this.ui);
+    startTouch(this.ui);
     const apply = () => {
       this.scene.stage.saver = settings.saver;
       this.scene.shakes = settings.shake;
@@ -88,32 +95,89 @@ export class App {
   private mouse() {
     const v = this.view;
     let down: { x: number; y: number; b: number; moved: boolean } | null = null;
+    /** fingers on the field */
+    const fingers = new Map<number, { x: number; y: number }>();
+    /** how two of them stand: the middle, how far apart, at what angle, and how far they have turned since the view last did, and whether it has already */
+    let two: { x: number; y: number; far: number; at: number; turned: number; again: boolean } | null = null;
+    let hold = 0;
+    const span = () => {
+      const [a, b] = [...fingers.values()];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, far: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), at: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
     v.addEventListener('contextmenu', (e) => e.preventDefault());
+    // the browser sends a click after a finger is lifted, to whatever has come up there in the meantime: a touch that began on the field presses no button
+    let field = false;
+    window.addEventListener('pointerdown', (e) => (field = e.pointerType === 'touch' && v.contains(e.target as Node)), true);
+    window.addEventListener('click', (e) => field && !v.contains(e.target as Node) && (e.stopPropagation(), e.preventDefault()), true);
     v.addEventListener('pointerdown', (e) => {
-      down = { x: e.clientX, y: e.clientY, b: e.button, moved: false };
       v.setPointerCapture(e.pointerId);
+      clearTimeout(hold);
+      if (e.pointerType === 'touch') {
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size > 1) {
+          down = null;
+          two = fingers.size === 2 ? { ...span(), turned: 0, again: false } : null;
+          return;
+        }
+        hold = window.setTimeout(() => {
+          if (!down || down.moved || this.talk.busy || !this.fight?.hold) return;
+          this.fight.hold(down.x, down.y);
+          down = null;
+        }, HOLD);
+      }
+      down = { x: e.clientX, y: e.clientY, b: e.button, moved: false };
     });
     v.addEventListener('pointermove', (e) => {
+      const f = fingers.get(e.pointerId);
+      if (f) [f.x, f.y] = [e.clientX, e.clientY];
+      if (two) {
+        if (fingers.size !== 2 || !this.fight) return;
+        const n = span();
+        let d = n.at - two.at;
+        if (d > Math.PI) d -= 2 * Math.PI;
+        if (d < -Math.PI) d += 2 * Math.PI;
+        let turned = two.turned + d;
+        let again = two.again;
+        // a second quarter takes twice as much, so that one good twist doesn't turn it too far, or back
+        if (Math.abs(turned) > (again ? 2 * TWIST : TWIST)) {
+          this.scene.spin(turned > 0 ? -1 : 1);
+          turned = 0;
+          again = true;
+        }
+        this.scene.pinch(n.far / two.far, n.x, n.y, n.x - two.x, n.y - two.y);
+        two = { ...n, turned, again };
+        return;
+      }
       if (down) {
         const [dx, dy] = [e.clientX - down.x, e.clientY - down.y];
-        if (!down.moved && Math.hypot(dx, dy) < 7) return;
+        // a finger is never as still as a mouse
+        if (!down.moved && Math.hypot(dx, dy) < (f ? 12 : 7)) return;
         down.moved = true;
+        clearTimeout(hold);
         if (this.fight) this.scene.pan(dx, dy);
         down.x = e.clientX;
         down.y = e.clientY;
         return;
       }
-      this.fight?.move(e.clientX, e.clientY);
+      if (!f) this.fight?.move(e.clientX, e.clientY);
     });
-    v.addEventListener('pointerup', (e) => {
+    const lift = (e: PointerEvent) => {
+      clearTimeout(hold);
+      fingers.delete(e.pointerId);
+      // the finger that is still down after a pinch neither drags nor taps
+      if (fingers.size < 2) two = null;
       const d = down;
       down = null;
+      return d;
+    };
+    v.addEventListener('pointerup', (e) => {
+      const d = lift(e);
       if (!d || d.moved || this.talk.busy) return;
       if (d.b === 2) {
         this.fight?.back();
       } else if (d.b === 0) this.fight?.tap(e.clientX, e.clientY);
     });
-    v.addEventListener('pointercancel', () => (down = null));
+    v.addEventListener('pointercancel', lift);
     v.addEventListener('wheel', (e) => {
       e.preventDefault();
       // two fingers pinched on a trackpad arrive as a wheel with Ctrl held, in much smaller steps

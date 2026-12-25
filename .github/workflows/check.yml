@@ -16,3 +16,4 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx tsx e2e/play.ts
+      - run: npx tsx e2e/phone.ts 1

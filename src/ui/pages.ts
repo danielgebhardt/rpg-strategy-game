@@ -4,6 +4,7 @@ import { sfx } from '../audio';
 import { STATUS } from '../data/words';
 import { button, h, set } from './dom';
 import { Win } from './window';
+import { canFull, goFull, isFull, leaveFull, said, touch } from './touch';
 
 let changed: () => void = () => {};
 export const onSettings = (f: () => void) => (changed = f);
@@ -31,17 +32,26 @@ export function openSettings() {
       w.body,
       row('Music', '', ...pick('music', vol)),
       row('Sounds', '', ...pick('sound', vol)),
-      row('Battle speed', 'Also F during a battle', ...pick('speed', [[1, '×1'], [2, '×2'], [4, '×4']])),
-      row('Confirm orders', 'A second click before anyone attacks or uses a skill', ...pick('confirm', [[true, 'On'], [false, 'Off']])),
+      row('Battle speed', said('Also F during a battle', ''), ...pick('speed', [[1, '×1'], [2, '×2'], [4, '×4']])),
+      row('Confirm orders', said('A second click before anyone attacks or uses a skill', 'A second tap before anyone walks, attacks or uses a skill'), ...pick('confirm', [[true, 'On'], [false, 'Off']])),
       row('Facing', 'At the end of a turn', ...pick('autoFace', [[false, 'I choose'], [true, 'Toward the danger']])),
       row('Text', 'How fast people talk', ...pick('text', [[40, 'Slow'], [60, 'Normal'], [120, 'Fast'], [0, 'At once']])),
       row('Screen shake', '', ...pick('shake', [[true, 'On'], [false, 'Off']])),
-      row('Battery saver', 'Simpler picture, for a cooler and quieter laptop', ...pick('saver', [[false, 'Off'], [true, 'On']])),
+      row('Battery saver', said('Simpler picture, for a cooler and quieter laptop', 'Simpler picture, for a longer battery and a cooler phone'), ...pick('saver', [[false, 'Off'], [true, 'On']])),
+      touch() && canFull() && row('Full screen', '', button(`opt${isFull() ? ' on' : ''}`, () => {
+        if (isFull()) leaveFull();
+        else void goFull();
+        w.close();
+      }, isFull() ? 'Leave' : 'Fill the screen')),
     );
   };
   draw();
 }
 
+const FINGERS: [string, string][] = [
+  ['Tap', 'Show what would happen'], ['Tap again', 'Do it'], ['Hold a finger down', 'Read about a person, a tile or a button'], ['Tap a card', 'More about them, or less'],
+  ['Drag', 'Move the view'], ['Two fingers, pinch', 'Closer, further away'], ['Two fingers, turn', 'Turn the view'], ['Back', 'One step back'],
+];
 const PAGES: [string, () => Node[]][] = [
   ['Turns', () => [
     h('p', '', 'Everyone acts when their turn comes, and fast people come around more often. The bar along the top shows who is next, about fourteen turns ahead.'),
@@ -64,8 +74,8 @@ const PAGES: [string, () => Node[]][] = [
     h('p', '', 'Each battle also has three deeds. They are never needed to win. Each one pays a little extra.'),
   ]],
   ['Conditions', () => [h('div', 'grid2', Object.values(STATUS).map((s) => h('div', '', h('span', `st ${s.bad ? 'bad' : 'good'}`, s.icon, ' ', s.name), h('small', '', s.desc))))]],
-  ['Keys', () => [
-    h('div', 'keys2', ([['Click', 'Walk, attack, choose'], ['Right click, Esc', 'One step back'], ['1 to 9', 'Attack and skills'], ['I', 'Items'], ['Space', 'End the turn'], ['Enter', 'Go ahead'], ['Z, Delete', 'Take the walk back'], ['Arrows', 'Move the cursor'], ['Tab', 'Next foe'], ['Q, E', 'Turn the view'], ['W A S D, drag', 'Move the view'], ['Wheel, + and −', 'Closer, further away'], ['C', 'Back to whose turn it is'], ['G', 'Show where foes can hit'], ['F', 'Battle speed'], ['T', 'Auto'], ['L', 'The Ledger']] as [string, string][]).flatMap(([k, t]) => [h('kbd', '', k), h('span', '', t)])),
+  [said('Keys', 'Touch'), () => [
+    h('div', 'keys2', (touch() ? FINGERS : [['Click', 'Walk, attack, choose'], ['Right click, Esc', 'One step back'], ['1 to 9', 'Attack and skills'], ['I', 'Items'], ['Space', 'End the turn'], ['Enter', 'Go ahead'], ['Z, Delete', 'Take the walk back'], ['Arrows', 'Move the cursor'], ['Tab', 'Next foe'], ['Q, E', 'Turn the view'], ['W A S D, drag', 'Move the view'], ['Wheel, + and −', 'Closer, further away'], ['C', 'Back to whose turn it is'], ['G', 'Show where foes can hit'], ['F', 'Battle speed'], ['T', 'Auto'], ['L', 'The Ledger']] as [string, string][]).flatMap(([k, t]) => [h('kbd', '', k), h('span', '', t)])),
   ]],
 ];
 export function openHelp(first = 0) {

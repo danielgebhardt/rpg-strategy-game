@@ -268,10 +268,13 @@ export class Scene {
       }
     return out;
   }
+  /** px the panels take at the sides, the foot and the top */
+  panels = { side: 40, foot: 88, top: 100 };
   /** What the panels leave of the screen, in the same measure. */
   private room(): [number, number, number, number] {
     const { cssW: w, cssH: h } = this.stage;
-    return [-1 + 40 / w, 1 - 40 / w, -1 + (2 * 88) / h, 1 - (2 * 100) / h];
+    const p = this.panels;
+    return [-1 + p.side / w, 1 - p.side / w, -1 + (2 * p.foot) / h, 1 - (2 * p.top) / h];
   }
   /** Where to stand so that nobody is under a panel: right in the middle if all of the field fits, else no further from the action than need be. */
   private frame(x: number, y: number, top: number): THREE.Vector3 {
@@ -329,9 +332,20 @@ export class Scene {
     this.yawTo = Math.PI / 4 + this.turn * Q;
     this.again();
   }
+  /** the closest the view goes: nearer on a small screen */
+  closest = 1.75;
   zoomBy(k: number) {
-    this.zoom = clamp(this.zoom * k, 0.5, 1.75);
+    this.zoom = clamp(this.zoom * k, 0.5, this.closest);
     this.again();
+  }
+  /** Two fingers: closer or further by `k` around the spot between them, which has moved by so many pixels. The view follows at once. */
+  pinch(k: number, x: number, y: number, dx: number, dy: number) {
+    const s = this.stage;
+    const was = this.zoom;
+    this.zoom = clamp(this.zoom * k, 0.5, this.closest);
+    const r = this.zoom / was;
+    s.dist = this.distTo();
+    this.pan(dx + (x - s.cssW / 2) * (1 - r), dy + (y - s.cssH / 2) * (1 - r));
   }
   private distTo() {
     return (this.battle ? this.battleDist() : NEAR) / this.zoom;
