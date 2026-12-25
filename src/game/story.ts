@@ -23,6 +23,7 @@ import { playMusic, sfx } from '../audio';
 import { lookOf } from '../rules/party';
 import { lookOfVoice } from '../ui/portrait';
 import { ask, Win } from '../ui/window';
+import { phone } from '../ui/touch';
 
 /** With lasting losses, Joss falling loses every battle. */
 const withJoss = (text = '') => (text.includes('Joss must not fall') ? text : [text, 'Joss must not fall.'].filter(Boolean).join(' '));
@@ -189,7 +190,7 @@ export class Story {
         struck: () => void g.strikes++,
       });
       app.fight = f;
-      app.scene.zoom = 1;
+      app.scene.zoom = phone() ? 1.4 : 1;
       await fade(false, 350);
       const e = await f.run();
       from = undefined;

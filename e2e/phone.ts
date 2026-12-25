@@ -1,6 +1,7 @@
 /** The browser check of a phone held sideways: a test battle opened, set up and played with fingers only. `npx tsx e2e/phone.ts [n] [--size=844x390] [--shots=<dir>]` */
 import { mkdirSync } from 'node:fs';
 import { open } from '../tools/lib';
+import { misfits } from './fits';
 
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
 const n = Number(process.argv[2]) || 1;
@@ -70,20 +71,8 @@ const walks = async (near: number[]) => p.evaluate((near) => {
   const f = (window as any).__nb.app.fight;
   return f.walks().sort((a: number[], b: number[]) => Math.hypot(a[0] - near[0], a[1] - near[1]) - Math.hypot(b[0] - near[0], b[1] - near[1])) as [number, number][];
 }, near);
-/** nothing on the page may stick out of it, or be too small to press */
 const fits = async (what: string) => {
-  const bad = await p.evaluate(() => {
-    const out: string[] = [];
-    for (const e of document.querySelectorAll<HTMLElement>('.hud button, .hud .card.on, .hud .strip, .hud .goalbox, .win')) {
-      const r = e.getBoundingClientRect();
-      if (!r.width || getComputedStyle(e).visibility === 'hidden' || e.closest('.card')?.classList.contains('open')) continue;
-      const name = `${e.className} "${e.textContent?.slice(0, 20)}" ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`;
-      if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`off the screen: ${name}`);
-      if (e.tagName === 'BUTTON' && (r.height < 38 || r.width < 38)) out.push(`too small: ${name}`);
-      if (e.scrollWidth > e.clientWidth + 1 && e.tagName === 'BUTTON') out.push(`text cut: ${name}`);
-    }
-    return out;
-  });
+  const bad = await misfits(p);
   must(!bad.length, `${what} fits${bad.length ? `: ${bad.join('; ')}` : ''}`);
 };
 

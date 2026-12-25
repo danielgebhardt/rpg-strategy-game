@@ -4,7 +4,6 @@ import type { Battle } from '../rules/types';
 import { sfx } from '../audio';
 import { button, h, set } from './dom';
 import { Win } from './window';
-import { goFull, phone } from './touch';
 
 export function openTrials(): Promise<Trial | null> {
   return new Promise((r) => {
@@ -15,7 +14,6 @@ export function openTrials(): Promise<Trial | null> {
       h('p', 'lead', 'Each one has its own map and a company made up for it. Your saved games aren’t touched.'),
       h('div', 'two', TRIALS.map((t) => button('lcard', () => {
         got = t;
-        if (phone()) void goFull();
         sfx('ok');
         w.close();
       }, h('h3', '', t.def.name), h('p', '', t.about), h('small', '', `Level ${t.def.level}, ${t.def.max} of yours against ${t.def.foes.length + (t.def.beats ?? []).reduce((a, q) => a + (q.come?.length ?? 0), 0)}`)))),
