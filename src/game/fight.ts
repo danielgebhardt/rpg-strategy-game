@@ -49,7 +49,7 @@ export interface FightOpts {
   keep?: (b: Battle, book: Entry[]) => void;
   /** strikes used up in this battle, whenever one is */
   struck?: () => void;
-  lessons?: { at: number; title: string; text: string }[];
+  lessons?: { at: number; title: string; text: string; finger?: string }[];
 }
 export type FightEnd = { how: 'won' | 'again' | 'leave'; b: Battle };
 
@@ -1034,7 +1034,7 @@ export class Fight {
   private lesson() {
     const l = this.o.lessons?.find((q) => q.at === this.heroTurns);
     if (!l) return;
-    set(this.lessonEl, h('b', '', l.title), h('p', '', l.text), button('btn small', () => this.lessonEl.classList.remove('on'), 'Got it'));
+    set(this.lessonEl, h('b', '', l.title), h('p', '', said(l.text, l.finger ?? l.text)), button('btn small', () => this.lessonEl.classList.remove('on'), 'Got it'));
     this.lessonEl.classList.add('on');
   }
 

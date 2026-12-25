@@ -12,6 +12,7 @@ import { sfx } from '../audio';
 import { give, type Game } from '../game/save';
 import { bar, button, h, img, set } from './dom';
 import { tip } from './tips';
+import { touch } from './touch';
 import { ask, Win } from './window';
 
 const STATS: [keyof Sheet & string, string, string][] = [
@@ -124,14 +125,22 @@ export function openCompany(g: Game, first?: string, changed: () => void = () =>
           [...options(g, who, slot), null].map((it) => {
             if (!it && !who.gear[slot!]) return null;
             const b = button('gopt', () => {
+              // with a finger the first tap compares
+              if (touch() && over !== it) {
+                over = it;
+                for (const e of b.parentElement!.children) e.classList.toggle('on', e === b);
+                sfx('tick');
+                return stats();
+              }
               wear(g, who, slot!, it?.id);
               over = undefined;
               sfx('ok');
               changed();
               draw();
             }, h('b', '', it?.name ?? 'Take it off'), it && h('small', '', gearLine(it)), it && h('p', '', it.desc));
-            b.addEventListener('pointerenter', () => ((over = it), stats()));
-            b.addEventListener('pointerleave', () => ((over = undefined), stats()));
+            b.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && ((over = it), stats()));
+            b.addEventListener('pointerleave', (e) => e.pointerType !== 'touch' && ((over = undefined), stats()));
+            if (touch()) b.append(h('span', 'again', it ? 'Tap again to wear it' : 'Tap again to take it off'));
             return b;
           }),
           !options(g, who, slot).length && h('p', 'dimp', slot === 'charm' ? 'No charms to spare. They come from people, deeds and hard battles, and are never for sale.' : 'Nothing better in the wagon. The merchant may have something.'),
