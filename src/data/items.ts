@@ -129,6 +129,11 @@ const GEAR: Gear[] = [
   c('antler', 'Shed Antler', 'Everything that shoves, shoves one tile further.', { perks: ['shover'] }),
   c('jackdawglass', 'Jackdaw’s Spyglass', 'Spells, healing and bows reach one tile further.', { perks: ['longarm', 'longshot'] }),
   c('orderkey', 'Key to No Door', 'Walks past foes as if they were friends.', { perks: ['slipby'] }),
+  c('callalamp', 'Calla’s Lamp', 'Beside a fire, the wearer hits 30% harder and takes 40% less.', { perks: ['kindled'] }),
+  c('shortfuse', 'Kell’s Spare Fuse', 'Blows hit 20% harder after a walk of four tiles or more.', { perks: ['charge'] }),
+  c('gatelatch', 'New Gate Latch', 'Can’t be stunned or pinned.', { perks: ['steady'] }),
+  c('diary', 'Somebody’s Diary', 'Skills and spells cost about a third less MP.', { perks: ['thrift'] }),
+  c('secondcup', 'The Second Cup', 'Felling a foe heals 20%.', { perks: ['gather'] }),
 ];
 export const GEARS: Record<string, Gear> = Object.fromEntries(GEAR.map((g) => [g.id, g]));
 

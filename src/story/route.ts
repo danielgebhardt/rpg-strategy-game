@@ -95,10 +95,37 @@ export const CH3: Step[] = [
   { k: 'scene', id: 'c3_leave' },
   { k: 'end', n: 3 },
 ];
+export const CH4: Step[] = [
+  { k: 'chapter', n: 4, title: 'The Millbridge Fire' },
+  { k: 'scene', id: 'c4_robes' },
+  { k: 'battle', id: 'pilgrims' },
+  { k: 'scene', id: 'c4_west' },
+  { k: 'camp', at: 'barn', to: 'farm' },
+  { k: 'scene', id: 'c4_home' },
+  { k: 'battle', id: 'farm' },
+  { k: 'scene', id: 'c4_soup' },
+  { k: 'camp', at: 'barn', to: 'regent' },
+  { k: 'scene', id: 'c4_tent' },
+  { k: 'battle', id: 'regent' },
+  { k: 'scene', id: 'c4_tune' },
+  { k: 'camp', at: 'barn', to: 'mills' },
+  { k: 'scene', id: 'c4_mills' },
+  { k: 'battle', id: 'mills' },
+  { k: 'scene', id: 'c4_ash' },
+  { k: 'camp', at: 'barn', to: 'arches' },
+  { k: 'scene', id: 'c4_under' },
+  { k: 'battle', id: 'arches' },
+  { k: 'scene', id: 'c4_stands' },
+  { k: 'camp', at: 'barn', to: 'plank' },
+  { k: 'scene', id: 'c4_axes' },
+  { k: 'battle', id: 'plank' },
+  { k: 'scene', id: 'c4_dry' },
+  { k: 'end', n: 4 },
+];
 export const ROUTE: Step[] = [
-  ...CH1, ...CH2, ...(LIVE > 2 ? CH3 : []),
+  ...CH1, ...CH2, ...(LIVE > 2 ? CH3 : []), ...(LIVE > 3 ? CH4 : []),
   // as far as the story goes for now: a camp to stay in, with the side battles still there. The next chapter's steps take its place.
-  { k: 'camp', at: LIVE > 2 ? 'court' : 'wood', to: 'next' },
+  { k: 'camp', at: LIVE > 3 ? 'barn' : LIVE > 2 ? 'court' : 'wood', to: 'next' },
 ];
 
 /** Battles off the road: there from one battle on, and how far they are gone. */
@@ -123,6 +150,10 @@ export const SIDES: Side[] = [
   ...(LIVE > 2 ? [
     { battle: 'stag', after: 'tourney', until: 'stagfield', before: 'c3_wood', scene: 'c3_antler' },
     { battle: 'roofs', after: 'rivergate', until: 'stagfield', before: 'c3_roofs', scene: 'c3_jackdaw' },
+  ] : []),
+  ...(LIVE > 3 ? [
+    { battle: 'lockup', after: 'farm', before: 'c4_jail', scene: 'c4_diaries' },
+    { battle: 'landing', after: 'regent', before: 'c4_cups', scene: 'c4_ann', needs: 'osric' },
   ] : []),
 ];
 
@@ -160,9 +191,17 @@ export const SPOTS: Record<string, Spot> = {
   stagfield: { x: 742, y: 210, name: 'The causeway', text: 'Western banners at sunrise. The Princess has asked for her horse.' },
   stag: { x: 1010, y: 262, name: 'The Queen’s Wood', text: 'A huntsman swears he has seen the white stag from the flags. He shot at it three times. He would like somebody to believe him.' },
   roofs: { x: 925, y: 118, name: 'The rooftops of Stagmere', text: 'A thief called Jackdaw has been through our wagon. Tibb is missing something, and won’t say what.' },
+  pilgrims: { x: 672, y: 172, name: 'The Third Bridge', text: 'The way back west. The Regent’s men hold it, and it is raining, and nobody checks a pilgrim twice.' },
+  farm: { x: 455, y: 330, name: 'Pike’s Farm', text: 'Dunstan says that it is on the way. It is not on the way. Nobody has mentioned this to him.' },
+  regent: { x: 545, y: 262, name: 'The Regent’s camp', text: 'We have a letter to deliver, and about two thousand soldiers to walk past.' },
+  mills: { x: 470, y: 405, name: 'The windmills', text: 'Millbridge has nineteen windmills. There is smoke over three of them.' },
+  arches: { x: 566, y: 440, name: 'Under Millbridge', text: 'The river is low this morning, and somebody has been working under the bridge.' },
+  plank: { x: 566, y: 424, name: 'Millbridge', text: 'The Seventh Bridge.' },
+  lockup: { x: 395, y: 262, name: 'The lockup at Eddan', text: 'A jail for people who kept diaries. Joss read about it on a notice, and has read the notice twice.' },
+  landing: { x: 535, y: 452, name: 'The other landing', text: 'The far side of Osric’s crossing. He would like to see where he has been rowing to.' },
   orchard: { x: 905, y: 610, name: 'Marrow’s orchard', text: 'Sorrel’s teacher lives in the hills to the south. Sorrel would like to go home for an hour.' },
   ferry: { x: 628, y: 432, name: 'The old landing', text: 'A ferryman is still rowing out every night. Nobody can say where he is rowing to.' },
 };
 
 /** Bridges that are down by now, 1 to 9. The first one stood broken for nine days last winter, and nobody has said so yet. */
-export const FALLEN = (won: (id: string) => boolean): number[] => [...(won('bells') ? [9] : []), ...(won('osk') ? [8] : [])];
+export const FALLEN = (won: (id: string) => boolean): number[] => [...(won('bells') ? [9] : []), ...(won('osk') ? [8] : []), ...(won('plank') ? [7] : [])];

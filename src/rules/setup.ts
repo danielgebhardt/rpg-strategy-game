@@ -82,7 +82,7 @@ export interface BattleDef {
   chapter: number;
   /** the level it is made for */
   level: number;
-  /** foes at this share of their health and strength (`easeFor`) */
+  /** foes at this share of their health and strength: under 1 for battles that ask a lot besides the fighting (`easeFor`) */
   ease?: number;
   map: MapDef;
   mood: string;
@@ -134,10 +134,10 @@ export const levelFor = (d: BattleDef, party: Hero[], again = false) => {
   return Math.max(d.level, Math.round(mean) - (again ? 0 : 1));
 };
 
-/** How strong foes are against a company that has lost people for good and can't fill its places any more: two of three meet foes at about three quarters of their health and strength. */
+/** How strong foes are: the battle's own share, and less against a company that has lost people for good and can't fill its places any more: two of three meet foes at about three quarters of their health and strength. */
 export const easeFor = (d: BattleDef, party: Hero[]) => {
   const full = Math.min(d.max, party.length);
-  return Math.min(1, party.filter((p) => !p.lost).length / Math.max(1, full)) ** 0.75;
+  return (d.ease ?? 1) * Math.min(1, party.filter((p) => !p.lost).length / Math.max(1, full)) ** 0.75;
 };
 
 export function place(b: Battle, d: { level: number; ease?: number }, p: Place): string {

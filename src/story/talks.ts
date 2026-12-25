@@ -352,4 +352,104 @@ export const TALKS: TalkDef[] = [
       osric: For three weeks. Then you lot came along, and you got into the boat.
     `,
   },
+
+  // ------------------------------------------------------------------ chapter 4
+  {
+    id: 'hoods', who: ['averil', 'petra'], after: 'pilgrims', title: 'A good disguise', text: `
+      averil: I think that I would have made a good pilgrim.
+      petra: You saluted one of the guards.
+      averil: He was asleep.
+      petra: You saluted a sleeping guard, in a robe, with a lance.
+      averil: It would have been rude not to.
+      petra (happy): Never change. I mean that. Not even a little.
+    `,
+  },
+  {
+    id: 'fourchairs', who: ['dunstan', 'joss'], after: 'farm', title: 'Four chairs', text: `
+      dunstan: She salts it the same way.
+      joss: The soup?
+      dunstan: Too much, and then she says, “It needed that.” She said it to Wat last night. She used to say it to me.
+      joss: You could go back. When this is over, you could knock on the door and tell them.
+      dunstan (sad): Tell them what? “I’m your son, and you’ll have to take my word for it?”
+      joss: You wouldn’t have to ask them for that. I have your enlistment page in the ledger. It says “Dunstan Pike, son of Nell and Hob, of Pike’s Farm.” I wrote it down the day you came. You were eating an onion.
+      dunstan: ...It says that? With their names?
+      joss: With their names.
+      dunstan (happy): It was a good onion.
+    `,
+  },
+  {
+    id: 'letters2', who: ['petra', 'dunstan'], after: 'farm', title: 'One more letter', need: 'fourchairs', text: `
+      petra: Are you writing to them again?
+      dunstan: Yes.
+      petra: They’ll send it back.
+      dunstan: I’m not signing this one. It says, “Dear Mr. and Mrs. Pike, thank you for the soup. The gate will need oil in the spring.”
+      petra: Give it here. I’ll find somebody who’s going that way.
+      dunstan: You said that letters were a waste of a stamp.
+      petra: I say a lot of things.
+    `,
+  },
+  {
+    id: 'ditch', who: ['joss', 'averil'], after: 'regent', title: 'The ditch', text: `
+      averil: He kept the letter.
+      joss: I saw that.
+      averil: He said that he did not believe a word of it. Then why did he keep it?
+      joss: I’ve got a line in this book that says I have a sister. The first time I read it, I thought that it was a mistake. I read it again every night anyway.
+      averil: Do you believe it now?
+      joss: I believe that somebody ran next to that pony. I’d like it to have been him.
+    `,
+  },
+  {
+    id: 'vale', who: ['joss', 'dunstan', 'petra'], after: 'regent', title: 'Captain of the vanguard', text: `
+      dunstan: He’s alive! The Captain’s alive! Why isn’t anybody jumping?
+      petra: Because he fell in the river, Dunstan.
+      dunstan: I know, but he got out!
+      petra: Everybody who falls in that river gets out. That’s not the part that goes missing.
+      dunstan (sad): Oh.
+      joss: He taught us how to hold a bridge. If he’s in front of the western army, then he’s going to hold one against us, sooner or later, and he won’t know who he’s doing it to.
+      petra: He’ll still be better at it than we are.
+      joss: Yes. That’s what I was thinking about.
+    `,
+  },
+  {
+    id: 'candle', who: ['sorrel', 'oswin'], after: 'mills', title: 'Candles', text: `
+      sorrel: That woman, Calla. She gave away the memory of the fire, didn’t she? The one that burned her.
+      oswin: Yes. She asked to.
+      sorrel: But then why does she keep lighting them?
+      oswin: Because she forgot why she was afraid. She didn’t forget that there was something. She keeps going back to look for it.
+      sorrel: My teacher says that a burn is how your hand remembers the stove.
+      oswin (sad): I wish that somebody had said that to us thirty years ago.
+    `,
+  },
+  {
+    id: 'stone', who: ['tibb', 'joss'], after: 'arches', title: 'Bridge Street', text: `
+      tibb: There’s a Bridge Street in Millbridge. I went and looked. There’s a baker, and a man who fixes clocks.
+      joss: No boots?
+      tibb: No boots. Every town has a Bridge Street. I counted. There are at least nine.
+      joss: Then you’ve got eight left.
+      tibb: Doesn’t it bother you? Looking things up, and having them not be there?
+      joss: It bothers me when I don’t look.
+    `,
+  },
+  {
+    id: 'twocups', who: ['osric', 'joss'], after: 'landing', title: 'Too strong', text: `
+      osric: You want to ask me why I didn’t tell her.
+      joss: I wasn’t going to.
+      osric: When I met her the first time, I didn’t tell her that I was going to marry her, either. I said that I liked the tea.
+      joss: Did you?
+      osric: It was terrible. I drank it for forty years.
+      osric (happy): I can wait for a second cup.
+    `,
+  },
+  {
+    id: 'hazel', who: ['joss', 'tibb'], after: 'lockup', title: 'Forty-one names', text: `
+      tibb: You wrote down all of them?
+      joss: All forty-one, and the names of the people that they were keeping the diaries about.
+      tibb: The toll ledger’s going to be full.
+      joss: I’ve started writing in the margins.
+      tibb: Joss, if there was a page for me... I mean, if somebody was sitting in a jail somewhere because they wouldn’t say that I was made up...
+      joss: Then we’d go and get them out.
+      tibb: Even if it was only one person?
+      joss: It only takes one.
+    `,
+  },
 ];
