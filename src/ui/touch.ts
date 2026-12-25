@@ -15,11 +15,12 @@ export const said = (mouse: string, finger: string) => (touch() ? finger : mouse
 
 const doc = document as Document & { webkitFullscreenElement?: Element };
 export const isFull = () => !!doc.fullscreenElement;
-export const canFull = () => !!document.documentElement.requestFullscreen;
+export const canFull = () => !!document.documentElement.requestFullscreen && (isFull() || !matchMedia('(display-mode: fullscreen)').matches);
 /** All of the screen, held sideways. Has to be asked for from a tap; where a phone can't do it, nothing happens. */
 export async function goFull() {
   try {
-    if (!isFull()) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    // installed, it has the whole screen already
+    if (!isFull() && !matchMedia('(display-mode: fullscreen)').matches) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
   } catch {
     /* the page works without it */
