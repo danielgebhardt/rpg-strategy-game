@@ -26,6 +26,8 @@
 - Phones (test battles and the way into them; camp, shop, map and story pages aren't laid out for them yet): `src/ui/touch.ts` (`touch()` = no mouse, `phone()` = a small screen too, `said(mouse, finger)` for instructions, full screen, the phone's Back button), the `.touch` and `.phone` rules at the foot of `style.css`, fingers in `app.ts` (`mouse`), a finger held down in `tips.ts` and `Fight.hold`.
   With a finger the first tap shows and the second does, also for walking (`Fight.step`). The laptop has neither class and must stay as it is.
 
+- Installable, and plays offline: `scripts/lib/webapp.ts` (a Vite plugin) writes the manifest, the icons (`icon.ts`) and `sw.js` into every build. The web origin is shared with the owner's other games: only caches named `ninthbridge-*` are ours. Checked by `npx tsx e2e/offline.ts`.
+
 ## Rules to keep
 - Permanent losses are chosen at New Game and locked. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
 - Bosses: little health, different mechanics each, a hint before the battle and none during it, a visible sign when something about them changes. Charms change a rule and never just add a number.

@@ -9,3 +9,6 @@ import './style.css';
 import { App } from './game/app';
 
 void new App().start();
+
+// kept on the device, so that it can be installed and also plays without a connection (scripts/lib/webapp.ts)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => {}));
