@@ -7,6 +7,7 @@ import { openHelp, openSettings } from './pages';
 import { openSaves, pending, saveLine } from './saves';
 import { ask, Win } from './window';
 import { openTrials } from './trials';
+import { goFull, phone } from './touch';
 import type { Trial } from '../data/trials';
 
 export function titlePage(root: HTMLElement): Promise<Game | Trial> {
@@ -14,6 +15,7 @@ export function titlePage(root: HTMLElement): Promise<Game | Trial> {
     const el = h('div', 'title');
     const go = (g: Game | Trial) => {
       el.remove();
+      if (phone()) void goFull();
       r(g);
     };
     const last = latest();
