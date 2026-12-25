@@ -95,7 +95,9 @@ try {
   await p.waitForTimeout(250);
   await shot('list');
   await p.tap(`.trials .lcard:nth-child(${n})`);
-  for (let i = 0; i < 60 && (await look()).mode !== 'deploy'; i++) await s.run(200);
+  // the curtain falls in real time and the clock is ours: wait for the page itself, however fast or slow the machine
+  for (let i = 0; i < 300 && !(await p.isVisible('.rc')); i++) await s.run(200, 40, false), await p.waitForTimeout(50);
+  must(await p.isVisible('.rc'), `the battle opens (${JSON.stringify({ ...(await look()), size: await p.evaluate(() => [innerWidth, innerHeight, !!document.fullscreenElement]) })})`);
   await s.run(400);
   await shot('deploy');
   await fits('placing the company');
@@ -248,6 +250,9 @@ try {
     await shot('help');
     await p.tap('.win.help .x');
     await p.tap('.win.menu .x');
+    // a window that fills the screen can't be given another size
+    await p.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+    await p.waitForTimeout(200);
     await p.setViewportSize({ width: h, height: w });
     await p.waitForTimeout(200);
     must(await p.isVisible('.turnme'), 'held upright it asks to be turned');
