@@ -219,4 +219,137 @@ export const TALKS: TalkDef[] = [
       osric: Forty years on the water, and I’ll tell you what I know. You don’t put it down. You just get to the other bank, and somebody helps you unload.
     `,
   },
+  // ------------------------------------------------------------------ chapter 3
+  {
+    id: 'sheets', who: ['dunstan', 'petra'], after: 'pass', until: 'stagfield', title: 'Clean sheets', text: `
+      dunstan: Have you slept in your bed yet?
+      petra: No. It’s too soft. I slept on the floor next to it.
+      dunstan: Me too! I thought I’d break it.
+      petra: They gave me a room with a lock on the inside, Dunstan. I’ve never had a lock on the inside.
+      dunstan: Is that good?
+      petra: I got up four times to check that it still worked.
+      dunstan: They left a mint on my pillow. I think somebody lost it. I’ve been asking around.
+      petra (happy): Don’t stop asking. I want to see how far you get.
+    `,
+  },
+  {
+    id: 'forty', who: ['joss', 'averil'], after: 'pass', until: 'stagfield', title: 'Two years at a door', text: `
+      joss: You guarded the Princess for two years, and you never told us about it.
+      averil: You never asked me what I did before the war. You asked me whether I could cook.
+      joss: That was the more urgent question. What’s she like?
+      averil: She practices her signature. She says that somebody may need to compare it one day.
+      joss: That’s a sad thing for a seventeen-year-old to think about.
+      averil: I told her so. She said that I should practice mine too.
+      joss: Did you?
+      averil (sad): Every evening, for a month. I thought that she was only being thorough.
+    `,
+  },
+  {
+    id: 'yield', who: ['sorrel', 'averil'], after: 'tourney', until: 'stagfield', title: 'A scarf for luck', text: `
+      sorrel: Three different knights asked me for my scarf today.
+      averil: It’s a custom. A knight carries a lady’s scarf into the lists, for luck.
+      sorrel: I thought they were cold!
+      averil: What did you tell them?
+      sorrel: I said, “Get your own.”
+      averil: One of them has written a poem about it. It is being read aloud at supper.
+      sorrel (shock): Is it any good?
+      averil: No. It rhymes “sorrel” with “moral,” and then with “quarrel.”
+      sorrel (happy): Can we sit near the front?
+    `,
+  },
+  {
+    id: 'wax', who: ['oswin', 'averil'], after: 'tourney', until: 'firstbridge', title: 'White wax', text: `
+      averil: Brother Oswin, may I ask you something about your Order?
+      oswin: You may. I might not be brave enough to answer.
+      averil: The man at the tourney had never met the Princess. He didn’t hate her. He looked as if he were putting out a lamp.
+      oswin (sad): That’s how they’re taught to think about it. They believe they’re making things quieter.
+      averil: Did you ever believe that?
+      oswin: I believed the man who said it. That’s much easier to do, and it’s much harder to stop.
+      averil: I believed a letter.
+      oswin: Then you know how it goes. Come on. Let’s see if there’s any soup left. We’ll both feel braver.
+    `,
+  },
+  {
+    id: 'pudding', who: ['sorrel', 'joss'], after: 'rivergate', until: 'stagfield', title: 'What the river wanted', text: `
+      sorrel: I can’t stop thinking about that little girl. She wasn’t angry. She was lonely.
+      joss: She nearly drowned all of us.
+      sorrel: I’ve been that lonely! I didn’t have a pony, that’s all.
+      joss: Did you notice that none of the pale ones have ever attacked the ledger? I dropped it on those stairs. They walked around it.
+      sorrel: Maybe they can’t read.
+      joss: One of them stopped and looked at the page for a while.
+      sorrel (shock): Which page?
+      joss: I don’t know. It was open to last spring. It’s all names.
+    `,
+  },
+  {
+    id: 'arden', who: ['tibb', 'joss'], after: 'firstbridge', until: 'stagfield', title: 'Four hundred names', text: `
+      joss: “Agnes Holt, with a goose. Peter Vane, his wife, and three children. Old Tam, no toll, he never pays.” Do you want me to stop?
+      tibb: No. Keep going.
+      joss: That was three hundred and ninety. You haven’t liked any of them.
+      tibb: I liked Old Tam.
+      joss: You can’t be Old Tam.
+      tibb: What if I hear it and I don’t know that it’s mine? What if you read it already?
+      joss: Then it’s still in the book, and I’ll read it to you again tomorrow. It isn’t going anywhere.
+      tibb (sad): Joss? If it turns out that nobody’s looking for me, can I still stay?
+      joss: You’re already in the ledger, Tibb. You’re on the first page of the new month. “Tibb Magpie, one of ours. Toll: none.”
+    `,
+  },
+  {
+    id: 'mended', who: ['oswin', 'petra'], after: 'firstbridge', until: 'stagfield', title: 'What Petra knows', text: `
+      petra: I’ve been working it out, you know. I’m a poacher. I can read tracks.
+      oswin: What do the tracks say?
+      petra: A bridge comes down, and people forget each other. Your friend with the hammer didn’t know that. You did.
+      oswin: Yes.
+      petra (angry): So when we cut the Ninth Bridge, you knew what it would do to us.
+      oswin (sad): I didn’t know that you were going to cut it. By the time that I saw the axes, it was already over.
+      petra: Who’s forgotten me, Brother? On the west side?
+      oswin: Everybody who only knew you there.
+      petra: Huh.
+      petra: Well, the judge, then. That’s one good thing. Tell Joss the rest of it. He’s a grown man. He should hear it from you before he works it out by himself.
+      oswin: I will. I promised you, and I’ve run out of bridges to hide behind.
+    `,
+  },
+  {
+    id: 'glove', who: ['averil', 'dunstan'], after: 'duel', until: 'stagfield', title: 'Adequate', text: `
+      averil (happy): He said that my footwork is adequate, Dunstan.
+      dunstan: Is that good?
+      averil: He once told the King that a victory was “acceptable.” The King had it carved over a door.
+      dunstan: My father’s like that. He looked at a wall I’d built for two days, and he said, “That’s up, then.”
+      averil: Were you proud?
+      dunstan: I nearly cried. I went and stood behind the barn.
+      averil: I also went and stood behind something. It was a very large rock.
+    `,
+  },
+  {
+    id: 'antlertalk', who: ['petra', 'joss'], after: 'stag', until: 'stagfield', title: 'Fog', text: `
+      petra: I hear that you wrote “missed” in the ledger.
+      joss: You asked me to.
+      petra: I know that I did. I thought that you’d argue about it more.
+      joss: I put a small drawing next to it.
+      petra: What does it show?
+      joss: You, and some fog. The fog has antlers.
+      petra (happy): ...All right. You can leave that in.
+    `,
+  },
+  {
+    id: 'bett3', who: ['bett', 'tibb'], after: 'tourney', until: 'stagfield', title: 'Shopping', text: `
+      bett: What’s in the bag?
+      tibb: Spoons.
+      bett: Whose spoons?
+      tibb: They belong to somebody called “Property of the Crown.” It’s written on every one of them. She must be very rich.
+      bett (happy): Oh, kid. Come here. Sit down. Let me tell you who that is.
+      tibb (shock): ...We should put them back.
+      bett: We should put most of them back.
+    `,
+  },
+  {
+    id: 'oldwater', who: ['osric', 'tibb'], after: 'rivergate', until: 'stagfield', title: 'Rowing lesson', text: `
+      tibb: Osric, how do you row somewhere if you can’t see it?
+      osric: You pick something behind you and you keep it straight. A tree, or a light in a window. You row by what you’re leaving.
+      tibb: What if you can’t remember what you left?
+      osric: Then you row by feel, and you go every night, and you don’t let anybody tell you that you’re being foolish.
+      tibb: Did they tell you that?
+      osric: For three weeks. Then you lot came along, and you got into the boat.
+    `,
+  },
 ];

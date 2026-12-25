@@ -1,7 +1,7 @@
 # SPOILERS: the whole story of The Ninth Bridge
 
 **Daniel: stop here if you want to play it fresh.** Everything below gives away the plot, start to end.
-Chapters 1 and 2 are built. Chapters 3 and 4 are planned scene by scene in `SPOILERS-chapters-3-4.md`. Chapters 5 to 10 are the plan.
+Chapters 1 to 3 are built. Chapter 4 is planned scene by scene in `SPOILERS-chapters-3-4.md`. Chapters 5 to 10 are the plan.
 
 ## The idea in one paragraph
 
@@ -79,7 +79,7 @@ Side stories: **The Witch's Orchard** (Sorrel's teacher no longer knows her), **
 
 Planted: Dunstan's letter comes back. Tibb's stolen things all have names. Ottoline, dying or fled, thanks Joss for not telling her what she has lost.
 
-## Chapter 3: The Princess Nobody Remembers (plan)
+## Chapter 3: The Princess Nobody Remembers (built)
 
 To find out why he can't remember a sister, Joss needs the other ledgers. The party is brought before Ilse, who asks them only one question: whether her uncle ever speaks of her. They learn that the
 First Bridge "was mended" the winter the king died: it stood open for nine days, and the capital forgot its princess.

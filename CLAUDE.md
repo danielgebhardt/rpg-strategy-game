@@ -21,7 +21,7 @@
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
 
 - `src/data/trials.ts`: the test battles on the first page (own maps, a company made by `rules/outfit.ts`, no story, never saved), played by `src/game/trials.ts`; `npx tsx tools/sims.ts trials`, `npx tsx e2e/trials.ts`, `tools/shots.ts <dir> trial:<n>`.
-- `src/story/live.ts`: `LIVE` is the last chapter the game shows. Chapter 3 is written but parked behind it (`battles3.ts`, `scenes3.ts`; camp talks still missing); chapter 4 is planned in `SPOILERS-chapters-3-4.md`.
+- `src/story/live.ts`: `LIVE` is the last chapter the game shows. Chapter 4 is planned in `SPOILERS-chapters-3-4.md`.
 
 - Phones (test battles and the way into them; camp, shop, map and story pages aren't laid out for them yet): `src/ui/touch.ts` (`touch()` = no mouse, `phone()` = a small screen too, `said(mouse, finger)` for instructions, full screen, the phone's Back button), the `.touch` and `.phone` rules at the foot of `style.css`, fingers in `app.ts` (`mouse`), a finger held down in `tips.ts` and `Fight.hold`.
   With a finger the first tap shows and the second does, also for walking (`Fight.step`). The laptop has neither class and must stay as it is.
@@ -37,6 +37,7 @@
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
 - `npx vite build`, then `npx tsx e2e/play.ts` (plays in a browser), `npx tsx tools/look.ts <dir>` (pictures of a battle), `tools/people.ts` and `tools/beasts.ts` (contact sheets). `npx tsx tools/stand.ts <out.png> <look>...` stands any looks on a field at the size they have in a battle.
 - `npx tsx e2e/phone.ts [n] [--size=740x330] [--shots=<dir>]` plays a test battle by touch and checks that everything fits and can be pressed.
+- `npx tsx tools/plan.ts <battle|trial> [level] [talents 0|1] [runs]` plays a battle with a player who thinks a turn ahead: tune with this one (it should win nearly always, at 45 to 65% health at the worst moment). `sims.ts` and Auto play much worse.
 - `npx tsx tools/campaign.ts [0]` fights the whole route on paper with the XP and gold a player would have (0 = no side battles). `npx tsx tools/through.ts <from> <to> [dir]` plays any part of the route in a browser on Auto, `tools/shots.ts` takes pictures of any camp page, battle or scene.
   `tools/monkey.ts <battle> [seed]` plays with random clicks and reloads and reports hangs; `tools/hitches.ts <battle>...` lists frames that take too long and how long turns last.
   The checks step the game's clock themselves (`window.__nb.app.manual`, `step`).
