@@ -27,11 +27,11 @@ export interface Shell {
   shot: (file: string) => Promise<void>;
   stop: () => Promise<void>;
 }
-export async function open(o: { w?: number; h?: number; scale?: number; storage?: Record<string, string>; hash?: string } = {}): Promise<Shell> {
+export async function open(o: { w?: number; h?: number; scale?: number; storage?: Record<string, string>; hash?: string; touch?: boolean } = {}): Promise<Shell> {
   const site = await serve();
   const exe = '/opt/pw-browsers/chromium';
   const browser = await chromium.launch({ executablePath: existsSync(exe) ? exe : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: o.w ?? 1440, height: o.h ?? 790 }, deviceScaleFactor: o.scale ?? 1 });
+  const page = await browser.newPage({ viewport: { width: o.w ?? 1440, height: o.h ?? 790 }, deviceScaleFactor: o.scale ?? 1, hasTouch: !!o.touch, isMobile: !!o.touch });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.stack ?? e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

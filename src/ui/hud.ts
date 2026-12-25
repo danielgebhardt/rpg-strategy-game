@@ -12,6 +12,7 @@ import type { Scene } from '../view/scene';
 import { faceUrl } from '../view/figures';
 import { bar, button, h, img, set } from './dom';
 import { tip } from './tips';
+import { phone, touch } from './touch';
 
 export interface Command {
   key: string;
@@ -52,6 +53,9 @@ export class Hud {
   /** hint line and orders, one above the other */
   foot = h('div', 'foot');
   bannerEl = h('div', 'banner');
+  /** for fingers: turning the view, and going ahead with what is chosen or not */
+  turns2 = h('div', 'spins');
+  offer = h('div', 'offer');
   private tags = new Map<string, { el: HTMLElement; hp: HTMLElement; st: HTMLElement; key: string }>();
   /** words over people; `up`: how much higher than usual one stands, so that it covers no other; `rise`: how far it comes up from below; `w` and `h`: its size */
   private floats: { el: HTMLElement; id: string; t: number; x: number; y: number; life: number; up: number; rise: number; w: number; h: number; at?: { x: number; y: number; z: number } }[] = [];
@@ -59,8 +63,11 @@ export class Hud {
   onPick: (id: string) => void = () => {};
 
   constructor(root: HTMLElement, private s: Scene) {
-    this.el.append(this.tagsEl, this.strip, this.goal, this.tools, this.mine, this.other, this.ground, this.foot, this.bannerEl);
-    this.foot.append(this.hint, this.bar);
+    this.el.append(this.tagsEl, this.strip, this.goal, this.tools, this.mine, this.other, this.ground, this.turns2, this.foot, this.bannerEl);
+    this.foot.append(h('div', 'above', this.offer, this.hint), this.bar);
+    set(this.turns2, button('spin', () => s.spin(-1), '⟲'), button('spin', () => s.spin(1), '⟳'));
+    // on a phone the cards and the goal are short until they are tapped
+    for (const e of [this.goal, this.mine, this.other]) e.addEventListener('click', () => phone() && e.classList.toggle('open'));
     root.append(this.el);
   }
   dispose() {
@@ -71,6 +78,8 @@ export class Hud {
 
   turns(b: Battle, slots: Slot[], preview = false) {
     const t0 = slots[0]?.at ?? 0;
+    // as many as there is room for, none of them cut
+    if (phone()) slots = slots.slice(0, Math.max(3, Math.floor((innerWidth - 170 - 238 - 12) / 38)));
     this.strip.classList.toggle('preview', preview);
     set(
       this.strip,
@@ -82,9 +91,12 @@ export class Hud {
         c.dataset.id = u.id;
         const n = Math.round(q.at - t0);
         tip(c, s ? `${s.name}\n${u.name}’s spell lands now.` : `${u.name}\n${i === 0 ? 'It is their turn.' : `Speed ${Math.round(u.spd * 10) / 10}. Comes ${n === 0 ? 'right away' : `in ${n} tick${n > 1 ? 's' : ''}`}.`}`);
-        c.addEventListener('pointerenter', () => this.onSlot(u.id));
-        c.addEventListener('pointerleave', () => this.onSlot(null));
-        c.addEventListener('click', () => this.onPick(u.id));
+        c.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && this.onSlot(u.id));
+        c.addEventListener('pointerleave', (e) => e.pointerType !== 'touch' && this.onSlot(null));
+        c.addEventListener('click', () => {
+          if (touch()) this.onSlot(u.id);
+          this.onPick(u.id);
+        });
         return c;
       }),
     );
@@ -125,6 +137,10 @@ export class Hud {
       }),
     );
   }
+  /** What a finger can press while something is chosen: go ahead, or leave it. */
+  offers(go: { label: string; run: () => void } | null, back: (() => void) | null) {
+    set(this.offer, back && button('btn', back, '✕ Back'), go && button('btn main', go.run, go.label));
+  }
   say(text: string, cls = '') {
     this.hint.className = `hintline ${text ? 'on' : ''} ${cls}`;
     this.hint.textContent = text;
@@ -135,6 +151,9 @@ export class Hud {
   card(into: HTMLElement, u: Unit | null, o: { next?: number; hit?: Hit; extra?: Node[] } = {}) {
     into.classList.toggle('on', !!u);
     if (!u) return set(into);
+    if (into.dataset.of !== u.id || (o.hit && !into.dataset.hit)) into.classList.remove('open');
+    into.dataset.of = u.id;
+    into.dataset.hit = o.hit ? '1' : '';
     into.dataset.side = u.side;
     const foe = FOES[u.kind];
     const aff = Object.entries(u.aff ?? {}).filter(([, v]) => v !== 1) as [Elem, number][];
@@ -168,7 +187,7 @@ export class Hud {
 
   /** Bars and marks over everyone; `shown` is the health on screen, which lags behind the rules while things play. */
   heads(b: Battle, active: string | null, now: number) {
-    const k = this.s.zoom;
+    const k = this.s.zoom * (phone() ? 0.8 : 1);
     for (const u of b.units) {
       const a = this.s.actors.get(u.id);
       if (!a) continue;
@@ -197,7 +216,7 @@ export class Hud {
         t.el.classList.toggle('active', active === u.id);
       }
       const p = this.s.project(u.id, a.tall + 0.02);
-      if (p) t.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%) scale(${Math.min(1.25, Math.max(0.7, k)).toFixed(2)})`;
+      if (p) t.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%) scale(${Math.min(1.25, Math.max(phone() ? 0.6 : 0.7, k)).toFixed(2)})`;
     }
     for (const [id, t] of this.tags) if (!byId(b, id)) t.el.remove(), this.tags.delete(id);
     this.floats = this.floats.filter((f) => {

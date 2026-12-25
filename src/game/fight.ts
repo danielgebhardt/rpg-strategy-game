@@ -23,6 +23,7 @@ import { ask, Win } from '../ui/window';
 import type { Talk } from '../ui/talk';
 import { portrait } from '../ui/portrait';
 import { tip } from '../ui/tips';
+import { phone, said, touch } from '../ui/touch';
 import { playMusic, sfx } from '../audio';
 import { saveSettings, settings } from './settings';
 import { writeDown } from './log';
@@ -73,6 +74,9 @@ export class Fight {
   private skill: string | null = null;
   private lock: Aim | null = null;
   private over: [number, number] | null = null;
+  /** a tile a finger has chosen to walk to, waiting for the second tap */
+  private step: [number, number] | null = null;
+  private offered = '';
   private cursor: [number, number] | null = null;
   private going = new Map<string, [number, number]>();
   private picked: string | null = null;
@@ -116,6 +120,9 @@ export class Fight {
       this.b = this.fresh();
     }
     this.s.battle = true;
+    const small = phone();
+    this.s.closest = small ? 2.6 : 1.75;
+    this.s.panels = small ? { side: 16, foot: 62, top: 56 } : { side: 40, foot: 88, top: 100 };
     this.s.load(this.b.field, this.def.mood, this.b.units, this.def.map.view ?? 0);
     this.pb = this.playback();
     this.s.warm();
@@ -242,6 +249,7 @@ export class Fight {
     this.hud.commands(null);
     this.hud.say('');
     this.hud.card(this.hud.other, null);
+    if (touch()) this.ground((this.over = null));
     this.dangerShow();
     const { b } = this;
     await this.pb.play(b, evs);
@@ -349,7 +357,7 @@ export class Fight {
       })),
       button('btn main go', () => this.beginNow(), 'Begin the battle', h('kbd', '', 'Enter')),
     );
-    hud.say(this.picked ? `Pick a blue tile for ${CAST[this.picked].name}${need(this.picked) || !this.going.has(this.picked) ? '.' : ', or click them again to leave them out.'}` : `${this.going.size} of ${Math.min(this.def.max, startTiles(this.def).length)} going. Click someone and then a blue tile to move them, or look over the foes first.`);
+    hud.say(this.picked ? `Pick a blue tile for ${CAST[this.picked].name}${need(this.picked) || !this.going.has(this.picked) ? '.' : said(', or click them again to leave them out.', ', or tap them again to leave them out.')}` : `${this.going.size} of ${Math.min(this.def.max, startTiles(this.def).length)} going. ${said('Click someone and then a blue tile to move them, or look over the foes first.', 'Tap someone and then a blue tile to move them. Hold a finger on anything to read about it.')}`);
   }
   private pickHero(id: string) {
     if (this.o.party.find((p) => p.id === id)?.lost) return sfx('no');
@@ -431,6 +439,9 @@ export class Fight {
     if (!u) return;
     this.mode = 'idle';
     this.threats = null;
+    this.step = null;
+    // a finger points at nothing once it is lifted
+    if (touch()) this.over = null;
     this.skill = null;
     this.lock = null;
     const { over } = this.s;
@@ -442,7 +453,7 @@ export class Fight {
     this.cards();
     this.strip();
     this.commands();
-    this.hud.say(b.moved ? (b.acted ? '' : 'Pick someone in red to attack, or an order below. Z takes the walk back.') : b.acted ? 'You can still walk to a blue tile. Space ends the turn.' : 'Blue: walk there. Red: attack them, walking up first if need be. Or pick an order below.');
+    this.hud.say(b.moved ? (b.acted ? '' : said('Pick someone in red to attack, or an order below. Z takes the walk back.', 'Pick someone in red to attack, or an order below.')) : b.acted ? said('You can still walk to a blue tile. Space ends the turn.', 'You can still walk to a blue tile, or end the turn.') : said('Blue: walk there. Red: attack them, walking up first if need be. Or pick an order below.', 'Blue: walk there. Red: attack. Or pick an order below.'));
     this.hover(this.over);
   }
   /** Foes a skill could get at this turn, from here or after a walk. */
@@ -507,7 +518,7 @@ export class Fight {
     });
     cs.push({ key: 'Esc', label: 'Back', run: () => this.idle() });
     this.hud.commands(cs);
-    this.hud.say('Which one do you want to use? Esc: something else.');
+    this.hud.say(said('Which one do you want to use? Esc: something else.', 'Which one do you want to use?'));
   }
   private choose(id: string) {
     const { b, u } = this;
@@ -523,6 +534,8 @@ export class Fight {
     this.mode = 'aim';
     this.skill = id;
     this.lock = null;
+    this.step = null;
+    if (touch()) this.over = null;
     const { over } = this.s;
     over.clear();
     over.path([]);
@@ -534,9 +547,9 @@ export class Fight {
     if (s.on === 'self' || s.shape.kind === 'round' || (s.range[1] === 0 && !s.weapon)) {
       this.lock = { skill: id, x: u.x, y: u.y, stand: [u.x, u.y] };
       this.preview(this.lock);
-      this.hud.say(`${s.name}: press Enter, or click ${u.name}, to go ahead. Esc: something else.`);
+      this.hud.say(said(`${s.name}: press Enter, or click ${u.name}, to go ahead. Esc: something else.`, `${s.name}: tap ${u.name} to go ahead.`));
     } else {
-      this.hud.say(`${s.name}: pick ${s.leap ? 'a tile to land on' : s.on === 'tile' ? 'a tile' : s.on === 'fallen' ? 'someone who has fallen' : s.on === 'ally' ? 'an ally' : s.shape.kind === 'line' ? 'a direction' : 'a target'}. Esc: something else.`);
+      this.hud.say(`${s.name}: pick ${s.leap ? 'a tile to land on' : s.on === 'tile' ? 'a tile' : s.on === 'fallen' ? 'someone who has fallen' : s.on === 'ally' ? 'an ally' : s.shape.kind === 'line' ? 'a direction' : 'a target'}.${said(' Esc: something else.', '')}`);
       this.hover(this.over);
     }
   }
@@ -629,6 +642,7 @@ export class Fight {
   private async walk(x: number, y: number) {
     const { b, u } = this;
     if (!u) return;
+    this.step = null;
     sfx('ok');
     await this.after(u, move(b, x, y));
   }
@@ -663,7 +677,7 @@ export class Fight {
       { key: 'Enter', label: 'Face this way', sub: 'end the turn', run: () => void this.endTurn(this.s.actors.get(u.id)!.dir) },
       ...(!b.acted || !b.moved ? [{ key: 'Esc', label: 'Back', run: () => void this.back() }] : canUndo(b) ? [{ key: 'Z', label: 'Walk back', sub: 'undo', run: () => void this.back() }] : []),
     ]);
-    this.hud.say(`Which way should ${u.name} face? A blow from behind hurts a third more and can’t be dodged.`);
+    this.hud.say(`Which way should ${u.name} face? A blow from behind hurts a third more and can’t be dodged.${said('', ' Tap that side of them.')}`);
   }
   private turnTo(d: Dir) {
     const a = this.u && this.s.actors.get(this.u.id);
@@ -772,13 +786,20 @@ export class Fight {
     if (this.mode === 'deploy') return t ? this.deployClick(...t) : undefined;
     const { b, u } = this;
     if (!u) return;
-    if (this.mode === 'face') return void this.endTurn(this.s.actors.get(u.id)!.dir);
+    if (this.mode === 'face') {
+      // a finger turns them first; a tap the way they already face ends the turn
+      if (this.turned) return void (this.turned = false);
+      return void this.endTurn(this.s.actors.get(u.id)!.dir);
+    }
     if (!t) return;
     if (this.lock) {
       const a = this.lock;
       if ((t[0] === a.x && t[1] === a.y) || (skillOf(a.skill).shape.kind !== 'one' && covers(b, skillOf(a.skill).shape, a.x, a.y, ...a.stand).some(([x, y]) => x === t[0] && y === t[1]))) return void this.go();
       this.lock = null;
+      // nothing went before a finger to show what is there now
+      if (touch()) this.look(t);
     }
+    if (this.step && (this.step[0] !== t[0] || this.step[1] !== t[1])) this.look(t);
     const who = unitAt(b, ...t);
     const skill = this.mode === 'aim' ? this.skill! : who && who !== u && !friends(who, u) ? 'attack' : null;
     if (skill) {
@@ -788,7 +809,7 @@ export class Fight {
         sfx('tick');
         if (!settings.confirm) return void this.go();
         this.preview(this.lock);
-        this.hud.say(`${stand[0] !== u.x || stand[1] !== u.y ? 'Walks up and uses' : 'Ready:'} ${skillOf(skill).name}. Click again, or press Enter. Esc: something else.`);
+        this.hud.say(`${stand[0] !== u.x || stand[1] !== u.y ? 'Walks up and uses' : 'Ready:'} ${skillOf(skill).name}. ${said('Click again, or press Enter. Esc: something else.', 'Tap again to go ahead.')}`);
         return;
       }
       sfx('no');
@@ -800,8 +821,36 @@ export class Fight {
       if (this.mode === 'idle' && (b.moved || b.acted)) this.face();
       return;
     }
-    if (!b.moved && !who && reach(b, u).has(at(b.field, ...t))) return void this.walk(...t);
-    sfx('no');
+    if (!b.moved && !who && reach(b, u).has(at(b.field, ...t))) {
+      if (!touch() || !settings.confirm || this.step) return void this.walk(...t);
+      this.step = t;
+      sfx('tick');
+      this.hud.say('Tap there again to walk.');
+      return;
+    }
+    // with a finger, asking what is there is no mistake
+    if (!touch()) sfx('no');
+  }
+  /** Points at a tile again after a choice was dropped. */
+  private look(t: [number, number]) {
+    if (this.mode === 'idle') this.idle();
+    this.over = t;
+    this.hover(t);
+  }
+  private goStep() {
+    if (this.step && !this.busy) void this.walk(...this.step);
+  }
+  /** What a finger can press over the orders, as things stand. */
+  private offers() {
+    const on = touch() && !this.busy;
+    const a = on ? this.lock : null;
+    const st = on && this.mode === 'idle' ? this.step : null;
+    const aim = on && this.mode === 'aim';
+    const key = `${a?.skill} ${st} ${aim}`;
+    if (key === this.offered) return;
+    this.offered = key;
+    const go = a ? { label: skillOf(a.skill).name, run: () => void this.go() } : st ? { label: 'Walk here', run: () => this.goStep() } : null;
+    this.hud.offers(go, a || st || aim ? () => void this.back() : null);
   }
   /** One step back: out of a choice, out of a skill, out of a walk. True if there was one. */
   back(): boolean {
@@ -813,7 +862,7 @@ export class Fight {
       return true;
     }
     if (this.mode === 'watch') return false;
-    if (this.lock || this.mode === 'aim' || this.mode === 'bag') {
+    if (this.lock || this.step || this.mode === 'aim' || this.mode === 'bag') {
       sfx('back');
       this.idle();
       return true;
@@ -841,8 +890,26 @@ export class Fight {
   }
   tap(px: number, py: number) {
     const t = this.s.pick(px, py);
+    const was = this.u && this.s.actors.get(this.u.id)?.dir;
     if (t?.[0] !== this.over?.[0] || t?.[1] !== this.over?.[1]) this.hover(t);
+    this.turned = touch() && this.mode === 'face' && !!this.u && this.s.actors.get(this.u.id)?.dir !== was;
     this.click(t);
+  }
+  /** this tap has turned them, so it doesn't end the turn as well */
+  private turned = false;
+  /** A finger held down: all there is to know about whoever is there, and nothing is ordered. */
+  hold(px: number, py: number) {
+    const t = this.s.pick(px, py);
+    if (!t || this.busy || this.mode === 'watch') return;
+    sfx('tick');
+    if (this.lock || this.step) this.mode === 'aim' ? this.choose(this.skill!) : this.idle();
+    const who = unitAt(this.b, ...t) ?? null;
+    this.s.over.point(...t);
+    this.ground(t);
+    this.hud.light(who?.id ?? null);
+    if (!who) return;
+    this.showOther(who);
+    (who.id === this.b.active ? this.hud.mine : this.hud.other).classList.add('open');
   }
   key(e: KeyboardEvent): boolean {
     const k = e.key.toLowerCase();
@@ -901,7 +968,7 @@ export class Fight {
 
   private toolbar() {
     this.hud.toolbar([
-      { key: 'T', label: this.auto ? 'Auto: on' : 'Auto', on: this.auto, tip: 'Auto\nThe company plays by itself until you turn this off.', run: () => this.toggleAuto() },
+      { key: 'T', label: this.auto && !phone() ? 'Auto: on' : 'Auto', on: this.auto, tip: 'Auto\nThe company plays by itself until you turn this off.', run: () => this.toggleAuto() },
       { key: 'F', label: `Speed ×${settings.speed}`, on: settings.speed > 1, tip: 'Speed\nHow fast walking and fighting are shown.', run: () => this.faster() },
       { key: 'G', label: 'Danger', on: this.danger, tip: 'Danger\nMarks every tile some foe could hit on its next turn.', run: () => this.toggleDanger() },
       { key: 'L', label: 'Ledger', tip: 'The Ledger\nEverything that has happened, and three chances a battle to strike some of it out.', run: () => void this.openLedger() },
@@ -974,11 +1041,17 @@ export class Fight {
   /** Every frame. */
   frame(now: number) {
     this.hud.heads(this.b, this.b.active, now);
+    this.offers();
     if (this.toCome.length && !this.busy && now - this.painted > 90) (this.painted = now), this.toCome.shift()!();
   }
   readonly timed = true;
   get moving() {
     return this.busy || this.hud.floating;
+  }
+  /** for the checks: where whoever has the turn can walk */
+  walks(): [number, number][] {
+    const { b, u } = this;
+    return u ? [...reach(b, u).values()].filter((q) => q.x !== u.x || q.y !== u.y).map((q) => [q.x, q.y]) : [];
   }
   /** for the checks */
   get state() {

@@ -4,6 +4,7 @@ import { outfit } from '../rules/outfit';
 import { lookOf } from '../rules/party';
 import { trialOver } from '../ui/trials';
 import { Win } from '../ui/window';
+import { phone } from '../ui/touch';
 import { playMusic } from '../audio';
 import type { App } from './app';
 import { Fight } from './fight';
@@ -18,7 +19,7 @@ export async function playTrial(app: App, t: Trial) {
     };
     const f = new Fight(app.scene, app.ui, app.talk, { def: t.def, party, bag: { ...t.bag }, seed: (Math.random() * 1e9) | 0 });
     app.fight = f;
-    app.scene.zoom = 1;
+    app.scene.zoom = phone() ? 1.4 : 1;
     await fade(false, 350);
     const e = await f.run();
     let next: 'again' | 'leave' = e.how === 'again' ? 'again' : 'leave';
