@@ -14,7 +14,9 @@ export type Grid = { w: number; h: number; at: (x: number, y: number) => string;
 export const grid = (rows: string[], levels?: string[]): Grid => {
   const h = rows.length, w = rows[0]!.length;
   const c = (v: number, m: number) => clamp(v, 0, m - 1);
-  return { w, h, at: (x, y) => rows[c(y, h)]![c(x, w)]!, level: (x, y) => (levels ? Number(levels[c(y, h)]![c(x, w)]) || 0 : 0) };
+  /** beyond the map the edge goes on, but a range opens into wooded valleys here and there */
+  const at = (x: number, y: number) => { const q = rows[c(y, h)]![c(x, w)]!; return q === '^' && (x < -1 || x > w) && noise2(x * 0.31, y * 0.27, 71) > 0.67 ? 'f' : q; };
+  return { w, h, at, level: (x, y) => (levels ? Number(levels[c(y, h)]![c(x, w)]) || 0 : 0) };
 };
 
 /** a bank is no more than a rim where water runs under a roof */

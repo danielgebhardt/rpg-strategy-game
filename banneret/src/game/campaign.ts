@@ -24,13 +24,20 @@ import { arena, LINE, MIDDLE } from '../world/arena.ts';
 import type { Field } from '../world/field.ts';
 import { Stage } from '../gfx/stage.ts';
 import { Figure } from '../figure/figure.ts';
+import { pose } from '../figure/rig.ts';
+import { lookOf } from '../story/looks.ts';
+import { Standard } from '../world/standard.ts';
 import { DZ } from '../gfx/stage.ts';
 
 class TitleScene implements Scene {
-  busy = false; t = 0; field: Field;
-  constructor(private app: App) { const s = app.stage; s.fresh(0); this.field = arena(s, 'K', 'green', 'morning', 8); s.mood = { ...MOODS.morning!, vignette: 0.4 }; s.dirty(); app.scene = this; this.resize(); }
-  resize() { const s = this.app.stage; frame(s, 1); s.height += innerWidth > innerHeight ? 0.1 : 0.5; s.cx = MIDDLE; }
-  step(dt: number) { this.t += dt; this.app.stage.cx = MIDDLE + Math.sin(this.t * 0.07) * 0.9; this.field.step(this.app.stage.time); }
+  busy = false; t = 0; field: Field; private flag: Standard; private who: Figure;
+  constructor(private app: App) { const s = app.stage; s.fresh(0); this.field = arena(s, 'K', 'green', 'morning', 8, 4); s.mood = { ...MOODS.morning!, vignette: 0.4 }; s.dirty();
+    const up = (x: number, y: number) => this.field.land.height(x, y); this.flag = new Standard(s, MIDDLE - 0.55, up(MIDDLE - 0.55, 6.6), 6.6);
+    this.who = new Figure(s, lookOf(hero('tamsin')), false, 1.62); this.who.yaw = Math.PI + 0.5; this.who.wind.set(5, 0.4, 0); this.who.at.set(MIDDLE - 1.05, up(MIDDLE - 1.05, 6.75), 6.75 * DZ); this.who.pose = pose({ lh: [0.3, -0.55, 0.28] }); for (let i = 0; i < 40; i++) this.who.update(1 / 30);
+    app.scene = this; this.resize(); }
+  resize() { const s = this.app.stage; const wide = innerWidth > innerHeight; frame(s, 1); s.height += wide ? 0.95 : 0.5; this.aside = wide ? s.w / s.ppt / 2 - 2.1 : 0; s.cx = MIDDLE + this.aside; }
+  private aside = 0;
+  step(dt: number) { this.t += dt; this.app.stage.cx = MIDDLE + this.aside + Math.sin(this.t * 0.07) * 0.5; this.field.step(this.app.stage.time); this.flag.step(dt); this.who.gait.breath = Math.sin(this.t * 1.8) * 0.5 + 0.5; this.who.wind.x = 5 + Math.sin(this.t * 1.3) * 2.2; this.who.update(dt); }
   close() { const s = this.app.stage, was = s.leave(); s.fresh(0); Stage.discard(was); }
 }
 export class Campaign {

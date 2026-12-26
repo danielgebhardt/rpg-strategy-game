@@ -6,7 +6,7 @@ import { hero, start } from './rules/setup.ts';
 import { CAST } from './story/cast.ts';
 const app = new App(), q = new URLSearchParams(location.search);
 (window as unknown as { __bn: unknown }).__bn = { app };
-await document.fonts.load('600 20px "Grenze Gotisch"');
+await Promise.all([document.fonts.load('600 20px "Grenze Gotisch"'), document.fonts.load('700 15px "Alegreya Sans"')]);
 if ((window as unknown as { __manual?: boolean }).__manual) app.manual = true;
 if (q.has('map')) await bench();
 else { const c = new Campaign(app); (window as unknown as { __bn: Record<string, unknown> }).__bn.game = c; const at = q.get('done'); if (at !== null) { const { trial } = await import('./game/trial.ts'); void c.from(trial(at.split(',').filter(Boolean), q.get('next') ?? undefined)); } else void c.run(); }

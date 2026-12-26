@@ -67,7 +67,7 @@ export function mountains(m: Mesh, g: Grid, land: Land, [M, L]: [number, number]
   const CX = 1.8, CY = 1.4, tips = new Map<string, [number, number, number, number, number] | null>();
   const tip = (i: number, j: number) => {
     const k = `${i},${j}`; let t = tips.get(k);
-    if (t === undefined) { const r = rng(i * 7919 + j * 104729 + 31), x = (i + 0.5 + (j & 1) * 0.5 + (r() - 0.5) * 0.55) * CX, y = (j + 0.5 + (r() - 0.5) * 0.5) * CY, d = inside(x, y); t = d < 0.16 ? null : [x, y, (0.95 + r() * 0.6) * (0.5 + Math.min(1, d) * 0.95), 3 + Math.floor(r() * 2), r() * 6.283]; tips.set(k, t); }
+    if (t === undefined) { const r = rng(i * 7919 + j * 104729 + 31), x = (i + 0.5 + (j & 1) * 0.5 + (r() - 0.5) * 0.55) * CX, y = (j + 0.5 + (r() - 0.5) * 0.5) * CY, d = inside(x, y), big = 0.72 + Math.max(0, noise2(x * 0.17, y * 0.24, 61) - 0.36) * 1.9; t = d < 0.16 ? null : [x, y, (0.8 + r() ** 2 * 0.95) * (0.5 + Math.min(1, d) * 0.95) * (1 + (big - 1) * Math.min(1, d / 1.4)), 3 + Math.floor(r() * 2), r() * 6.283]; tips.set(k, t); }
     return t;
   };
   const high = (x: number, y: number) => {

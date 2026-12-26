@@ -127,7 +127,8 @@ bool pattern(float kind, vec2 uv, vec3 p, vec3 n, float seed, inout float ramp, 
     return true;
   }
   if (k == 31) {                            // bare mountain: a few cracks that run down it and chips that catch the light
-    vec2 q = floor(vec2(p.x * 32., p.y * 24. - p.z * 16.)); float a = h21(vec2(floor(q.x / 2. + h11(floor(q.y / 5.)) * 1.5), floor(q.y / 5.)) + 3.);
+    float slope = (p.y * 24. - p.z * 16.), row = floor(slope / 4.), q = floor(p.x * 32. + slope * .45 * (h11(row * 1.7) > .5 ? 1. : -1.) + h11(row) * 7.), a = h21(vec2(q, row) + 3.), len = fract(slope / 4.);
+    a = len > .2 + .7 * h21(vec2(q, row) + 8.) ? .5 : a;
     float d = vn(vec2(p.x * 2.2, p.y * 3. + p.z * 1.6) + 30.);
     tone += a > .955 ? -.9 : a < .03 ? .6 : 0.; tone += d > .72 ? .4 : d < .25 ? -.35 : 0.;
     return true;
@@ -221,23 +222,23 @@ uniform sampler2D g0, g1, gd, h0, hd, ramps, shadow, shadow2, marks, splat;
 uniform vec2 res, mapSize; uniform float DZ, rampRows, near, far, time, ppt;
 uniform vec3 camPos, camRight, camUp, camFwd, sun, sunTint, shadeTint, haze; uniform vec2 halfSize;
 uniform mat4 sunVP, sunVP2; uniform float shadowTexel, clouds, marksOn, gridOn, marksPulse;
-uniform float ghosts; uniform float skyOn, skyClouds, stars; uniform vec3 skyTop, skyMid, skyLow, skyCloud, hillA, hillB; uniform float hillsOn, horizon;
+uniform float ghosts; uniform sampler2D heaps; uniform float skyOn, skyClouds, stars; uniform vec3 skyTop, skyMid, skyLow, skyCloud, hillA, hillB; uniform float hillsOn, horizon;
 uniform vec4 lightPos[12]; uniform vec3 lightCol[12]; uniform int lightN;
 vec3 where(vec2 uv, float d){ return camPos + camRight * (uv.x * 2. - 1.) * halfSize.x + camUp * (uv.y * 2. - 1.) * halfSize.y + camFwd * mix(near, far, d); }
 vec3 pick(float r, float t){ return texelFetch(ramps, ivec2(int(clamp(floor(t + .5), 0., 5.)), int(r)), 0).rgb; }
-/** the sky in flat bands that meet in a scatter of texels, with clouds of three tones */
+/** the sky in many fine bands, with clouds drawn texel by texel */
 vec3 heaven(vec3 p){
   float y0 = p.y - horizon; vec2 q = floor(vec2(p.x, y0) * ppt + .01); float h = clamp(y0 / 5.6, 0., 1.);
-  float b = h * 11. + (h21(q) - .5) * .55; b = floor(b) / 11.;
+  float b = floor(h * 30.) / 30.;
   vec3 s = b < .42 ? mix(skyLow, skyMid, b / .42) : mix(skyMid, skyTop, (b - .42) / .58);
   if (stars > 0.) { vec2 g = floor(q / 13.); vec2 w = floor(h22(g + 4.) * 13.); if (h21(g) < .2 * stars * smoothstep(.15, .6, h) && q == g * 13. + w) s = mix(s, vec3(1.), .5 + .5 * sin(time * 2. + h21(g + 9.) * 40.)); }
   if (skyClouds > 0.) {
-    // heaps of cloud: flat below, round above, lit from the upper left
+    // the clouds of the picture, small ones low and far off, bigger ones above
     for (int i = 0; i < 3; i++) {
-      float fi = float(i), w = 5.2 - fi * 1.3, base = 1.05 + fi * 1.25; float x = p.x * (1.) + time * (.05 - fi * .012) + fi * 7.3; float cell = floor(x / w); float r = h11(cell * 3.7 + fi * 19.); if (r > .35 + skyClouds * .45) continue;
-      vec2 c = vec2((cell + .5) * w + (r - .2) * w * .5, base + (h11(cell + 40. + fi) - .5) * .7); vec2 d = floor((vec2(x, y0) - c) * ppt) / ppt; float big = (.62 + h11(cell + 9.) * .5) * (1. - fi * .16);
-      float hit = 0., lit = 0.; for (int k = 0; k < 6; k++) { float fk = float(k); vec2 o = vec2((fk - 2.5) * .34, .16 + .26 * sin(fk * 1.25 + r * 9.) * step(.5, fk) * step(fk, 4.5)) * big; float rad = (.24 + .17 * h11(cell * 5. + fk)) * big * (fk < .5 || fk > 4.5 ? .7 : 1.); vec2 e = d - o; e.x *= .8; float l = length(e) + (vn(d * 11. + fi) - .5) * .05; if (l < rad && d.y > -.02 + (vn(vec2(x * 6., 3.)) - .5) * .06) { hit = 1.; lit = max(lit, dot(normalize(e + .0001), vec2(-.55, .83)) * l / rad); } }
-      if (hit > 0.) s = lit > .5 ? mix(skyCloud, vec3(1.), .35) : lit > .12 ? skyCloud : d.y < .14 * big ? mix(skyCloud, skyMid, .5) : mix(skyCloud, skyMid, .26);
+      float fi = float(i), w = i == 0 ? 118. : i == 1 ? 215. : 236., x = q.x + floor(time * ppt * (.02 + fi * .012)) + fi * 91., cell = floor(x / w), r = h11(cell * 3.7 + fi * 19.); if (r > .3 + skyClouds * .5) continue;
+      vec2 d = vec2(x - cell * w - floor(h11(cell * 2.3 + fi) * (w - (i == 0 ? 90. : 178.))), q.y - floor((i == 0 ? .95 : i == 1 ? 1.75 : 3.5) * ppt + (h11(cell + 40. + fi) - .5) * ppt * (i == 0 ? .5 : .9))); if (i == 0) d *= 2.;
+      if (d.x < 0. || d.y < 0. || d.x >= 176. || d.y >= 72.) continue; float k = texelFetch(heaps, ivec2(int(d.x), int(d.y) + 72 * int(h11(cell * 7.1 + fi * 3.) * 7.99)), 0).r * 6.375; if (k < .5) continue;
+      s = mix(s, k > 5.5 ? mix(skyCloud, vec3(1.), .45) : mix(mix(skyMid, skyCloud, .42), skyCloud, (k - 1.) / 4.), i == 0 ? .72 : .94);
     }
   }
   if (hillsOn > 0.) {
@@ -386,7 +387,7 @@ ${COMMON}
 in vec2 vUv; out vec4 o; uniform sampler2D src, bloom; uniform vec2 res, view, shift; uniform float bloomK, vignette, fade, sat; uniform vec3 fadeTo, lift, gain; uniform float zoom;
 void main(){
   // texels enlarged with edges one screen pixel wide, so any zoom stays crisp and even
-  vec2 t = (vUv - .5) * view / zoom + res * .5 + shift; vec2 f = floor(t); vec2 r = t - f; vec2 k = clamp((r - .5) * zoom + .5, 0., 1.); 
+  vec2 t = (vUv - .5) * view / zoom + res * .5 + shift; vec2 f = floor(t); vec2 r = t - f; vec2 k = clamp(r * zoom, 0., .5) + clamp((r - 1.) * zoom + .5, 0., .5);
   vec2 uv = (f + k) / res;
   vec3 c = texture(src, uv).rgb;
   c += texture(bloom, uv).rgb * bloomK;

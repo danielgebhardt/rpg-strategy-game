@@ -52,7 +52,7 @@ export const SKIES: Record<string, Sky> = {
   smoke: { top: '#5a5f86', mid: '#a08d9c', low: '#e5b795', cloud: '#b7a2a6', clouds: 1.5, hills: ['#5e5a6c', '#94808f'], rise: 0.1 }, dusk: { top: '#3a3570', mid: '#a4567c', low: '#ffae76', cloud: '#e98f7e', clouds: 0.9, hills: ['#4b3a62', '#7c4a72'], rise: 0.1 }, night: { top: '#0a1030', mid: '#1a2858', low: '#39508a', cloud: '#2b3b70', clouds: 0.6, stars: 1, hills: ['#141f44', '#22336a'], rise: 0.1 },
   snow: { top: '#8fa6cc', mid: '#bccbe2', low: '#eef3f8', cloud: '#f4f7fb', clouds: 1.2, hills: ['#8298b8', '#b6c6dc'], rise: 0.1 }, hall: { top: '#0a0812', mid: '#0a0812', low: '#0a0812', cloud: '#0a0812', clouds: 0 }, cave: { top: '#070a14', mid: '#070a14', low: '#070a14', cloud: '#070a14', clouds: 0 },
 };
-export function arena(stage: Stage, c: string, ground: string, mood: string, seed = 3): Field {
-  const f = new Field(stage, { ...backdrop(c, ground, seed), ground, seed: Math.abs(seed) + 11 });
+export function arena(stage: Stage, c: string, ground: string, mood: string, seed = 3, front = 1): Field {
+  const back = backdrop(c, ground, seed); for (let i = 1; i < front; i++) back.rows.push(back.rows[back.rows.length - 1]!); const f = new Field(stage, { ...back, ground, seed: Math.abs(seed) + 11 });
   stage.sky = SKIES[mood] ?? SKIES.day!; return f;
 }

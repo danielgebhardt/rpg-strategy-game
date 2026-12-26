@@ -65,7 +65,7 @@ export function shopPage(app: App, purse: { gold: number; convoy: Carried[] }, u
     if (tab === 'sell' && sold) { const c = sold; info.append(el('p', {}, item(c).text), el('div', 'keys', button(`Sell for ${worth(c).toLocaleString('en-US')} gold`, () => { const L = stuff(); L.splice(L.indexOf(c), 1); purse.gold += worth(c); did = true; sold = null; sfx('gold'); paint(); }, { class: 'main', off: !worth(c) }))); }
     body.replaceChildren(el('div', 'tabs', ...(['buy', 'sell'] as const).map((t) => el('button', { class: t === tab ? 'on' : '', type: 'button', on: () => { sfx('tap'); tab = t; at = null; sold = null; paint(); } }, t === 'buy' ? 'Buy' : 'Sell')), el('span', 'gold', `${purse.gold.toLocaleString('en-US')} gold`)), el('div', 'list tall', ...rows), info);
   };
-  sheet(app, goods.some((g) => isWeapon(item(g))) ? 'Armory' : 'Shop', body, () => back(did)); paint();
+  sheet(app, goods.some((g) => isWeapon(item(g))) ? 'Armory' : 'Shop', body, () => back(did), { class: 'shop' }); paint();
 }
 export const worth = (c: Carried) => { const i = item(c); return i.price ? Math.floor((i.price * (c.uses / i.uses)) / 2) : 0; };
 export { itemIcon };

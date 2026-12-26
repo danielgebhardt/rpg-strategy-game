@@ -4,6 +4,7 @@
  * what is left over is shifted while enlarging.
  */
 import * as THREE from 'three';
+import { cloudTexture } from './clouds.ts';
 import { RAMPS, rampTexture, row, type Ramp } from './palette.ts';
 import { BLUR_FRAG, BRIGHT_FRAG, FINAL_FRAG, FULL_VERT, G_FRAG, G_VERT, LIGHT_FRAG, MERGE_FRAG, SHADOW_FRAG, WATER_FRAG } from './shaders.ts';
 
@@ -96,7 +97,7 @@ export class Stage {
     const c = () => ({ value: new THREE.Vector3() });
     this.mLight = full(LIGHT_FRAG, {
       ...this.u, g0: { value: null }, g1: { value: null }, gd: { value: null }, h0: { value: null }, hd: { value: null }, ghosts: { value: 0 }, ramps: { value: rampTexture() }, rampRows: { value: RAMPS.length }, shadow: { value: this.shadows[0]!.depthTexture }, shadow2: { value: this.shadow2.depthTexture }, marks: { value: null }, res: { value: new THREE.Vector2() },
-      skyOn: { value: 0 }, skyTop: c(), skyMid: c(), skyLow: c(), skyCloud: c(), skyClouds: { value: 0 }, stars: { value: 0 }, hillA: c(), hillB: c(), hillsOn: { value: 0 }, horizon: { value: 0 },
+      heaps: { value: cloudTexture() }, skyOn: { value: 0 }, skyTop: c(), skyMid: c(), skyLow: c(), skyCloud: c(), skyClouds: { value: 0 }, stars: { value: 0 }, hillA: c(), hillB: c(), hillsOn: { value: 0 }, horizon: { value: 0 },
       sun: c(), sunTint: c(), shadeTint: c(), haze: c(), sunVP: { value: new THREE.Matrix4() }, sunVP2: { value: new THREE.Matrix4() }, shadowTexel: { value: 0 }, clouds: { value: 1 }, marksOn: { value: 0 }, gridOn: { value: 0 }, marksPulse: { value: 0 },
       lightPos: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, lightCol: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, lightN: { value: 0 },
     });
