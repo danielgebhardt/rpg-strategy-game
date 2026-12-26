@@ -4,8 +4,8 @@ import { FOES } from '../data/foes';
 import { VOICES } from '../data/voices';
 import { PERKS } from '../data/perks';
 import { STATUS, WEAPON, ELEM } from '../data/words';
-import { skillOf, type Slot } from '../rules/battle';
-import { alive, byId, moveOf } from '../rules/grid';
+import { skillOf, type Back, type Slot } from '../rules/battle';
+import { alive, at, byId, friends, moveOf } from '../rules/grid';
 import type { Battle, Elem, Hit, StatusId, Unit } from '../rules/types';
 import type { BattleDef } from '../rules/setup';
 import type { Scene } from '../view/scene';
@@ -277,24 +277,44 @@ export class Hud {
   }
 
   /** What an order would do, on the right above the foe's card. */
-  forecast(b: Battle, hits: Hit[], wash?: (h: Hit) => string | null): Node[] {
-    return hits.slice(0, 5).map((q) => {
+  forecast(b: Battle, hits: Hit[], u: Unit, pulls = false): Node[] {
+    const ours = (q: Hit) => friends(byId(b, q.id)!, u) && (q.amount > 0 || !!q.also);
+    // friends who would be hurt are never left out
+    const mind = hits.filter(ours);
+    return [...hits.filter((q) => !ours(q)).slice(0, Math.max(1, 5 - mind.length)), ...mind].map((q) => {
       const t = byId(b, q.id)!;
-      const total = q.amount + (q.flank?.reduce((a, f) => a + f.amount, 0) ?? 0);
       const heal = q.amount < 0;
-      return h('div', `fc ${heal ? 'heal' : ''}`,
+      const more = q.also?.map((x) => h('span', ours(q) ? 'bad' : 'push', `${lands(b, q, x.how)} −${x.amount}`)) ?? [];
+      if (!more.length && q.pushTo) more.push(h('span', 'push', b.field.fx[at(b.field, ...q.pushTo)]?.id === 'fire' ? 'into the fire' : pulls ? 'pulled' : 'pushed'));
+      return h('div', `fc ${heal ? 'heal' : ''}${ours(q) ? ' ours' : ''}`,
         h('div', 'fcn', img(faceUrl(t.look.startsWith('thing:') ? 'mon:wolf' : t.look), t.look.startsWith('thing:') ? 'hide' : ''), h('b', '', t.name), q.fell && h('em', 'fell', 'falls')),
         h('div', 'fcv',
           q.amount !== 0 && h('span', 'big', heal ? `+${-q.amount}` : String(q.amount)),
           q.flank?.map((f) => h('span', 'plus', `+${f.amount} ${byId(b, f.by)?.name.split(' ')[0] ?? ''}`)),
-          !heal && h('span', 'pc', `${q.chance}%`),
-          q.amount !== 0 && h('span', 'after', `${t.hp} → ${Math.max(0, Math.min(t.mhp, t.hp - total))}`),
+          !heal && q.chance < 100 || q.amount > 0 ? h('span', 'pc', `${q.chance}%`) : null,
+          (q.amount !== 0 || q.also) && h('span', 'after', `${t.hp} → ${leftOf(t, q)}`),
         ),
-        q.notes.length || q.give.length || wash?.(q)
-          ? h('div', 'fcs', q.notes.map((n) => h('span', '', n)), q.give.map((g: StatusId) => h('span', STATUS[g].bad ? 'bad' : 'good', STATUS[g].name)), wash?.(q) && h('span', 'push', wash(q)))
+        q.notes.length || q.give.length || more.length
+          ? h('div', 'fcs', q.notes.map((n) => h('span', '', n)), q.give.map((g: StatusId) => h('span', STATUS[g].bad ? 'bad' : 'good', STATUS[g].name)), more)
           : null,
       );
     });
   }
+  /** What those who are struck do in return. */
+  answers(b: Battle, back: Back[], u: Unit): Node[] {
+    return back.map((q) => {
+      const who = byId(b, q.id)?.name ?? '';
+      const text = q.how === 'thorns' ? `Thorns: ${q.amount} back` : q.how === 'slow' ? `Slows ${u.name} in return` : q.how === 'away' ? 'Steps away after the hit' : q.how === 'guard' ? 'Raises a guard after the hit' : q.how === 'decoy' ? 'Changes places with a friend after the hit' : `Strikes back: ${q.amount}, ${q.chance}%`;
+      const bad = q.amount > 0;
+      return h('p', `back${bad ? ' bad' : ''}`, back.length > 1 && h('b', '', `${who}: `), text, bad && q.amount >= u.hp && h('em', 'fell', `${u.name} would fall`));
+    });
+  }
 }
+/** A share of health left after an order. */
+export const leftOf = (t: Unit, q: Hit) => Math.max(0, Math.min(t.mhp, t.hp - q.amount - (q.flank?.reduce((a, f) => a + f.amount, 0) ?? 0) - (q.also?.reduce((a, f) => a + f.amount, 0) ?? 0)));
+/** How a shove ends, in words. */
+const lands = (b: Battle, q: Hit, how: string) => {
+  if (how === 'bump') return q.into ? `into ${q.into === 'wall' ? 'the wall' : (byId(b, q.into)?.name ?? 'someone')}` : 'run into';
+  return ({ river: 'into the river', fall: 'off the ledge', trap: 'into a trap', blast: 'in the blast', fire: 'fire' } as Record<string, string>)[how] ?? how;
+};
 export { alive };

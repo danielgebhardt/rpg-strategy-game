@@ -99,6 +99,7 @@ img { image-rendering: pixelated; }
 .fcv .plus { color: #ffd9a0; font-weight: 500; font-size: 14px; } .fcv .pc { font-weight: 700; font-size: 18px; } .fcv .after { margin-left: auto; font-size: 14px; color: var(--dim); }
 .fcs { display: flex; flex-wrap: wrap; gap: 4px; font-size: 13px; margin-top: 3px; } .fcs span { background: #ffffff12; padding: 0 6px; border-radius: 3px; } .fcs .bad { background: #6e2a26; } .fcs .good { background: #3d5a34; } .fcs .push { background: #23476a; }
 .slow { font-size: 14px; color: #ffcf80; margin: 8px 0 0; }
+.back { font-size: 14px; color: #ffcf80; margin: 6px 0 0; } .back.bad { color: #ffb199; } .back .fell { margin-left: 6px; } .fc.ours .fcn b { color: #ffb199; }
 .exec { margin-top: 9px; text-align: center; } .exec small { color: var(--dim); }
 .exec .btn { width: 100%; }
 .ground { position: absolute; right: 12px; top: 84px; padding: 6px 11px; display: none; font-size: 14px; max-width: 250px; }
@@ -189,6 +190,7 @@ body.talking .tags { opacity: 0.5; }
 .tname { position: absolute; left: 7vw; top: 13vh; } .tname h1 { font: 400 clamp(64px, 7.4vw, 118px)/0.95 var(--title); margin: 0; color: #fbeac6; text-shadow: 0 3px 0 #2a1710, 0 8px 40px #000a; max-width: 6.2em; }
 .tmenu { position: absolute; left: 7vw; bottom: 9vh; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
 .tb { font: 400 27px/1.2 var(--title); padding: 6px 18px 6px 14px; margin-left: -14px; border-left: 3px solid transparent; text-align: left; text-shadow: 0 1px 6px #000; } .tb:hover, .tb:focus-visible { border-color: var(--red); background: linear-gradient(90deg, #a8322b55, #0000); color: #fff; outline: none; } .tb small { display: block; font: 500 15px/1.2 var(--sans); color: var(--paper2); }
+.tbad { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 15px; color: #ffcf80; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .tver { position: absolute; right: 14px; bottom: 10px; font-size: 13px; opacity: 0.6; }
 .win.losses { width: 760px; } .lead { font: 400 18px/1.4 var(--serif); } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .lcard { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 16px 18px; border: 1px solid var(--line); border-radius: 5px; background: #ffffff0a; } .lcard:hover { border-color: var(--brass2); background: #d2a65a22; } .lcard h3, .win h3 { font: 400 23px/1.15 var(--title); color: var(--brass2); margin: 0 0 7px; } .lcard p { font: 400 17px/1.4 var(--serif); } .lcard small { color: var(--dim); font-size: 14.5px; }
@@ -254,7 +256,7 @@ body.talking .tags { opacity: 0.5; }
 .phone .line { margin: 2px 0; gap: 5px; } .phone .line > i { font-size: 10.5px; width: 16px; } .phone .line .num { font-size: 12.5px; min-width: 44px; } .phone .bar { height: 7px; }
 .phone .card:not(.open) :is(.stats, .perks, .about, small.dim, .st em) { display: none; } .phone .card.open { width: 236px; z-index: 2; }
 .phone .sts, .phone .perks, .phone .fcs { font-size: 12px; gap: 3px; margin-top: 4px; } .phone .stat { font-size: 14px; } .phone .stat i { font-size: 9.5px; } .phone .about { font-size: 13px; margin-top: 5px; }
-.phone .fc { margin-top: 5px; padding-top: 4px; } .phone .fcn { font-size: 12.5px; } .phone .fcn img { width: 18px; height: 18px; } .phone .fcv { gap: 7px; } .phone .fcv .big { font-size: 24px; } .phone .fcv .pc { font-size: 15px; } .phone .fcv .after, .phone .fcv .plus, .phone .slow { font-size: 12.5px; } .phone .slow { margin-top: 4px; }
+.phone .fc { margin-top: 5px; padding-top: 4px; } .phone .fcn { font-size: 12.5px; } .phone .fcn img { width: 18px; height: 18px; } .phone .fcv { gap: 7px; } .phone .fcv .big { font-size: 24px; } .phone .fcv .pc { font-size: 15px; } .phone .fcv .after, .phone .fcv .plus, .phone .slow, .phone .back { font-size: 12.5px; } .phone .slow { margin-top: 4px; }
 .phone .foot { bottom: 4px; width: calc(100vw - 12px); gap: 4px; pointer-events: none; } .phone .above { max-width: calc(100vw - 396px); gap: 5px; } .phone .hintline { font-size: 13px; padding: 3px 11px; }
 .phone .cmds { padding: 2px; gap: 2px; flex-wrap: nowrap; align-items: stretch; } .phone .cmd { min-width: 0; flex: 1 1 88px; max-width: 128px; min-height: 48px; padding: 4px 3px; justify-content: center; gap: 1px; background: #ffffff0a; } .phone .cmd b { font-size: 13.5px; line-height: 1.08; white-space: normal; text-wrap: balance; text-align: center; margin: 0; } .phone .cmd small { font-size: 11px; line-height: 1.1; white-space: normal; text-align: center; }
 .phone .cmd:first-child:nth-last-child(-n+2), .phone .cmd:first-child:nth-last-child(2) ~ .cmd { min-width: 124px; }

@@ -185,6 +185,7 @@ export function think(b: Battle, all?: Plan[]): Plan {
   }
   if (ai === 'post') return { score: 0, dir: facing(b, u, [ox, oy]) };
   if (ai === 'guard' && u.hp >= u.mhp && !enemies.some((o) => dist(o.x, o.y, ox, oy) <= u.move + u.reach[1] + 1)) return { score: 0, dir: facing(b, u, [ox, oy]) };
+  if (!enemies.length && u.side === 'hero') return makeWay(b, u, spots);
   const goal = aimFor(b, u, ai, enemies);
   if (!goal) return { score: 0 };
   const d = distances(b, u, goal[0], goal[1]);
@@ -227,6 +228,24 @@ function aimFor(b: Battle, u: Unit, ai: string, enemies: Unit[]): [number, numbe
   const forced = u.st.find((s) => s.id === 'taunt')?.by;
   const t = live.find((o) => o.id === forced) ?? live.sort((p, q) => dist(p.x, p.y, u.x, u.y) - dist(q.x, q.y, u.x, u.y) || p.hp - q.hp)[0];
   return t ? [t.x, t.y] : null;
+}
+
+/** Nobody left to fight, but somebody is still on their way: off the road, so that they can get past. */
+function makeWay(b: Battle, u: Unit, spots: { x: number; y: number; cost: number }[]): Plan {
+  const r = b.units.find((o) => o.ai === 'runner' && alive(o) && friends(o, u));
+  const to = b.field.marks[b.flee ?? ''] ?? [];
+  if (!r || !to.length) return { score: 0 };
+  const keep = new Set(to.map(([x, y]) => at(b.field, x, y)));
+  const [d] = to.map(([x, y]) => distances(b, r, x, y)).sort((p, q) => (p.get(at(b.field, r.x, r.y)) ?? 99) - (q.get(at(b.field, r.x, r.y)) ?? 99));
+  let [x, y] = [r.x, r.y];
+  for (let n = 0; n < 80 && d.get(at(b.field, x, y)); n++) {
+    const next = STEP.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, c]) => inside(b.field, a, c) && d.has(at(b.field, a, c))).sort((p, q) => d.get(at(b.field, p[0], p[1]))! - d.get(at(b.field, q[0], q[1]))!)[0];
+    if (!next) break;
+    [x, y] = next;
+    keep.add(at(b.field, x, y));
+  }
+  const free = spots.filter((p) => !keep.has(at(b.field, p.x, p.y))).sort((p, q) => p.cost - q.cost)[0];
+  return { score: 0, move: free && (free.x !== u.x || free.y !== u.y) ? [free.x, free.y] : undefined };
 }
 
 function run(b: Battle, u: Unit, spots: { x: number; y: number }[]): Plan {

@@ -22,6 +22,8 @@ export interface Board {
   readonly moving: boolean;
   /** played at the speed the player chose */
   readonly timed: boolean;
+  /** something went wrong, again and again */
+  fail?(e: unknown): void;
 }
 
 /** how far two fingers have to turn before the view does (radians) */
@@ -60,6 +62,8 @@ export class App {
     onSettings(apply);
     this.mouse();
     this.keys();
+    // an order that broke off in the middle would leave the battle standing still (what the browser refuses, such as full screen, is no such thing)
+    window.addEventListener('unhandledrejection', (e) => e.reason instanceof DOMException || this.fight?.fail?.(e.reason));
     window.addEventListener('resize', () => this.scene.stage.resize());
   }
 
@@ -87,10 +91,19 @@ export class App {
     }
     this.now += ms;
     s.tick(ms, this.fight?.timed ? settings.speed : 1);
-    this.fight?.frame(this.now);
+    try {
+      this.fight?.frame(this.now);
+      this.wrong = 0;
+    } catch (e) {
+      // one bad picture is no harm, but a second of them is
+      if (++this.wrong < 40 || !this.fight?.fail) throw e;
+      this.fight.fail(e);
+    }
     this.onFrame?.(ms);
   }
   now = 1;
+  /** pictures in a row that couldn't be drawn */
+  private wrong = 0;
 
   private mouse() {
     const v = this.view;

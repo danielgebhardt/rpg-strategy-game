@@ -55,6 +55,9 @@ export function writeDown(b: Battle, evs: Ev[], names: Map<string, string>): str
       case 'crumble':
         out.push('A piece of the ground falls away.');
         break;
+      case 'ruin':
+        out.push('A trap on the ground is ruined.');
+        break;
       case 'gone':
         out.push(`${nm(e.id)} leaves.`);
         break;
