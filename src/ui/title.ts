@@ -34,7 +34,7 @@ export function titlePage(root: HTMLElement): Promise<Game | Trial> {
           if (auto && !keptByHand(auto) && (await ask('Begin a new game?', 'Your latest progress is only in the autosave, and a new game will replace it. To keep it, choose Continue and save in one of the three slots at a camp.', ['Begin anyway', 'Not yet'])) !== 0) return;
           go(newGame(l));
         }, 'New Game'),
-        last && button('tb', async () => {
+        button('tb', async () => {
           sfx('ok');
           if ((await openSaves(null)) === 'load') go(pending.load!);
         }, 'Load'),

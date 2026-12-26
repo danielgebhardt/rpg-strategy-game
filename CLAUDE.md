@@ -23,6 +23,9 @@
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
 
 - `src/story/lessons.ts`: `FIRST` (the first battle, by turns) and `LATER` (each once in a game, the first time it applies, flag `taught:<id>`, two a battle at most): a new rule needs a line there and in Help.
+- Camp: `src/game/gear.ts` (who wears what: `better`, `worn`, `swap`, `changes`; pure), pages in `src/ui/`. Whatever can't be taken back (a talent, a promotion) asks or takes two taps, and after something is sold nothing is chosen.
+  A side battle's `until` and a talk's `until` are mentioned on the map before the battle that closes them. A new lesson names its `page` in How to play (`HelpPage` in `pages.ts`). `src/game/transfer.ts`, `src/ui/transfer.ts`: a game as text, to take it to another device.
+  Checked by `tests/camp.test.ts`, `npx tsx e2e/camp.ts [--size=1280x720] [--shots=<dir>]` (laptop), `e2e/phonestory.ts camp` (phone).
 - While people are being placed the camera shows everyone at once (`Scene.whole`); on a phone it then goes to whoever has the turn and where they can walk (`reachable`). `npx tsx tools/seen.ts [--phone] [battle]...` lists foes hidden at the start of each battle: none may be. A finger near a useful tile counts for it (`Fight.meant`).
   Anything that costs a turn or a strike takes two presses (Auto waits a second, a strike shows first what goes). Tiles one could walk to and be hit on are marked `risk` (stripes).
 

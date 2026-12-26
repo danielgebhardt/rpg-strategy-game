@@ -2,12 +2,13 @@
 import { CAST } from '../data/cast';
 import { GEARS, THINGS, type Gear, type Thing } from '../data/items';
 import { WEAPON } from '../data/words';
-import { canWear, lookOf, sheet, type Hero } from '../rules/party';
+import { canWear, lookOf } from '../rules/party';
 import { faceUrl } from '../view/figures';
 import { sfx } from '../audio';
+import { changes, wear } from '../game/gear';
 import { give, type Game } from '../game/save';
 import { button, h, img, set } from './dom';
-import { gearLine, wear } from './company';
+import { changeLine, gearLine } from './company';
 import { Win } from './window';
 
 const TABS = ['Supplies', 'Weapons', 'Armor', 'Sell'] as const;
@@ -23,12 +24,9 @@ export function openShop(g: Game, tier: number, changed: () => void = () => {}):
     return Object.values(GEARS).filter((q) => q.price > 0 && q.slot === (tab === 'Weapons' ? 'weapon' : 'armor') && (q.from ?? 0) <= tier && (q.from ?? 0) >= tier - 6 && g.party.some((p) => !p.lost && canWear(p, q))).sort((a, b) => (a.kind ?? a.weight ?? '').localeCompare(b.kind ?? b.weight ?? '') || b.price - a.price);
   };
   const isGear = (x: Gear | Thing): x is Gear => 'slot' in x;
-  /** how much better a hero would be off with it */
-  const diff = (p: Hero, q: Gear) => {
-    const a = sheet(p);
-    const b = sheet(p, { gear: { ...p.gear, [q.slot]: q.id } });
-    return (['atk', 'mag', 'def', 'res', 'spd'] as const).map((k) => [k.toUpperCase(), Math.round((b[k] - a[k]) * 10) / 10] as const).filter(([, n]) => n !== 0);
-  };
+  /** sold since the page was opened: it can be had back for the same money */
+  const sold: Record<string, number> = {};
+  const half = (x: Gear | Thing) => Math.floor(x.price / 2);
   const buy = (x: Gear | Thing, n = 1) => {
     if (g.gold < x.price * n) return sfx('no');
     g.gold -= x.price * n;
@@ -39,8 +37,11 @@ export function openShop(g: Game, tier: number, changed: () => void = () => {}):
   };
   const draw = () => {
     const list = stock();
-    if (!pick || !list.includes(pick)) pick = list[0] ?? null;
     const sell = tab === 'Sell';
+    // never choose the next thing to sell: a second press would sell that too
+    if (!pick || !list.includes(pick)) pick = sell ? null : (list[0] ?? null);
+    const gone = sell ? Object.keys(sold).map((id) => GEARS[id] ?? THINGS[id]) : [];
+    const short = (cost: number) => (g.gold < cost ? h('span', 'short', `${cost - g.gold} gold short`) : null);
     set(
       w.body,
       h('div', 'tabs', TABS.map((t) => button(`tab${t === tab ? ' on' : ''}`, () => {
@@ -54,16 +55,24 @@ export function openShop(g: Game, tier: number, changed: () => void = () => {}):
           pick = x;
           sfx('tick');
           draw();
-        }, h('b', '', x.name), h('small', '', isGear(x) ? `${x.kind ? WEAPON[x.kind] : x.weight === 'heavy' ? 'Heavy' : 'Light'}  ${gearLine(x)}` : x.desc), g.bag[x.id] > 0 && h('em', '', `have ${g.bag[x.id]}`), h('span', '', `${sell ? Math.floor(x.price / 2) : x.price}`))) : h('p', 'dimp', sell ? 'Nothing to sell.' : 'Nothing today.')),
+        }, h('b', '', x.name), h('small', '', isGear(x) ? `${x.kind ? WEAPON[x.kind] : x.weight === 'heavy' ? 'Heavy' : 'Light'}  ${gearLine(x)}` : x.desc), g.bag[x.id] > 0 && h('em', '', `have ${g.bag[x.id]}`), h('span', '', `${sell ? half(x) : x.price}`))) : h('p', 'dimp', sell ? 'Nothing to sell.' : 'Nothing today.'),
+          gone.length > 0 && [h('h3', 'soldhead', 'Sold just now'), ...gone.map((x) => h('div', 'soldrow', h('b', '', x.name), sold[x.id] > 1 && h('em', '', `${sold[x.id]} of them`), button(`btn small${g.gold < half(x) ? ' off' : ''}`, () => {
+            if (g.gold < half(x)) return sfx('no');
+            g.gold -= half(x);
+            give(g, x.id, 1);
+            if (--sold[x.id] <= 0) delete sold[x.id];
+            sfx('coin');
+            changed();
+            draw();
+          }, `Take it back for ${half(x)}`)))]),
+        !pick && sell && list.length > 0 && h('div', 'sinfo', h('p', 'dimp', 'Choose something to sell. Until you leave, you can have it back for the same money.')),
         pick && h('div', 'sinfo',
           h('h3', '', pick.name), h('p', 'about', pick.desc),
           isGear(pick) && h('div', 'who', g.party.filter((p) => !p.lost && canWear(p, pick as Gear)).map((p) => {
             const q = pick as Gear;
             const on = p.gear[q.slot] === q.id;
-            const d = diff(p, q);
-            const good = d.reduce((a, [k, n]) => a + n * (k === 'SPD' ? 2 : 1), 0) > 0;
-            return h('div', 'wrow', img(faceUrl(lookOf(p))), h('b', '', CAST[p.id].name), h('span', on ? 'same' : good ? 'up' : 'down', on ? 'wears it' : d.length ? d.map(([k, n]) => `${k} ${n > 0 ? '+' : ''}${n}`).join('  ') : 'no change'),
-              !sell && !on && button('btn small', () => {
+            return h('div', 'wrow', img(faceUrl(lookOf(p))), h('b', '', CAST[p.id].name), h('span', 'chg', on ? h('span', 'same', 'Wears it') : changeLine(changes(p, q.slot, q.id))),
+              !sell && !on && button(`btn small${g.gold < q.price ? ' off' : ''}`, () => {
                 if (g.gold < q.price) return sfx('no');
                 g.gold -= q.price;
                 give(g, q.id, 1);
@@ -75,13 +84,14 @@ export function openShop(g: Game, tier: number, changed: () => void = () => {}):
           })),
           sell
             ? h('div', 'row', button('btn main', () => {
-                g.gold += Math.floor(pick!.price / 2);
+                g.gold += half(pick!);
                 give(g, pick!.id, -1);
+                sold[pick!.id] = (sold[pick!.id] ?? 0) + 1;
                 sfx('coin');
                 changed();
                 draw();
-              }, `Sell for ${Math.floor(pick.price / 2)}`))
-            : h('div', 'row', !isGear(pick) && button(`btn${g.gold < pick.price * 5 ? ' off' : ''}`, () => buy(pick!, 5), `Five for ${pick.price * 5}`), button(`btn main${g.gold < pick.price ? ' off' : ''}`, () => buy(pick!), `Buy for ${pick.price}`)),
+              }, `Sell for ${half(pick)}`))
+            : h('div', 'row', short(pick.price), !isGear(pick) && button(`btn${g.gold < pick.price * 5 ? ' off' : ''}`, () => buy(pick!, 5), `Five for ${pick.price * 5}`), button(`btn main${g.gold < pick.price ? ' off' : ''}`, () => buy(pick!), `Buy for ${pick.price}`)),
         ),
       ),
     );

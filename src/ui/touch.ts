@@ -38,8 +38,8 @@ export function startTouch(root: HTMLElement) {
   mark();
   coarse.addEventListener('change', mark);
   window.addEventListener('resize', mark);
-  // a finger held down is for reading (tips.ts), never for the browser's own menu
-  document.addEventListener('contextmenu', (e) => touch() && e.preventDefault());
+  // a finger held down is for reading (tips.ts), never for the browser's own menu, except where text is copied or pasted
+  document.addEventListener('contextmenu', (e) => touch() && !(e.target as Element | null)?.closest?.('textarea') && e.preventDefault());
   back();
 }
 
