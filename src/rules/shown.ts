@@ -69,6 +69,16 @@ export function placesOf(b: Battle, d: BattleDef): Place[] {
   return out;
 }
 
+/** What all foes could hit on their next turns: every such tile, and who could hit one of them. */
+export function reached(b: Battle): { all: [number, number][]; by: (x: number, y: number) => Unit[] } {
+  const all = new Map<number, [number, number]>();
+  const who = b.units.filter((u) => u.side === 'foe' && alive(u) && !u.thing).map((u) => {
+    const tiles = threat(b, u);
+    for (const [x, y] of tiles) all.set(at(b.field, x, y), [x, y]);
+    return { u, on: new Set(tiles.map(([x, y]) => at(b.field, x, y))) };
+  });
+  return { all: [...all.values()], by: (x, y) => who.filter((q) => q.on.has(at(b.field, x, y))).map((q) => q.u) };
+}
 /** Every tile a foe could hit on its next turn, with its weapon or any skill it has the MP for. */
 export function threat(b: Battle, u: Unit): [number, number][] {
   if (u.ai === 'still') return [];

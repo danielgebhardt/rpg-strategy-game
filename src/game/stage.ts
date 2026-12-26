@@ -11,6 +11,7 @@ import { playMusic, sfx } from '../audio';
 import { h } from '../ui/dom';
 import type { Frame } from '../art/figure';
 import { FRAMES } from '../art/figure';
+import { unarmed } from '../art/people';
 
 const curtain = h('div', 'curtain');
 export async function fade(on: boolean, ms = 420) {
@@ -29,19 +30,21 @@ export const extra = (id: string, look: string, x: number, y: number, dir: Dir):
 
 export class Player {
   private us = new Map<string, Unit>();
+  private calm: string[] | undefined;
   private quick = false;
   private walks: Promise<void>[] = [];
-  constructor(private s: Scene, private talk: Talk, private o: { look?: (who: string) => string; flag?: (f: string) => void; give?: (id: string) => Promise<void> } = {}) {}
+  constructor(private s: Scene, private talk: Talk, private o: { /** is this one in the company, and well enough to be here? */ with?: (who: string) => boolean; look?: (who: string) => string; flag?: (f: string) => void; give?: (id: string) => Promise<void> } = {}) {}
 
   async play(d: SceneDef) {
     const { s, talk } = this;
     let f = fieldOf(d.map);
     s.load(f, d.light, [], d.map.view ?? 0);
     s.zoom = d.zoom ?? 1.25;
+    this.calm = d.calm;
     s.look(f.w / 2, f.h / 2, true);
     document.body.classList.add('scene');
     talk.onSpeak = (who) => who && this.us.has(who) && s.lookAt(who);
-    const cues = readScript(d.script);
+    const cues = readScript(d.script).filter((c) => !c.if || (this.o.with?.(c.if) ?? true));
     let open = false;
     this.quick = false;
     for (let i = 0; i < cues.length; ) {
@@ -49,7 +52,11 @@ export class Player {
       if ('say' in c) {
         const lines: Line[] = [];
         for (; i < cues.length && 'say' in cues[i]; i++) lines.push((cues[i] as { say: Line }).say);
-        if (this.quick) continue;
+        // skipped, but it can be read later
+        if (this.quick) {
+          talk.heard(lines);
+          continue;
+        }
         if (!open) (open = true), await fade(false);
         await talk.say(lines);
         if (talk.skipped) {
@@ -90,7 +97,8 @@ export class Player {
       case 'at': {
         const [who, p, d = '2'] = a;
         const [x, y] = xy(p);
-        const u = extra(who, this.o.look?.(who) ?? lookOfVoice(who), x, y, Number(d) as Dir);
+        const look = this.o.look?.(who) ?? lookOfVoice(who);
+        const u = extra(who, this.calm && !this.calm.includes(who) ? unarmed(look) : look, x, y, Number(d) as Dir);
         this.us.set(who, u);
         const ac = s.add(u);
         ac.ring.visible = false;

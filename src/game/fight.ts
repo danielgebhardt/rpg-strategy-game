@@ -4,7 +4,7 @@ import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
 import { autoTurn } from '../rules/play';
-import { heard, missedOf, named, placesOf, threat, wordsOf, type Place } from '../rules/shown';
+import { heard, missedOf, named, placesOf, reached, threat, wordsOf, type Place } from '../rules/shown';
 import type { Hero } from '../rules/party';
 import { STEP, type Battle, type Dir, type Ev, type Skill, type Unit } from '../rules/types';
 import { THINGS } from '../data/items';
@@ -59,6 +59,8 @@ export interface FightOpts {
   company?: () => Promise<void>;
   /** where leaving the battle leads: 'Back to camp' */
   exit: string;
+  /** opens the page with what people have said */
+  said?: () => void;
   /** the battle is kept, and can be left in the middle */
   kept?: boolean;
 }
@@ -105,7 +107,7 @@ export class Fight {
   private toCome: (() => void)[] = [];
   private painted = 0;
   /** what the foes could hit as things stand, worked out once */
-  private threats: [number, number][] | null = null;
+  private threats: ReturnType<typeof reached> | null = null;
   /** where whoever has the turn can walk, or where people can be placed */
   private open: [number, number][] = [];
   /** the deeds as they stood before anything happened */
@@ -508,6 +510,7 @@ export class Fight {
   }
   private leaveModes() {
     this.mode = 'watch';
+    this.glow(null);
     this.skill = null;
     this.lock = null;
     this.s.over.clear();
@@ -697,6 +700,7 @@ export class Fight {
     if (!b.over && b.active === u.id && !alive(u)) evs.push(...end(b));
     this.write(evs);
     this.mode = 'watch';
+    this.glow(null);
     await this.play(evs);
     if (this.dead || this.b !== b) return;
     if (b.over || b.active !== u.id) return this.over_();
@@ -769,6 +773,7 @@ export class Fight {
     const evs = [...end(b, d), ...beats(b, this.def, this.o.party)];
     this.write(evs);
     this.mode = 'watch';
+    this.glow(null);
     await this.play(evs);
     if (this.b === b) this.over_();
   }
@@ -790,6 +795,7 @@ export class Fight {
     const { over } = this.s;
     if (this.busy) {
       this.threats = null;
+      this.glow(null);
       return over.clear('danger', 'risk');
     }
     this.marks(this.mode === 'deploy' ? 'place' : 'move', this.danger ? this.allThreats() : null);
@@ -806,14 +812,26 @@ export class Fight {
     over.show('danger', (hit ?? []).filter(([x, y]) => !own.has(y * w + x)));
   }
   private allThreats() {
-    if (!this.threats) {
-      const all = new Map<number, [number, number]>();
-      for (const u of this.b.units) if (u.side === 'foe' && alive(u) && !u.thing) for (const [x, y] of threat(this.b, u)) all.set(at(this.b.field, x, y), [x, y]);
-      this.threats = [...all.values()];
-    }
-    return this.threats;
+    this.threats ??= reached(this.b);
+    return this.threats.all;
+  }
+  private reachers(x: number, y: number) {
+    return (this.threats ??= reached(this.b)).by(x, y);
+  }
+  /** Points at a tile: who could hit somebody there on their next turn glows. Returns what to say about it. */
+  private glow(t: [number, number] | null): string | null {
+    const there = t && unitAt(this.b, ...t);
+    const who = t && !(there && there.side === 'foe') && !this.busy && this.mode !== 'watch' ? this.reachers(...t) : [];
+    for (const [id, a] of this.s.actors) a.threatens(who.some((u) => u.id === id));
+    if (!who.length) return null;
+    // those of a kind are counted: which of them it is can be seen from the glow
+    const kinds = new Map<string, number>();
+    for (const u of who) kinds.set(u.name, (kinds.get(u.name) ?? 0) + 1);
+    const names = [...kinds].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k));
+    return `In reach of ${[names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and ')}`;
   }
   private ground(t: [number, number] | null) {
+    const near = this.glow(t);
     if (!t) return this.hud.tile('', [], null);
     const f = this.b.field;
     const i = at(f, ...t);
@@ -827,6 +845,7 @@ export class Fight {
     if (fx?.id === 'fire') notes.push('On fire: hurts whoever stands here');
     if (fx?.id === 'wall') notes.push('Thorns in the way');
     if (fx?.id === 'trap' && fx.side !== 'foe') notes.push('One of our traps');
+    if (near) notes.push(near);
     const from = this.mode === 'deploy' ? null : this.u;
     this.hud.tile(GROUND[g], notes, f.z[i], from ? f.z[i] - f.z[at(f, from.x, from.y)] : 0);
   }
@@ -1159,6 +1178,7 @@ export class Fight {
       button('btn main', go(() => {}), 'Back to the battle'),
       button('btn', () => openSettings(), 'Settings'),
       button('btn', () => openHelp(), 'How to play'),
+      this.o.said && button('btn', this.o.said, 'What was said'),
       this.mode === 'deploy'
         // nothing has happened yet, so nothing can be lost
         ? button('btn', go(() => this.end('leave')), this.o.exit)
@@ -1188,7 +1208,7 @@ export class Fight {
     const { b, u, o } = this;
     if (!u) return;
     // one a turn at most, and not many in one battle
-    const l = o.lessons?.find((q) => (q.at !== undefined ? q.at === this.heroTurns : this.told < 2 && !o.taught?.(q.id) && !(q.points === 'G' && this.danger) && q.when(b, u, () => this.allThreats(), this.places)));
+    const l = o.lessons?.find((q) => (q.at !== undefined ? q.at === this.heroTurns : this.told < 2 && !o.taught?.(q.id) && !(q.points === 'G' && this.danger) && !(q.id === 'facing' && settings.autoFace) && q.when(b, u, () => this.allThreats(), this.places)));
     if (!l) return;
     if (l.at === undefined) this.told++;
     o.learn?.(l.id);

@@ -22,6 +22,8 @@ export class Talk {
   private left = 0;
   private full: () => void = () => {};
   onSpeak: (who: string) => void = () => {};
+  /** everything that is said, also what is skipped */
+  onSaid: (lines: [name: string, text: string][]) => void = () => {};
   /** what someone looks like by now: a promotion changes their clothes */
   look: (who: string) => string = (who) => who;
 
@@ -44,6 +46,10 @@ export class Talk {
   get busy() {
     return this.open;
   }
+  /** Lines that were skipped before anybody saw them: they are kept all the same. */
+  heard(lines: Line[]) {
+    if (lines.length) this.onSaid(lines.map((l) => [nameFor(l.who, l.as), l.text]));
+  }
   next() {
     if (this.left > 0) return this.full();
     this.go?.();
@@ -56,6 +62,7 @@ export class Talk {
   /** Shows the lines one after another. */
   async say(lines: Line[]) {
     if (!lines.length) return;
+    this.heard(lines);
     this.skipAll = false;
     this.open = true;
     this.el.classList.add('on');

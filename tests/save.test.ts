@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptByHand, mend, mendBattle, newGame } from '../src/game/save';
+import { hear, keptByHand, mend, mendBattle, newGame } from '../src/game/save';
 import { advance, end } from '../src/rules/battle';
 import { levelFor, newBattle, startTiles } from '../src/rules/setup';
 import { battleOf } from '../src/story/battles';
@@ -112,5 +112,29 @@ describe('a battle in the middle of a save', () => {
       const m = mend({ ...copy(g), gold: 77, step: 4, fight: { id: 'mill', b, book: [] } })!;
       expect([m.fight, m.broken, m.gold, m.step]).toEqual([undefined, 'mill', 77, 4]);
     }
+  });
+});
+
+describe('what people have said', () => {
+  const t = (n: number, lines = 10) => Array.from({ length: lines }, (_, i): [string, string] => ['Joss', `Talk ${n}, line ${i}.`]);
+  it('keeps the newest talks, and one that is heard again only once', () => {
+    const g = newGame(false);
+    for (let n = 0; n < 20; n++) hear(g, t(n));
+    expect(g.said.at(-1)).toEqual(t(19));
+    expect(g.said.flat().length).toBeLessThanOrEqual(90);
+    hear(g, t(15));
+    expect(g.said.filter((q) => q[0][1] === 'Talk 15, line 0.').length).toBe(1);
+    expect(g.said.at(-1)).toEqual(t(15));
+    hear(g, []);
+    expect(g.said.at(-1)).toEqual(t(15));
+  });
+  it('is missing from an older save, and comes back from a new one', () => {
+    const g = newGame(false);
+    hear(g, t(1));
+    expect(mend(JSON.parse(JSON.stringify(g)))!.said).toEqual([t(1)]);
+    const { said, ...old } = JSON.parse(JSON.stringify(g));
+    expect(said.length).toBe(1);
+    expect(mend(old)!.said).toEqual([]);
+    expect(mend({ ...old, said: [[], 'x', [['a']], t(2)] })!.said).toEqual([t(2)]);
   });
 });

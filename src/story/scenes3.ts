@@ -11,7 +11,7 @@ const stairs = edited(on('rivergate'), [[9, 0, 'Y']]);
 
 export const SCENES3: SceneDef[] = [
   {
-    id: 'c3_wagon', map: on('pass'), light: 'day', zoom: 1.35,
+    id: 'c3_wagon', map: on('pass'), calm: ['coyle', 'escort'], light: 'day', zoom: 1.35,
     script: `
       > music camp
       > at coyle 6,5 3
@@ -54,7 +54,7 @@ export const SCENES3: SceneDef[] = [
     `,
   },
   {
-    id: 'c3_court', map: court, light: 'day', zoom: 1.4,
+    id: 'c3_court', map: court, calm: ['thorne', 'coyle'], light: 'day', zoom: 1.4,
     script: `
       > music court
       > at ilse 6,3 2
@@ -65,6 +65,7 @@ export const SCENES3: SceneDef[] = [
       > at dunstan 4,6 0
       > at petra 5,6 0
       > at tibb 3,5 1
+      > at sorrel 8,6 0
       > look 6,4
       > title Stagmere
       thorne: These are the westerners who destroyed Saint Osk’s Bridge, Highness. The one on the end is Averil Rook. She used to be a knight.
@@ -90,7 +91,11 @@ export const SCENES3: SceneDef[] = [
       ilse: “Toll: none. I let her through.” Do all nine bridges keep a book like this one?
       joss: They’re supposed to. Somebody has been cutting pages out of them. We think the First Bridge’s book could tell us why.
       thorne: Highness, these people are spies.
-      ilse: Then they’ll be spies with rooms, Lord Marshal. Sergeant, the White Stag Tourney is tomorrow. Whoever wins there may ask for one favor in front of the whole court, and even I can’t refuse it. Can you fight with a blunt sword?
+      ilse: Then they’ll be spies with rooms, Lord Marshal.
+      sorrel: Do the rooms have stoves?
+      ilse: Every one of them.
+      sorrel (happy): I like her.
+      ilse: Sergeant, the White Stag Tourney is tomorrow. Whoever wins there may ask for one favor in front of the whole court, and even I can’t refuse it. Can you fight with a blunt sword?
       petra: It’s the only kind he’s ever owned.
     `,
   },
@@ -106,6 +111,7 @@ export const SCENES3: SceneDef[] = [
       > at averil 10,10 0
       > at petra 7,11 0
       > at tibb 11,11 0
+      ?bett > at bett 9,11 0
       > look 9,5
       > title The White Stag Tourney
       herald (happy): Welcome, everybody, to the White Stag Tourney! The swords are blunt, and the knights are brave! Please do not throw fruit at Ser Hugo this year!
@@ -115,6 +121,7 @@ export const SCENES3: SceneDef[] = [
       > look 9,10
       joss: If we can make three of them yield, we get our favor. How good are they?
       averil: They are very good. Ser Hugo Bell cries when somebody breaks his lance, so please try to break somebody else’s.
+      ?bett bett: One of those horses costs more than my whole wood. If it steps on me, I’m going to say thank you.
       > look 1,8
       > at plainknight 1,8 1
       tibb: Who’s that over by the gate? There’s nothing painted on his shield.
@@ -194,7 +201,7 @@ export const SCENES3: SceneDef[] = [
     `,
   },
   {
-    id: 'c3_painting', map: stairs, light: 'dawn', zoom: 1.45,
+    id: 'c3_painting', map: stairs, calm: [], light: 'dawn', zoom: 1.45,
     script: `
       > music sorrow
       > at ilse 8,1 0
@@ -237,6 +244,8 @@ export const SCENES3: SceneDef[] = [
       > at averil 18,7 3
       > at oswin 19,6 3
       > at dunstan 20,5 3
+      > at sorrel 19,7 3
+      ?osric > at osric 20,7 3
       > look 16,6
       > title The First Bridge
       averil: The capital is on the other side. Both armies have agreed to stay away from this bridge, so the Order looks after it.
@@ -244,6 +253,8 @@ export const SCENES3: SceneDef[] = [
       > walk dunstan 19,5
       > sfx thud
       dunstan: There’s a loose stone here.
+      sorrel: This is the coldest place I’ve ever been, and I once slept in a well.
+      ?osric osric: I’ve never seen the river this far up. It’s quieter here. I don’t trust it when it’s quiet.
       > at crane 10,6 1
       > at orderguard 11,5 1
       > at c1 9,7 1
@@ -255,7 +266,7 @@ export const SCENES3: SceneDef[] = [
       > wait 500
       crane (sad): I don’t look at it, Brother.
       > look 17,6
-      joss: He’s laying stones the whole time he’s talking. If we let him build a wall next to him, we’ll be hitting the wall. So hit the wall. And watch what’s hanging over your heads.
+      joss: He’s laying stones the whole time he’s talking. Anybody who goes near him is going to find a wall in the way. And I don’t like the look of what’s hanging over our heads.
     `,
   },
   {
@@ -396,7 +407,7 @@ export const SCENES3: SceneDef[] = [
       joss: You can pay on the way back.
       > at corvin 7,5 1
       > look 8,5
-      averil: That is Ser Corvin, and he has brought a horse this time. When he lowers that lance, he will ride straight through whatever is in front of him. Don’t be in a line.
+      averil: That is Ser Corvin, and he has brought a horse this time. When he lowers that lance, he will ride straight through whatever is in front of him.
       > look 19,5
       joss: Stay close to us, Highness. Go when we tell you, and don’t stop to be brave.
     `,
@@ -486,15 +497,15 @@ export const SCENES3: SceneDef[] = [
       > at petra 8,11 0
       > at joss 9,12 0
       > at dunstan 7,12 0
-      > at man 9,10 2
+      > at huntsman 9,10 2
       > look 8,11
       > title The Queen’s Wood
-      man as Huntsman: I shot at it three times. I’ve hunted this wood for thirty years, and I’m telling you, the arrows went straight through it. It was like shooting at the moon.
+      huntsman: I shot at it three times. I’ve hunted this wood for thirty years, and I’m telling you, the arrows went straight through it. It was like shooting at the moon.
       petra (happy): So it’s a royal stag, in a royal wood, and I have the Princess’s permission to be here. I’ve had dreams about this.
       joss: The Princess asked us to calm it down, Petra. It’s been chasing people off the road. She didn’t ask us to eat it.
       petra: I heard what she asked.
       dunstan: Has anybody ever touched it?
-      man as Huntsman: My wife hit it with a broom once. It ran right off. I don’t know why a broom works when an arrow doesn’t.
+      huntsman: My wife hit it with a broom once. It ran right off. I don’t know why a broom works when an arrow doesn’t.
       > at stag 9,3 2
       > look 9,5
       > wait 700
@@ -520,12 +531,12 @@ export const SCENES3: SceneDef[] = [
       petra (sad): It just... It gave me... Did you see that?
       dunstan: What are you going to do with it?
       petra: I’m going to keep it. I’ve never been given anything by something I was trying to shoot.
-      > at man 10,12 3
-      man as Huntsman: So it’s real! I knew it! Wait until I tell them!
+      > at huntsman 10,12 3
+      huntsman: So it’s real! I knew it! Wait until I tell them!
       petra: No, you had it right the first time. There’s nothing in here but fog. I think you should tell everybody that.
       > wait 500
-      man as Huntsman: ...Yes. I suppose it was foggy.
-      > gone man
+      huntsman: ...Yes. I suppose it was foggy.
+      > gone huntsman
       joss: I’m supposed to write down what really happened.
       petra: Then write that I missed.
       joss: Nobody’s ever going to believe that.

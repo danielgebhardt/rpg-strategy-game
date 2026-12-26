@@ -225,7 +225,7 @@ export const BATTLES2: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'salts' },
     ],
     beats: [
-      { id: 'gate', when: { round: 2 }, say: [{ who: 'averil', text: 'They are letting the water down. Both crossings are under it. I count two rounds of high water, and then two of low.' }] },
+      { id: 'gate', when: { round: 2 }, say: [{ who: 'averil', text: 'They are letting the water down. Both crossings are under it.' }] },
       { id: 'behind', when: { round: 3 }, come: [{ foe: 'sallowtall', at: 'r', dir: 1 }, { foe: 'sallowtall', at: 'r', dir: 3 }, { foe: 'sallowling', at: 'r', dir: 1 }, { foe: 'sallowling', at: 'r', dir: 3 }], say: [{ who: 'sorrel', text: 'Every time they let the water out, those things come down with it!' }] },
       { id: 'one', when: { fell: 'w1' }, say: [{ who: 'dunstan', text: 'That’s one winch!' }] },
       { id: 'two', when: { fell: 'w2' }, say: [{ who: 'dunstan', text: 'That one’s not going to turn again!' }] },

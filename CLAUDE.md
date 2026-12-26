@@ -24,6 +24,11 @@
 - `src/game/`: `app.ts` (clock, mouse, keys), `fight.ts` (a battle as it is played), `story.ts` (walks the route: a loss goes back to the last camp of the chapter), `camp.ts`, `stage.ts` (plays scenes), `save.ts` (one autosave and three slots; `mend` puts a save right), `log.ts`, `settings.ts`. `src/ui/`: panels in HTML (`style.css`).
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
 
+- Before the first battle of chapters 2 and later there is no camp: `src/ui/rest.ts` (`Story.rest`) is a stop with gear, merchant and saves, without a step in `ROUTE`. Leaving that battle comes back to it (`fallBack`).
+- `Game.said` keeps the last 90 or so lines (`hear` in `save.ts`, fed by `Talk.onSaid`), `src/ui/said.ts` shows them. `src/story/recap.ts` (SPOILERS) is the story so far: a new chapter needs its `whole` and `bits`. Continue opens it after three hours away.
+- In a scene, `?bett ` before a line or cue: only while Bett is in the company (anyone from a side battle needs it). `calm: [...]` on a scene: nobody holds a weapon but these (`unarmed`, a look with `~` at its end; the camp uses it too).
+- `Unit.shown`: the skills a boss has used, the only ones its card lists. `reached` (`shown.ts`): who could hit which tile; pointing at a tile makes them glow.
+
 - `src/story/lessons.ts`: `FIRST` (the first battle, by turns) and `LATER` (each once in a game, the first time it applies, flag `taught:<id>`, two a battle at most): a new rule needs a line there and in Help.
 - Camp: `src/game/gear.ts` (who wears what: `better`, `worn`, `swap`, `changes`; pure), pages in `src/ui/`. Whatever can't be taken back (a talent, a promotion) asks or takes two taps, and after something is sold nothing is chosen.
   A side battle's `until` and a talk's `until` are mentioned on the map before the battle that closes them. A new lesson names its `page` in How to play (`HelpPage` in `pages.ts`). `src/game/transfer.ts`, `src/ui/transfer.ts`: a game as text, to take it to another device.
@@ -55,6 +60,7 @@
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
 - `tests/rules.test.ts` gives random legal orders in every battle and compares each with its preview (`GAMES=12` for a longer run). `npx tsx e2e/kept.ts [file]` opens battles kept by older versions (`e2e/kept/`) and plays them to the end. `tools/aim.ts` takes pictures of a preview.
 - `npx vite build`, then `npx tsx e2e/play.ts` (plays in a browser), `npx tsx tools/look.ts <dir>` (pictures of a battle), `tools/people.ts` and `tools/beasts.ts` (contact sheets). `npx tsx tools/stand.ts <out.png> <look>...` stands any looks on a field at the size they have in a battle.
+- `npx tsx e2e/ready.ts [--phone]`: the stop before a chapter, the page with what was said, leaving a chapter's first battle.
 - `npx tsx e2e/phone.ts [n] [--size=740x330] [--shots=<dir>]` plays a test battle by touch and checks that everything fits and can be pressed.
 - `npx tsx tools/plan.ts <battle|trial> [level] [talents 0|1] [runs]` plays a battle with a player who thinks a turn ahead: it should win nearly always, at 45 to 75% health at the worst moment. `sims.ts` (Auto) plays much worse, about like somebody new to the game, and it should win most of the time too, at the level a company really arrives at (`tools/campaign.ts 0`). `ease` in a `BattleDef` makes its foes weaker without touching the map. `npx tsx tools/first.ts` shows how the frailest hero fares in the first two rounds from every starting tile.
 - `npx tsx tools/campaign.ts [0]` fights the whole route on paper with the XP and gold a player would have (0 = no side battles). `npx tsx tools/through.ts <from> <to> [dir]` plays any part of the route in a browser on Auto, `tools/shots.ts` takes pictures of any camp page, battle or scene.

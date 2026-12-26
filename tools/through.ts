@@ -17,7 +17,7 @@ const look = () =>
     const n = (window as any).__nb;
     const f = n.app.fight;
     const g = n.story.g;
-    return { step: g?.step ?? -1, talk: document.body.classList.contains('talking'), chapter: !!document.querySelector('.chapter'), win: document.querySelector('.win')?.className ?? '', camp: !!document.querySelector('.camp'), id: f?.b?.id ?? '', mode: f?.state?.mode ?? '', auto: f?.state?.auto ?? false, over: f?.b?.over ?? null, done: Object.keys(g?.done ?? {}), round: f?.b?.round ?? 0 };
+    return { step: g?.step ?? -1, talk: document.body.classList.contains('talking'), chapter: !!document.querySelector('.chapter'), win: document.querySelector('.win')?.className ?? '', camp: !!document.querySelector('.camp'), ready: !!document.querySelector('.ready'), id: f?.b?.id ?? '', mode: f?.state?.mode ?? '', auto: f?.state?.auto ?? false, over: f?.b?.over ?? null, done: Object.keys(g?.done ?? {}), round: f?.b?.round ?? 0 };
   });
 const seen = new Set<string>();
 let was = '';
@@ -43,14 +43,17 @@ for (let i = 0; i < 4000; i++) {
   } else if (q.over === 'lost' && q.win) {
     console.log(`    LOST ${q.id} in round ${q.round}`);
     await p.click('text=Start the battle again');
-  } else if (q.win.includes('ask') && (await p.isVisible('.win.ask >> text=Later'))) await p.click('.win.ask >> text=Later');
-  else if (q.win.includes('ask') && (await p.isVisible('.win.ask >> text=Stay a while'))) await p.click('.win.ask >> .btn:has-text("Set out")');
+  } else if (q.win.includes('ask') && (await p.isVisible('.win.ask .btn:text-is("Set out")'))) await p.click('.win.ask .btn:text-is("Set out")');
+  else if (q.win.includes('ask') && (await p.isVisible('.win.ask >> text=Later'))) await p.click('.win.ask >> text=Later');
   else if (q.win.includes('results') || q.win.includes('ask') || q.win.includes('chend')) await p.click('.win .btn.main');
   else if (q.win) throw new Error(`a window nobody expected: ${q.win} ${await p.textContent('.win')}`);
   else if (q.mode === 'deploy') {
     if (dir) await s.run(300), await s.shot(`${dir}/${q.id}-0.png`);
     await p.keyboard.press('Enter');
     await p.keyboard.press('t');
+  } else if (q.ready) {
+    await p.waitForTimeout(450);
+    await p.click('.ready .setout', { timeout: 1500 }).catch(() => {});
   } else if (q.camp && !q.mode) {
     await p.waitForTimeout(450);
     await p.keyboard.press('Enter');

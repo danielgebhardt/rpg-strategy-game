@@ -53,6 +53,7 @@ export const SCENES2: SceneDef[] = [
       > at sorrel 8,3 2
       > at averil 12,4 3
       > at oswin 6,3 2
+      ?bett > at bett 5,4 1
       > look 9,5
       ~ By sunrise the river is calm again. Fog covers all of the far side.
       dunstan: I can’t see our lamp. We always leave one lit in the yard.
@@ -67,6 +68,7 @@ export const SCENES2: SceneDef[] = [
       petra: I have a question. I was sentenced to five years at the Ninth Bridge, and there’s no Ninth Bridge anymore. Am I free?
       joss: You have eleven months left, and I have the book.
       petra: I hate that book.
+      ?bett bett: I promised to get you through those eleven months, Quill. I swam a river for it, so don’t you dare lose count.
       > pose joss cast0
       ~ Joss opens the ledger at the last page. He writes: “Bridge closed. Everyone crossed. Captain I. Vale stayed.” He reads it again and strikes out the word “everyone.”
       > pose joss
@@ -74,7 +76,7 @@ export const SCENES2: SceneDef[] = [
     `,
   },
   {
-    id: 'c2_town', map: on('hollin'), light: 'autumn', zoom: 1.35,
+    id: 'c2_town', map: on('hollin'), calm: ['constable', 'averil'], light: 'autumn', zoom: 1.35,
     script: `
       > music town
       > at constable 9,6 3
@@ -126,7 +128,7 @@ export const SCENES2: SceneDef[] = [
     `,
   },
   {
-    id: 'c2_tibb', map: wood, light: 'night', zoom: 1.4,
+    id: 'c2_tibb', map: wood, calm: [], light: 'night', zoom: 1.4,
     script: `
       > music night
       > at joss 4,4 1
@@ -243,7 +245,7 @@ export const SCENES2: SceneDef[] = [
     `,
   },
   {
-    id: 'c2_letter', map: wood, light: 'night', zoom: 1.4,
+    id: 'c2_letter', map: wood, calm: [], light: 'night', zoom: 1.4,
     script: `
       > music camp
       > at dunstan 4,4 1
@@ -352,9 +354,11 @@ export const SCENES2: SceneDef[] = [
       > at tibb 18,5 3
       > at oswin 18,7 3
       > at averil 16,7 3
+      ?osric > at osric 19,6 3
       > look 15,5
       > title Saint Osk’s Bridge, the new moon
       tibb: There’s powder in the middle, under the planks. It’s enough to send the whole thing to the moon, if there was a moon.
+      ?osric osric: The river is pulling harder than it should tonight. I’ve felt it do that once before, on the night I lost my far bank.
       > at ottoline 5,5 1
       > at orderguard 6,4 1
       > at sapper 5,7 1
@@ -482,7 +486,7 @@ export const SCENES2: SceneDef[] = [
     `,
   },
   {
-    id: 'c2_porridge', map: on('orchard'), light: 'autumn', zoom: 1.45,
+    id: 'c2_porridge', map: on('orchard'), calm: [], light: 'autumn', zoom: 1.45,
     script: `
       > music sorrow
       > at marrow 9,3 2
