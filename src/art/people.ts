@@ -39,7 +39,7 @@ const PEOPLE: Record<string, One> = {
   westshield: [{ hair: 0x4a3a2c, clothes: WEST, pants: 0x3c3a44, hat: 'helm', hatColor: 0xa8b0bc, accent: WEST }, { hair: 'short', torso: 'plate', plates: 0x98a2b0, weapon: 'sword', shield: WEST, bulk: 1.16 }],
   westpriest: [{ hair: 0x6a5a4a, clothes: 0xd8ccb8, pants: 0x5a4a44, accent: 0xd04848, staff: 0x6a4a30 }, { hair: 'bun', fem: true, torso: 'robe', apron: WEST, weapon: 'staff', bag: 0x7a5a3a }],
   westhalberd: [{ hair: 0x4a3a2c, clothes: WEST, pants: 0x3c3a44, hat: 'helm', hatColor: 0x98a2b0, accent: 0x5a2028, staff: 0x4a3426 }, { hair: 'short', torso: 'plate', plates: 0x98a2b0, tabard: WEST, weapon: 'spear', tool: 'halberd', steel: 0xb8c0cc, bulk: 1.16, tall: 1.05 }],
-  roderic: [{ hair: 0x3a2a26, clothes: 0x8a2830, pants: 0x3a3038, skin: 0xe4b48c, accent: 0xecc060, boots: 0x3a2a26 }, { hair: 'swept', beard: 'full', beardColor: 0x6a5a54, eyes: 0x5a6a48, torso: 'coat', cape: 0x6a1a24, plates: 0xd8a848, weapon: 'sword', bulk: 1.2, tall: 1.07 }],
+  roderic: [{ hair: 0x3a2a26, clothes: 0x8a2830, pants: 0x3a3038, skin: 0xe4b48c, accent: 0xecc060, boots: 0x3a2a26 }, { hair: 'swept', beard: 'short', beardColor: 0x6a5a54, eyes: 0x5a6a48, torso: 'coat', cape: 0x6a1a24, plates: 0xd8a848, weapon: 'sword', bulk: 1.2, tall: 1.07 }],
   mott: [{ hair: 0x3a3030, clothes: 0x8a343a, pants: 0x3a3438, skin: 0xdca884, accent: 0xb8a070 }, { hair: 'bald', torso: 'coat', weapon: 'hammer', keys: true, bulk: 1.4, tall: 1.02 }],
   corvin: [{ hair: 0x2a2430, clothes: WEST, pants: 0x3a3440, skin: 0xf0c8a4, accent: 0xf0d080 }, { hair: 'swept', eyes: 0x7a3030, torso: 'plate', plates: 0xc0c8d4, tabard: WEST, cape: 0x7a1c28, weapon: 'sword', shield: WEST, bulk: 1.12, tall: 1.1 }],
   corvin2: [{ hair: 0x2a2430, clothes: WEST, pants: 0x3a3440, skin: 0xf0c8a4, accent: 0xf0d080 }, { hair: 'swept', eyes: 0x7a3030, torso: 'plate', plates: 0xc0c8d4, tabard: WEST, cape: 0x7a1c28, weapon: 'sword', bulk: 1.12, tall: 1.1 }],
@@ -92,6 +92,8 @@ const PEOPLE: Record<string, One> = {
   letter: [{ hair: 0x6a5040, clothes: 0x5a6a8a, pants: 0x4a4038, hat: 'cap', hatColor: 0x3a4a6a }, { hair: 'short', torso: 'coat', bag: 0x9a7a50 }],
   man: [{ hair: 0x5a4434, clothes: 0x7a7a5a, pants: 0x4a4038 }, { hair: 'short', torso: 'tunic' }],
   woman: [{ hair: 0x7a4a30, clothes: 0x9a5a5a, pants: 0x4a4038 }, { hair: 'tied', fem: true, torso: 'gown' }],
+  diarist: [{ hair: 0x3c2c30, clothes: 0x5c6c8c, pants: 0x3a3a48, skin: 0xf0ccb0, accent: 0xe8e0d0 }, { hair: 'bob', fem: true, eyes: 0x4a6a5a, torso: 'gown', scarf: 0xb8a884, bulk: 0.94, tall: 0.98 }],
+  huntsman: [{ hair: 0x8a5a34, clothes: 0x5a6a3a, pants: 0x4a3c2c, skin: 0xe0a880, accent: 0xc8a860, hat: 'cap', hatColor: 0x4a3a28 }, { hair: 'short', beard: 'full', torso: 'leathers', weapon: 'bow', quiver: true, bulk: 1.16, tall: 1.02 }],
   child: [{ hair: 0x9a6a3a, clothes: 0x5a8a9a, pants: 0x5a4a3a }, { hair: 'bob', torso: 'tunic', bulk: 0.72, tall: 0.7, size: 0.92 }],
 };
 
@@ -117,12 +119,19 @@ const GRAND: Record<string, [Partial<Look>, Partial<Build>]> = {
   undertow: [{ clothes: 0x2c4a4a, hatColor: 0x24383a }, { cape: 0x1e3436, plates: 0x5a7a7a }],
 };
 
+/** The same person with empty hands, for supper and for camp. A staff to walk with and a tool for work may stay. */
+export const unarmed = (id: string) => (isPerson(id) && !id.endsWith('~') ? `${id}~` : id);
 export function lookFor(id: string): One {
+  if (id.endsWith('~')) {
+    const [l, b] = lookFor(id.slice(0, -1));
+    const keeps = b.tool ? b.tool !== 'lance' && b.tool !== 'halberd' : b.weapon === 'staff';
+    return [l, { ...b, shield: undefined, ...(keeps ? {} : { weapon: undefined, tool: undefined }) }];
+  }
   const [who, klass] = id.split(':');
   const p = PEOPLE[who] ?? PEOPLE.man;
   const g = klass ? GRAND[klass] : undefined;
   return g ? [{ ...p[0], ...g[0] }, { ...p[1], ...g[1] }] : p;
 }
-export const isPerson = (id: string) => id.split(':')[0] in PEOPLE;
+export const isPerson = (id: string) => id.split(':')[0].replace('~', '') in PEOPLE;
 export const allLooks = () => Object.keys(PEOPLE);
 export { DARK };

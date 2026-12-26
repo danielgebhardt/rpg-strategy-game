@@ -6,6 +6,8 @@ import { PLACES } from '../src/story/places';
 import { TALKS } from '../src/story/talks';
 import { BATTLES } from '../src/story/battles';
 import { DOES, readScript } from '../src/story/script';
+import { soFar, TOLD } from '../src/story/recap';
+import { LIVE } from '../src/story/live';
 import { fieldOf } from '../src/data/fields';
 import { footing } from '../src/rules/grid';
 import { CAST } from '../src/data/cast';
@@ -29,7 +31,12 @@ for (const d of Object.values(SCENES))
       expect([...here.values()].includes(t), `two people at ${t}`).toBe(false);
       return t;
     };
+    const off = new Set(SIDES.flatMap((q) => (q.join ? [q.join] : [])));
+    const theirs = SIDES.some((q) => q.before === d.id || q.scene === d.id);
     for (const c of readScript(d.script)) {
+      // whoever may never have joined is only there if they have
+      const who = 'say' in c ? c.say.who : c.a[0];
+      if (!theirs && off.has(who)) expect(c.if, `${who} may not be in the company`).toBe(who);
       if ('say' in c) {
         const { who, as, text } = c.say;
         if (who) expect(as || CAST[who] || VOICES[who], `${who} has no name: ${text}`).toBeTruthy();
@@ -99,4 +106,22 @@ it('has camps with room for everyone, and talks between people who exist', () =>
     }
     if (t.gives) expect(GEARS[t.gives]).toBeTruthy();
   }
+});
+
+describe('the story so far', () => {
+  it('goes along with the route, and is told in full sentences', () => {
+    for (const t of TOLD) for (const b of t.bits) expect(ROUTE.some((s) => 'id' in s && s.id === b.after), b.after).toBe(true);
+    expect(soFar({ step: 0 })).toEqual([]);
+    let n = 0;
+    for (let step = 0; step <= ROUTE.length; step++) {
+      const now = soFar({ step });
+      const long = now.reduce((a, c) => a + c.text.length, 0);
+      if (ROUTE[step - 1]?.k !== 'end') expect(long).toBeGreaterThanOrEqual(n);
+      n = long;
+      // a chapter that is over is told in one piece
+      for (const c of now.slice(0, -1)) expect(c.text.length).toBe(1);
+      for (const c of now) for (const x of c.text) expect(x).toMatch(/[.”]$/);
+    }
+    expect(soFar({ step: ROUTE.length }).map((c) => c.n)).toEqual(TOLD.map((t) => t.n).filter((q) => q <= LIVE));
+  });
 });

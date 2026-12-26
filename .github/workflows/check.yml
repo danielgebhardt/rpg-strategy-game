@@ -19,4 +19,6 @@ jobs:
       - run: npx tsx e2e/phone.ts 1
       - run: npx tsx e2e/phonestory.ts
       - run: npx tsx e2e/camp.ts
+      - run: npx tsx e2e/ready.ts
+      - run: npx tsx e2e/ready.ts --phone
       - run: npx tsx e2e/offline.ts

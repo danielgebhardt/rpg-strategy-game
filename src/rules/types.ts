@@ -84,6 +84,8 @@ export interface Unit extends Stats {
   down?: number;
   /** how much an extra turn of theirs is worth to the computer, 1 = as anyone's */
   acts?: number;
+  /** a boss: the skills it has used in this battle, which is all that its card tells of them */
+  shown?: string[];
 }
 
 export type AiKind =

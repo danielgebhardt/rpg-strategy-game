@@ -13,12 +13,15 @@ import { Fight } from './fight';
 import { playTrial } from './trials';
 import { Camp } from './camp';
 import { fade, Player } from './stage';
-import { flag, give, has, mendBattle, write, type Game } from './save';
+import { flag, give, has, hear, mendBattle, write, type Game } from './save';
 import { askPromotion, settle, showResults } from '../ui/results';
 import { openMap, type Node } from '../ui/worldmap';
 import { pending } from '../ui/saves';
 import { titlePage } from '../ui/title';
 import { chapterEnd, chapterStart } from '../ui/cards';
+import { Rest, type RestEnd } from '../ui/rest';
+import { openSaid } from '../ui/said';
+import { soFar } from '../story/recap';
 import { playMusic, sfx } from '../audio';
 import { lookOfVoice } from '../ui/portrait';
 import { ask, Win } from '../ui/window';
@@ -27,6 +30,9 @@ import { openCompany } from '../ui/company';
 
 /** With lasting losses, Joss falling loses every battle. */
 const withJoss = (text = '') => (text.includes('Joss must not fall') ? text : [text, 'Joss must not fall.'].filter(Boolean).join(' '));
+
+/** after this long away, Continue tells what has happened so far */
+const AWAY = 3 * 3600_000;
 
 export class Story {
   g: Game | null = null;
@@ -49,12 +55,14 @@ export class Story {
           continue;
         }
         next = got;
+        if (Date.now() - got.saved > AWAY && soFar(got).length) await openSaid(got, true).closed;
       }
       this.g = next;
       this.app.talk.look = (who) => {
         const p = this.g?.party.find((q) => q.id === who);
         return p ? lookOf(p) : who;
       };
+      this.app.talk.onSaid = (t) => this.g && hear(this.g, t);
       next = await this.play(next);
     }
   }
@@ -84,7 +92,10 @@ export class Story {
         // once won, the route sees by itself that it can go on
         const how = await this.battle(g, battleOf(id), true);
         if (how === 'title') return null;
-        if (how === 'left' && main?.k === 'battle' && main.id === id && !this.toCamp(g)) return null;
+        if (how === 'left' && main?.k === 'battle' && main.id === id) {
+          const r = await this.fallBack(g);
+          if (r !== 'on') return r === 'load' ? pending.load : null;
+        }
         continue;
       }
       g.step = Math.min(g.step, ROUTE.length - 1);
@@ -93,6 +104,11 @@ export class Story {
       if (!st) return null;
       switch (st.k) {
         case 'chapter':
+          // a chapter opens with a battle, so here is a chance to get ready for it
+          if (st.n > 1) {
+            const r = await this.rest(g);
+            if (r !== 'on') return r === 'load' ? pending.load : null;
+          }
           await chapterStart(this.app.ui, st.n, st.title);
           g.step++;
           break;
@@ -111,7 +127,10 @@ export class Story {
           const how = g.done[st.id] ? 'won' : await this.battle(g, battleOf(st.id));
           if (how === 'title') return null;
           if (how === 'won') g.step++;
-          else if (!this.toCamp(g)) return null;
+          else {
+            const r = await this.fallBack(g);
+            if (r !== 'on') return r === 'load' ? pending.load : null;
+          }
           break;
         }
         case 'camp': {
@@ -130,7 +149,7 @@ export class Story {
       }
     }
   }
-  /** The last camp of this chapter. There is none before a chapter's first battle: leaving that one goes to the title, and Continue starts it again. */
+  /** The last camp of this chapter. There is none before a chapter's first battle. */
   private campBefore(g: Game) {
     for (let i = Math.min(g.step, ROUTE.length - 1); i >= 0 && ROUTE[i].k !== 'chapter'; i--) if (ROUTE[i].k === 'camp') return i;
     return null;
@@ -140,6 +159,27 @@ export class Story {
     if (i === null) return false;
     g.step = i;
     return true;
+  }
+  /** Out of a battle of the story without having won it: back to the camp, or to the stop before a chapter's first battle. The very first battle has neither, and leads to the title. */
+  private async fallBack(g: Game): Promise<RestEnd> {
+    if (this.toCamp(g)) return 'on';
+    return this.chapter(g).n > 1 ? this.rest(g) : 'title';
+  }
+  private chapter(g: Game) {
+    return ROUTE.slice(0, g.step + 1).filter((q): q is Step & { k: 'chapter' } => q.k === 'chapter').at(-1)!;
+  }
+  /** A stop before a chapter's first battle: gear, the merchant and the saves, without a camp of its own. */
+  private async rest(g: Game): Promise<RestEnd> {
+    const { n } = this.chapter(g);
+    const next = ROUTE.slice(g.step).find((q): q is Step & { k: 'battle' } => q.k === 'battle')!;
+    this.fair(g, battleOf(next.id));
+    const r = await new Rest(this.app, g, { chapter: n, again: ROUTE[g.step].k === 'battle' ? battleOf(next.id).name : null, tier: this.tier(g) }).run();
+    this.keep(g);
+    return r;
+  }
+  /** how far the merchant's stock has come */
+  private tier(g: Game) {
+    return BATTLES.filter((b) => g.done[b.id] && !SIDES.some((q) => q.battle === b.id)).length;
   }
   /** A battle that can't go on is dropped; everything before it is still there. */
   private async sorry(g: Game) {
@@ -176,7 +216,7 @@ export class Story {
     if (!d) throw new Error(`no scene ${id}`);
     await fade(true, 1);
     this.app.scene.sway = false;
-    await new Player(this.app.scene, this.app.talk, { look: (w) => lookOfVoice(this.app.talk.look(w)), flag: (f) => flag(g, f), give: async (id) => {
+    await new Player(this.app.scene, this.app.talk, { look: (w) => lookOfVoice(this.app.talk.look(w)), flag: (f) => flag(g, f), with: (w) => g.party.some((p) => p.id === w && !p.lost), give: async (id) => {
       give(g, id);
       sfx('good');
       await ask(nameOf(id), `${GEARS[id]?.desc ?? ''} It’s in the wagon now, for someone to wear.`, ['Good']);
@@ -211,7 +251,8 @@ export class Story {
           def, party: g.party, bag, resume: from ? { b: from.b, book: from.book } : undefined, lessons: def.id === 'bridge' ? (again ? undefined : FIRST) : LATER,
           taught: (id) => has(g, `taught:${id}`),
           learn: (id) => flag(g, `taught:${id}`),
-          exit: this.campBefore(g) === null ? 'Go to the title' : 'Back to camp',
+          exit: this.campBefore(g) !== null ? 'Back to camp' : this.chapter(g).n > 1 ? 'Leave the battle' : 'Go to the title',
+          said: () => void openSaid(g),
           kept: true,
           company: async () => {
             await openCompany(g).closed;
@@ -271,7 +312,7 @@ export class Story {
     const spot = SPOTS[st.to];
     let picked: string | null = null;
     const c = new Camp(this.app, g, {
-      at: st.at, won, tier: BATTLES.filter((b) => won(b.id) && !SIDES.some((q) => q.battle === b.id)).length,
+      at: st.at, won, tier: this.tier(g),
       next: spot ? (spot.name === battleOf(st.to).name ? spot.name : `${battleOf(st.to).name} (${spot.name})`) : `The road goes on in chapter ${LIVE + 1}, which isn’t written yet.`, chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
       out: async () => {
         const nodes: Node[] = [];

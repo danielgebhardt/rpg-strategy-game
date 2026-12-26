@@ -870,6 +870,7 @@ export function act(b: Battle, id: string, tx: number, ty: number): Ev[] {
     bump(b, 'items');
   }
   if (u.side === 'hero' && s.id !== 'attack') bump(b, `used:${s.id}`);
+  if (u.boss && s.id !== 'attack' && !u.shown?.includes(s.id)) (u.shown ??= []).push(s.id);
   if (tx !== u.x || ty !== u.y) u.dir = dirTo(u.x, u.y, tx, ty, u.dir);
   dropSt(u, 'hidden', ev);
   if (s.wait) {

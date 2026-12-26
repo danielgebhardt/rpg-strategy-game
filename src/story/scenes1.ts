@@ -116,7 +116,7 @@ export const SCENES1: SceneDef[] = [
     `,
   },
   {
-    id: 'c1_sorrel', map: on('mill'), light: 'wheat', zoom: 1.4,
+    id: 'c1_sorrel', map: on('mill'), calm: [], light: 'wheat', zoom: 1.4,
     script: `
       > music town
       > at miller 6,3 2
@@ -169,7 +169,7 @@ export const SCENES1: SceneDef[] = [
     `,
   },
   {
-    id: 'c1_oswin', map: yard, light: 'dusk', zoom: 1.4,
+    id: 'c1_oswin', map: yard, calm: [], light: 'dusk', zoom: 1.4,
     script: `
       > music town
       > at ingram 5,4 2
@@ -204,7 +204,7 @@ export const SCENES1: SceneDef[] = [
     `,
   },
   {
-    id: 'c1_envoys', map: on('banners'), light: 'night', zoom: 1.35,
+    id: 'c1_envoys', map: on('banners'), calm: ['corvin', 'w1', 'guard1'], light: 'night', zoom: 1.35,
     script: `
       > music tension
       > at ingram 9,6 3
@@ -221,7 +221,7 @@ export const SCENES1: SceneDef[] = [
       petra: Go on.
       envoyeast: Princess Ilse offers the same, and she offers it as your queen.
       envoywest: My lady, I say this with respect. There is no Princess Ilse. The king had no children.
-      envoyeast (angry): You carried her train at her naming day, Lord Pell. I was standing next to you.
+      envoyeast (angry): You carried her train at her naming day, Lord Ambry. I was standing next to you.
       envoywest (sad): I think I would remember that.
       > wait 500
       joss: He isn’t lying, Captain. I’ve been lied to across a toll gate every day for four years, and that’s not what it looks like.
@@ -297,7 +297,7 @@ export const SCENES1: SceneDef[] = [
     `,
   },
   {
-    id: 'c1_averil', map: yard, light: 'dusk', zoom: 1.4,
+    id: 'c1_averil', map: yard, calm: ['averil'], light: 'dusk', zoom: 1.4,
     script: `
       > music town
       > at averil 6,4 2

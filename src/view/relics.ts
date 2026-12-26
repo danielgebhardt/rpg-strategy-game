@@ -60,6 +60,15 @@ export function buildProp(look: string): { group: THREE.Group; tall: number } {
       g.pop();
       for (let k = 0; k < 4; k++) limb(g, W('timber'), [0.46, 0.62, 0], [0.46, 0.62 + Math.cos(k * 1.57 + 0.5) * 0.36, Math.sin(k * 1.57 + 0.5) * 0.36], 0.035, 0.03);
       break;
+    case 'thing:celldoor':
+      // bars in a heavy frame, the same from both sides, with a lock on it
+      for (const k of [-1, 1]) g.box(W('timber'), k * 0.44, 0, 0, 0.14, 1.3, 0.2);
+      g.box(W('timberH'), 0, 1.22, 0, 1.02, 0.14, 0.22);
+      for (const y of [0.06, 0.58, 1.08]) g.box(W('metal'), 0, y, 0, 0.78, 0.07, 0.07);
+      for (let k = -2; k <= 2; k++) limb(g, W('metal'), [k * 0.15, 0, 0], [k * 0.15, 1.2, 0], 0.026, 0.026, 5);
+      g.box(W('metal'), 0.26, 0.5, 0, 0.18, 0.22, 0.14);
+      tall = 1.4;
+      break;
     default:
       // a brace: two great beams crossed and pinned
       limb(g, W('timber'), [-0.4, 0, -0.1], [0.36, 1.15, 0.1], 0.13, 0.12, 6);

@@ -17,7 +17,7 @@ const look = () =>
     const n = (window as any).__nb;
     const f = n.app.fight;
     const g = n.story.g;
-    return { step: g?.step ?? -1, talk: document.body.classList.contains('talking'), chapter: !!document.querySelector('.chapter'), win: document.querySelector('.win')?.className ?? '', camp: !!document.querySelector('.camp'), id: f?.b?.id ?? '', mode: f?.state?.mode ?? '', auto: f?.state?.auto ?? false, over: f?.b?.over ?? null, done: Object.keys(g?.done ?? {}), round: f?.b?.round ?? 0 };
+    return { step: g?.step ?? -1, talk: document.body.classList.contains('talking'), chapter: !!document.querySelector('.chapter'), win: document.querySelector('.win')?.className ?? '', camp: !!document.querySelector('.camp'), ready: !!document.querySelector('.ready'), id: f?.b?.id ?? '', mode: f?.state?.mode ?? '', auto: f?.state?.auto ?? false, over: f?.b?.over ?? null, done: Object.keys(g?.done ?? {}), round: f?.b?.round ?? 0 };
   });
 const seen = new Set<string>();
 let was = '';
@@ -51,6 +51,9 @@ for (let i = 0; i < 4000; i++) {
     if (dir) await s.run(300), await s.shot(`${dir}/${q.id}-0.png`);
     await p.keyboard.press('Enter');
     await p.keyboard.press('t');
+  } else if (q.ready) {
+    await p.waitForTimeout(450);
+    await p.click('.ready .setout');
   } else if (q.camp && !q.mode) {
     await p.waitForTimeout(450);
     await p.keyboard.press('Enter');

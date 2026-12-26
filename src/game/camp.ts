@@ -8,6 +8,7 @@ import { nameOf } from '../data/items';
 import { lookOf } from '../rules/party';
 import type { Dir } from '../rules/types';
 import { LIGHTS } from '../view/moods';
+import { unarmed } from '../art/people';
 import type { Scene } from '../view/scene';
 import { button, h, set } from '../ui/dom';
 import { openCompany, waiting } from '../ui/company';
@@ -15,6 +16,7 @@ import { openShop } from '../ui/shop';
 import { openHelp, openSettings } from '../ui/pages';
 import { ask, Win } from '../ui/window';
 import { openSaves } from '../ui/saves';
+import { openSaid } from '../ui/said';
 import { sfx, playMusic } from '../audio';
 import type { App, Board } from './app';
 import { readScript } from '../story/script';
@@ -62,7 +64,7 @@ export class Camp implements Board {
     g.party.forEach((x, i) => {
       const [a, b] = f.marks[String(i + 1)]?.[0] ?? [1 + i, f.h - 2];
       const dir = (Math.abs(fx - a) > Math.abs(fy - b) ? (fx > a ? 1 : 3) : fy > b ? 2 : 0) as Dir;
-      const act = s.add(extra(x.id, lookOf(x), a, b, dir));
+      const act = s.add(extra(x.id, unarmed(lookOf(x)), a, b, dir));
       act.ring.visible = false;
     });
     const m = f.marks.m?.[0];
@@ -125,7 +127,7 @@ export class Camp implements Board {
   }
   private changed = () => {
     write('auto', this.g);
-    for (const x of this.g.party) this.s.actors.get(x.id)?.setLook(lookOf(x));
+    for (const x of this.g.party) this.s.actors.get(x.id)?.setLook(unarmed(lookOf(x)));
     this.draw();
   };
   private company(who?: string) {
@@ -224,6 +226,7 @@ export class Camp implements Board {
       w.body,
       button('btn main', go(() => {}), 'Back to camp'),
       button('btn', go(() => void this.saves()), 'Save or load'),
+      button('btn', () => openSaid(this.g), 'What was said'),
       button('btn', () => openSettings(), 'Settings'),
       button('btn', () => openHelp(), 'How to play'),
       button('btn', go(() => this.done('title')), 'Back to the title'),
