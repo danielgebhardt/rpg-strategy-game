@@ -23,6 +23,18 @@ const PEOPLE: Record<string, One> = {
   osric: [{ hair: 0xd8d4cc, clothes: 0x4a7080, pants: 0x5a4c3c, skin: 0xc89468, accent: 0xe0c890, hat: 'cap', hatColor: 0x3a4a58, staff: 0x9a7a50 }, { hair: 'short', beard: 'full', old: true, torso: 'coat', weapon: 'spear', bulk: 1.05 }],
   ingram: [{ hair: 0xa8a4a0, clothes: 0x3c5270, pants: 0x3a3a44, skin: 0xe0b088, accent: BRASS }, { hair: 'swept', beard: 'moustache', eyes: 0x4a5a6a, torso: 'coat', weapon: 'sword', cape: 0x30405a, plates: BRASS, bulk: 1.1, tall: 1.04 }],
 
+  // ------------------------------------------------------------------ for hire
+  greta: [{ hair: 0xd8b060, clothes: 0x7a5a6a, pants: 0x4a4038, skin: 0xf0c4a0, accent: BRASS }, { hair: 'bun', fem: true, eyes: 0x5a7a9a, torso: 'mail', tabard: 0x8a4a5a, weapon: 'hammer', shield: 0x8a4a5a, plates: 0xa0a4a8, bulk: 1.26, tall: 1.05 }],
+  lucan: [{ hair: 0x3a2c28, clothes: 0x7a6a8a, pants: 0x4a4048, skin: 0xb07c54, accent: 0xe8d090, staff: 0x8a6a40 }, { hair: 'short', eyes: 0x4a3426, torso: 'robe', weapon: 'staff', scarf: 0xe0d8c4, bag: 0x5a4430, bulk: 0.94, tall: 1.05 }],
+  fallow: [{ hair: 0x9a7a50, clothes: 0x6a5a3c, pants: 0x4a4434, skin: 0xe8b890, accent: 0xe8e4dc, hat: 'feather', hatColor: 0x4a5a3a, staff: 0x7a5a3a }, { hair: 'short', beard: 'moustache', eyes: 0x5a6a4a, torso: 'leathers', weapon: 'bow', quiver: true, cape: 0x4a5a3a }],
+  wilmot: [{ hair: 0xe0dcd0, clothes: 0x3a5468, pants: 0x2c3844, skin: 0xf0d0b4, accent: 0xf0b050, hat: 'wizard', hatColor: 0x2c4456, staff: 0x7a6248 }, { hair: 'swept', beard: 'short', eyes: 0x4a7a8a, torso: 'robe', weapon: 'rod', scarf: 0xa84a3a, bulk: 0.94, tall: 1.06 }],
+  hurley: [{ hair: 0x7a4a2c, clothes: 0xa8843c, pants: 0x4a4438, skin: 0xe8b48c, accent: 0xe8d8a0, staff: 0x6a4a34 }, { hair: 'swept', beard: 'moustache', eyes: 0x5a7a4a, torso: 'plate', plates: 0xb0a890, tabard: 0xa8843c, cape: 0x6a4a2c, weapon: 'spear', bulk: 1.1, tall: 1.06 }],
+  edda: [{ hair: 0x2c2428, clothes: 0x5a6a5a, pants: 0x3a3a40, skin: 0x9a6a48, accent: BRASS }, { hair: 'tied', fem: true, eyes: 0x4a3426, torso: 'coat', weapon: 'sword', plates: 0x8a949c, scarf: 0xd8c078, bag: 0x5a4030 }],
+  marlow: [{ hair: 0xd86a3a, clothes: 0xb84a5a, pants: 0xe0d0a8, skin: 0xf4d0b0, accent: 0xf0d060 }, { hair: 'spiky', eyes: 0x4a8a7a, torso: 'tunic', weapon: 'dagger', scarf: 0xf0d060, bulk: 0.88, tall: 0.98 }],
+  aldous: [{ hair: 0x4a4440, clothes: 0x5a7088, pants: 0x4a4440, skin: 0xc8906c, accent: 0xe8dcc0, staff: 0x8a6a44 }, { hair: 'bald', beard: 'full', eyes: 0x5a5a4a, torso: 'leathers', apron: 0x8a6a48, weapon: 'axe', bare: true, plates: 0x7a6450, bulk: 1.24, tall: 1.03 }],
+  clemence: [{ hair: 0xa8a098, clothes: 0xc8c0b0, pants: 0x5a5460, skin: 0xe8c0a0, accent: 0x5a8ab0, hat: 'hood', hatColor: 0x4a6a88, staff: 0x7a5c3c }, { hair: 'bun', fem: true, old: true, eyes: 0x5a7a90, torso: 'robe', apron: 0xece8dc, weapon: 'staff', bag: 0x5a6a78, bulk: 1.04, tall: 0.94 }],
+  barrow: [{ hair: 0xb8b0a4, clothes: 0x7a7468, pants: 0x4a4640, skin: 0xd8a07c, accent: 0xc87a4a }, { hair: 'short', beard: 'moustache', old: true, eyes: 0x5a6a7a, torso: 'mail', tabard: 0x6a665c, weapon: 'hammer', shield: 0xa8a294, plates: 0x8a8880, bulk: 1.3, tall: 0.96 }],
+
   // ------------------------------------------------------------------ the road
   dodger: [{ hair: 0x4a3828, clothes: 0x7a6a54, pants: 0x4a4440, hat: 'bandana', hatColor: 0x8a5a3a }, { hair: 'short', beard: 'short', torso: 'tunic', weapon: 'dagger', scarf: 0x5a4a40 }],
   dodgerbow: [{ hair: 0x6a4a30, clothes: 0x6a6048, pants: 0x4a4038, hat: 'hood', hatColor: 0x5a5a40, accent: 0x8a8a60 }, { hair: 'short', torso: 'leathers', weapon: 'bow', quiver: true, bulk: 0.95 }],
