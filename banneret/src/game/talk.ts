@@ -25,7 +25,7 @@ const MOOD_WORDS = new Set<Mood>(['plain', 'glad', 'sad', 'angry', 'shock', 'shu
 /** the country behind a talk; it only drifts */
 class Backdrop implements Scene {
   busy = false; t = 0; constructor(private app: App, private field: Field) { this.resize(); }
-  resize() { const s = this.app.stage; frame(s, 0.6); s.height += innerWidth > innerHeight ? 0.2 : 0.62; }
+  resize() { const s = this.app.stage; frame(s, 4.78); s.height += innerWidth > innerHeight ? 0.2 : 0.62; }
   step(dt: number) { this.t += dt; const s = this.app.stage; s.cx = MIDDLE + Math.sin(this.t * 0.09) * 0.5; this.field.step(s.time); }
 }
 class Speaker {

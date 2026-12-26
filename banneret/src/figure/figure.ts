@@ -68,7 +68,7 @@ export class Figure {
     const move = Number.isNaN(this.was.x) ? new THREE.Vector3() : this.at.clone().sub(this.was).divideScalar(Math.max(dt, 1e-3) * this.size);
     this.was.copy(this.at);
     if (this.flip) move.x *= -1;
-    const pull = move.multiplyScalar(-14).add(this.wind).applyQuaternion(turn.clone().invert());
+    const pull = move.multiplyScalar(-14).clampLength(0, 26).add(this.wind).applyQuaternion(turn.clone().invert());
     if (dt > 0 || !rig.chains[0]?.pts.length) rig.swing(Math.max(dt, 0.016), pull, turn);
     rig.finish();
     const s = this.size, f = this.flip ? -1 : 1, m = new THREE.Matrix4().makeScale(f, 1, 1).premultiply(new THREE.Matrix4().makeTranslation(this.at.x, this.at.y, this.at.z)).multiply(new THREE.Matrix4().compose(new THREE.Vector3(), turn, new THREE.Vector3(s, s, s)));
@@ -76,9 +76,13 @@ export class Figure {
     const b = u.bones!.value as THREE.Vector4[];
     for (let i = 0; i < BONES; i++) { const e = rig.mats[i]!.elements; b[i * 3]!.set(e[0]!, e[4]!, e[8]!, e[12]!); b[i * 3 + 1]!.set(e[1]!, e[5]!, e[9]!, e[13]!); b[i * 3 + 2]!.set(e[2]!, e[6]!, e[10]!, e[14]!); }
   }
+  /** drawn so much nearer to the eye than it stands */
+  set lift(v: number) { this.paint.main.uniforms.lift!.value = v; }
   model = new THREE.Matrix4();
   /** where a point of the held weapon is in the world */
   tip3(y: number, z = 0) { const i = 26; return new THREE.Vector3(0, y, z).applyQuaternion(this.rig.rot[i]!).add(this.rig.pos[i]!).applyMatrix4(this.model); }
+  /** where the right hand is in the world */
+  hand() { return this.rig.pos[7]!.clone().applyMatrix4(this.model); }
   /** looks at a moment in between without letting time pass: `f` sees the figure posed as it is set now */
   peek<T>(f: () => T): T { const w = this.was.clone(); this.update(0); const r = f(); this.was.copy(w); return r; }
   /** goes white for so long: it has been hit */

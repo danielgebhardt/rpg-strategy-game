@@ -1,9 +1,12 @@
 /** The map as it is seen: the ground, everybody on it, lit tiles, the way somebody will walk, and the camera. Knows no rules. */
 import * as THREE from 'three';
 import { DZ, type Stage } from '../gfx/stage.ts';
-import { PAT } from '../gfx/mesh.ts';
+import { Mesh, PAT } from '../gfx/mesh.ts';
+import { Prop } from '../figure/prop.ts';
+import { bush } from '../world/plants.ts';
 import { row, type Ramp } from '../gfx/palette.ts';
 import { Field } from '../world/field.ts';
+import { rng } from '../gfx/noise.ts';
 import { Figure } from '../figure/figure.ts';
 import { march, styleOf, wait } from '../figure/motion.ts';
 import { lookOf, toolOf } from '../story/looks.ts';
@@ -16,7 +19,7 @@ import { sfx } from '../audio/sfx.ts';
 export type Tint = 'move' | 'hit' | 'help' | 'danger' | 'place' | 'goal';
 const TINTS: Record<Tint, [number, number, number]> = { move: [70, 140, 255], hit: [245, 74, 70], help: [84, 214, 130], danger: [206, 60, 150], place: [120, 200, 255], goal: [255, 205, 90] };
 const SIDE: Record<string, Ramp> = { player: 'blue', enemy: 'red', ally: 'green' };
-export const HEIGHT = 1.46;
+export const HEIGHT = 1.34;
 const FEET = 0.7;
 
 export class Piece {
@@ -25,7 +28,7 @@ export class Piece {
   constructor(public view: MapView, public u: Unit) {
     const look = lookOf(u, { tourney: view.def.friendly }), kind = look.mount?.kind;
     this.x = u.x; this.y = u.y; this.flies = kind === 'gryphon' || kind === 'wyvern'; this.rides = !!kind;
-    this.fig = new Figure(view.stage, look, true, kind ? HEIGHT * 0.93 : HEIGHT); this.fig.tip = 0.42;
+    this.fig = new Figure(view.stage, look, true, kind ? HEIGHT * 0.97 : HEIGHT); this.fig.tip = 0.42;
     this.face = kind ? (u.side === 'enemy' ? -0.95 : 0.95) : u.side === 'enemy' ? -0.18 : 0.18; this.yaw = this.face;
     this.ring = new Flat(view.stage, 0); this.ring.ring(SIDE[u.side]!, u.boss ? 0.47 : kind ? 0.45 : 0.36, u.boss);
     this.arm();
@@ -62,7 +65,8 @@ export class Piece {
     f.at.set(gx + this.nudge.x + (this.hurt ? Math.sin(this.hurt * 70) * 0.05 : 0), h + air + this.nudge.y, gy * DZ + this.nudge.z);
     f.yaw = this.yaw; f.visible = !this.hidden && !(this.fade > 0 && Math.floor(this.fade * 22) % 2 === 1);
     f.wind.set(1.6, 0, 0); f.update(dt);
-    this.ring.mesh.visible = !this.hidden; this.ring.mesh.position.set(gx + this.nudge.x, h + 0.03, gy * DZ + 0.03 + this.nudge.z); this.ring.move();
+    const deep = !this.flies && this.inside(this.x, this.y), L = deep ? 1 : 0; f.lift = L; this.brush(gx, h, gy, deep && 'fF'.includes(this.view.field.g.at(Math.round(this.x), Math.round(this.y))));
+    this.ring.mesh.visible = !this.hidden; this.ring.mesh.position.set(gx + this.nudge.x, h + 0.03 + L * 0.7, gy * DZ + 0.03 + this.nudge.z + L * 0.7); this.ring.move();
   }
   /** in a gate or a fort people stand at its door, not inside its walls */
   private foot = NaN;
@@ -70,8 +74,17 @@ export class Piece {
     const x = Math.round(this.x), y = Math.round(this.y), g = this.view.field.g, c = g.at(x, y), to = 'THVMao'.includes(c) || (c === 'C' && 'cC'.includes(g.at(x - 1, y))) ? 0.98 : FEET;
     this.foot = Number.isNaN(this.foot) ? to : this.foot + Math.max(-dt * 1.6, Math.min(dt * 1.6, to - this.foot)); return this.foot;
   }
-  remove() { this.fig.remove(); this.ring.remove(); }
+  /** a wood or a throne would hide whoever is in it: they are drawn in front of it, with some green about their feet */
+  private inside(x: number, y: number) { return 'fFkS'.includes(this.view.field.g.at(Math.round(x), Math.round(y))); }
+  private leaves: Prop | null = null;
+  private brush(gx: number, h: number, gy: number, on: boolean) {
+    if (!this.leaves) { if (!on) return; this.leaves = new Prop(this.view.stage, underbrush(this.view.def.ground === 'snow' ? 'snow' : 'leaf'), 2); }
+    const q = this.leaves; q.mesh.visible = on && !this.hidden; if (q.mesh.visible) { q.at.set(gx, h, gy * DZ); q.lift = 1.05; q.update(); }
+  }
+  remove() { this.fig.remove(); this.ring.remove(); this.leaves?.remove(); }
 }
+let brush: { r: Ramp; g: THREE.BufferGeometry } | null = null;
+const underbrush = (r: Ramp) => { if (brush?.r === r) return brush.g; const m = new Mesh(), rnd = rng(5); bush(m, rnd, -0.3, 0, 0.16, 0.5, r); bush(m, rnd, 0.27, 0, 0.2, 0.55, r); bush(m, rnd, -0.02, 0, 0.27, 0.36, r); brush = { r, g: m.build() }; return brush.g; };
 const turn = (a: number, b: number, k: number) => { let d = ((b - a + Math.PI) % (2 * Math.PI)) - Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d) <= k ? b : a + Math.sign(d) * k; };
 
 /** something flat that shines on the ground: rings, the cursor, the way to go */

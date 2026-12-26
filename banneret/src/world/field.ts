@@ -90,8 +90,8 @@ export class Field {
         if ('.:fhkg'.includes(c) && !k.bare) {
           for (let q = 0; q < (c === ':' ? 1 : k.snow ? 1 : 5); q++) {
             const dx = rnd(), dy = rnd(), px = x + dx, py = y + dy;
-            if (land.path(px, py) > 0.36 || land.wet(px, py) > 0.33) continue;
-            if (noise2(px * 1.1, py * 1.1, 77) > (k.snow ? (map.far ? 0.78 : 0.68) : 0.5)) tuft(m, px, up(px, py), py * DZ, k.snow ? 'grassdry' : k.g.ground, 0.85 + rnd() * 0.5);
+            if (land.path(px, py) > 0.36 || land.wet(px, py) > 0.33 || (map.far && py > 6 && py < 6.55)) continue; // (nothing in front of the feet of those who fight)
+            if (noise2(px * 1.1, py * 1.1, 77) > (k.snow ? (map.far ? 9 : 0.8) : 0.5)) tuft(m, px, up(px, py), py * DZ, k.snow ? 'bark' : k.g.ground, (k.snow ? 0.6 : 0.85) + rnd() * 0.5);
           }
           if (c === '.' && !k.snow && noise2(x * 0.7, y * 0.7, 55) > 0.66) for (let q = 0; q < 4; q++) { const px = x + rnd(), py = y + rnd(); if (land.path(px, py) < 0.3 && land.wet(px, py) < 0.3) flower(m, px, up(px, py), py * DZ, rnd() > 0.5 ? 'white' : 'yellow'); }
           if (c === '.' && rnd() > 0.93 && !map.far) bush(m, rnd, ...put(0.2 + rnd() * 0.6, 0.15), 0.6, k.snow ? 'snow' : k.leaf[0]);

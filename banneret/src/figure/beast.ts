@@ -53,16 +53,16 @@ export function beast(m: Mesh, M: Mount, S: Shape) {
     const [sx, sz] = LEG[k], front = sz > 0, x = 0.085 * sx, l0 = B[`${k}0`], l1 = B[`${k}1`], l2 = B[`${k}2`], z = front ? 0.27 : wy ? -0.16 : -0.29, back = front ? 0 : -0.05, t = R * thick * (wy ? 0.95 : 1);
     if (wy && front) continue;
     const claw = wy || (gr && front), up = gr && front ? (M.mane ?? 'white') : M.coat;
-    hose(m, [{ p: P(x * 0.8, 0.72, z), r: [(front ? 0.05 : 0.07) * t, (front ? 0.075 : 0.1) * t], b: l0 }, { p: P(x, 0.6, z), r: [(front ? 0.052 : 0.07) * t, (front ? 0.068 : 0.095) * t], b: l0 }, { p: P(x, 0.47, z + back * 0.4), r: [0.042 * t, (front ? 0.045 : 0.06) * t], b: l0 }, { p: P(x, 0.365, z + back), r: 0.036 * t, b: l0 }], { ramp: up }, 8);
+    hose(m, [{ p: P(x * 0.8, 0.72, z), r: [(front ? 0.05 : 0.07) * t, (front ? 0.075 : 0.1) * t], b: l0 }, { p: P(x, 0.6, z), r: [(front ? 0.054 : 0.072) * t, (front ? 0.078 : 0.108) * t], b: l0 }, { p: P(x, 0.47, z + back * 0.4), r: [0.04 * t, (front ? 0.048 : 0.062) * t], b: l0 }, { p: P(x, 0.375, z + back), r: (front ? 0.03 : 0.034) * t, b: l0 }], { ramp: up }, 8);
     const sock: Ramp = claw ? 'gold' : M.coat === 'horsewhite' ? 'horsewhite' : M.coat;
-    hose(m, [{ p: P(x, 0.36, z + back), r: 0.036 * t, b: l1 }, { p: P(x, 0.29, z + back * 0.95), r: 0.028 * t, b: l1 }, { p: P(x, 0.17, z + back * 0.7), r: 0.022 * t, b: l1 }, { p: P(x, 0.09, z + back * 0.6), r: 0.028 * t, b: l1 }], { ramp: sock }, 7);
+    hose(m, [{ p: P(x, 0.385, z + back), r: 0.032 * t, b: l1 }, { p: P(x, 0.35, z + back + (front ? 0.004 : -0.008)), r: 0.036 * t, b: l1 }, { p: P(x, 0.29, z + back * 0.95), r: 0.023 * t, b: l1 }, { p: P(x, 0.16, z + back * 0.7), r: 0.019 * t, b: l1 }, { p: P(x, 0.09, z + back * 0.6), r: 0.028 * t, b: l1 }], { ramp: sock }, 7);
     if (claw) for (const q of [-1, 0, 1]) { lock(m, P(x, 0.075, z + back * 0.6), P(x + q * 0.03, 0.06, z + back * 0.6 + 0.04), P(x + q * 0.045, 0.0, z + back * 0.6 + 0.1), 0.017 * t, { ramp: 'gold', bone: l2 }, { flat: 0.9, n: 3, seg: 5 }); }
     else hose(m, [{ p: P(x, 0.095, z + back * 0.6), r: 0.026 * t, b: l2 }, { p: P(x, 0.05, z + back * 0.6 + 0.012), r: 0.033 * t, b: l2 }, { p: P(x, 0.0, z + back * 0.6 + 0.022), r: 0.042 * t, b: l2 }], { ramp: 'black', tone: 0.6 }, 7);
   }
   if (!wy) {
     // ---- neck
     const nk: Paint = gr ? { ramp: M.mane ?? 'white' } : coat, hy = hp[1] / S.Y, hz = hp[2] / S.Z;
-    hose(m, [{ p: P(0, 0.72, 0.25), r: r2(0.09, 0.16), b: bx }, { p: P(0, 0.82, 0.35), r: r2(0.075, 0.13), b: B.neck }, { p: P(0, (0.82 + hy) / 2 + 0.02, (0.35 + hz) / 2 + 0.01), r: r2(0.062, 0.098), b: B.neck }, { p: P(0, hy, hz), r: [0.056 * S.H, 0.07 * S.H], b: B.neck }], nk, 10, false);
+    hose(m, [{ p: P(0, 0.72, 0.25), r: r2(0.09, 0.16), b: bx }, ...(gr || small ? [{ p: P(0, 0.82, 0.35), r: r2(0.075, 0.13), b: B.neck }, { p: P(0, (0.82 + hy) / 2 + 0.02, (0.35 + hz) / 2 + 0.01), r: r2(0.062, 0.098), b: B.neck }] : [{ p: P(0, 0.83, 0.325), r: r2(0.074, 0.122), b: B.neck }, { p: P(0, 0.93, 0.385), r: r2(0.062, 0.092), b: B.neck }, { p: P(0, 1.02, 0.44), r: r2(0.054, 0.074), b: B.neck }]), { p: P(0, hy, hz), r: [0.052 * S.H, 0.062 * S.H], b: B.neck }], nk, 10, false);
     if (gr) for (let i = 0; i < 22; i++) { const a = i * 2.4, h = (i % 11) / 11, y = 0.72 + h * 0.3, z = 0.36 + h * 0.18; lock(m, P(Math.cos(a) * 0.07, y, z + Math.sin(a) * 0.05), P(Math.cos(a) * 0.11, y - 0.02, z + 0.05 + Math.sin(a) * 0.08), P(Math.cos(a) * 0.1, y - 0.1, z + 0.05 + Math.sin(a) * 0.1), 0.028 * R, { ramp: M.mane ?? 'white', bone: h > 0.2 ? B.neck : bx, tone: i % 2 ? 0.4 : -0.3 }, { n: 3, seg: 5 }); }
     if (!gr) {
       // ---- a horse's head
@@ -113,7 +113,7 @@ export function beast(m: Mesh, M: Mount, S: Shape) {
   if (M.barding) { drape(-0.42, -0.14, 0.4, cl, tr, 0.012); drape(0.1, 0.36, 0.4, cl, tr, 0.012); if (!wy) hose(m, [{ p: P(0, 0.79, 0.31), r: r2(0.092, 0.145), b: B.neck }, { p: P(0, 0.93, 0.42), r: r2(0.074, 0.112), b: B.neck }], { ramp: M.barding }, 10, false); if (M.kind === 'horse') { hose(m, [{ p: H(0, 0.05, 0.0), r: hr(0.046, 0.034), b: B.head }, { p: H(0, 0.032, 0.08), r: hr(0.046, 0.034), b: B.head }, { p: H(0, -0.035, 0.18), r: hr(0.03, 0.026), b: B.head }], { ramp: M.barding }, 8); } }
   drape(-0.2, 0.14, 0.47, cl, tr, 0.02);
   m.ball(...P(0, 0.835, -0.02), 0.1 * R, 0.035 * R, 0.13 * S.Z, { ramp: 'leather', bone: bx, tone: 0.3 }, 9, 5); m.ball(...P(0, 0.87, -0.13), 0.085 * R, 0.045 * R, 0.028 * R, { ramp: 'leather', bone: bx, tone: 0.5 }, 8, 4); m.ball(...P(0, 0.865, 0.1), 0.045 * R, 0.04 * R, 0.026 * R, { ramp: 'leather', bone: bx, tone: 0.5 }, 8, 4);
-  if (M.kind === 'horse') m.tube(Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (i / 8); return P(Math.cos(a) * 0.158, 0.72 - Math.sin(a) * 0.01, 0.2 + Math.sin(a) * 0.21); }), Array(9).fill(0.01 * R), { ramp: 'leather', bone: bx, tone: 0.6 }, { seg: 5 });
+  if (M.kind === 'horse') m.tube(Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (i / 8); return P(Math.cos(a) * 0.166, 0.74 - Math.sin(a) * 0.05, 0.1 + Math.sin(a) * 0.318); }), Array(9).fill(0.009 * R), { ramp: M.trim, bone: bx, tone: -0.4 }, { seg: 5 });
   void dark;
 }
 
@@ -149,7 +149,7 @@ export type Gait = { /** steps taken, 1 = one full stride */ phase: number; /** 
 const E = new THREE.Euler(), Q = (x: number, y = 0, z = 0) => new THREE.Quaternion().setFromEuler(E.set(x, y, z, 'YXZ').clone());
 /** puts the bones of the beast in place and lifts the rider into the saddle */
 export function ride(rig: Rig, kind: Mount['kind'], S: Shape, J: Record<number, V3>, g: Gait) {
-  const B = BEAST, TAU = Math.PI * 2, fly = kind !== 'horse', air = fly && g.wings > 0, p = g.phase * TAU;
+  const small = S !== BIG, B = BEAST, TAU = Math.PI * 2, fly = kind !== 'horse', air = fly && g.wings > 0, p = g.phase * TAU;
   const bob = air ? Math.sin(g.flap * TAU + 1.2) * 0.035 * g.wings : g.run * (Math.abs(Math.sin(p)) * 0.05) - 0.006 * g.breath, pitch = g.run * Math.sin(p + 0.6) * (air ? 0.02 : 0.085) - g.rear * 0.62;
   const bodyQ = Q(pitch), piv = J[B.body]!, hind = new THREE.Vector3(0, 0, J[B.bl0]![2]), at = new THREE.Vector3(piv[0], piv[1] + bob, piv[2]);
   // rearing turns about the hind legs
@@ -162,7 +162,7 @@ export function ride(rig: Rig, kind: Mount['kind'], S: Shape, J: Record<number, 
   const off: Record<Leg, number> = { fl: 0.08, fr: 0.2, bl: 0.55, br: 0.68 };
   for (const k of Object.keys(LEG) as Leg[]) {
     const front = LEG[k][1] > 0, a = (g.phase + off[k]) * TAU, sw = Math.sin(a), lift = Math.max(0, Math.cos(a)), st = air ? 0 : g.run;
-    let h = sw * 0.72 * st + (front ? 0.02 : -0.02), kn = lift * (front ? 1.25 : -0.95) * st;
+    let h = sw * 0.72 * st + (small ? (front ? 0.02 : -0.02) : ({ fl: -0.1, fr: 0.13, bl: 0.12, br: -0.13 } as const)[k] * (1 - st)), kn = lift * (front ? 1.25 : -0.95) * st;
     if (air) { h = front ? -0.75 : 0.7; kn = front ? 1.35 : -0.9; }
     if (g.rear) { h += front ? -0.9 * g.rear : 0.62 * g.rear; kn += front ? 1.45 * g.rear : 0; }
     // the leg stays upright when only the body pitches

@@ -20,7 +20,7 @@ export type Build = {
   shoulderW: number; hipW: number; elbow: number; wrist: number; bulk: number; limb: number; hand: number;
 };
 /** a grown person as seen in a battle */
-export const TALL: Build = { hip: 0.5, knee: 0.27, ankle: 0.045, waist: 0.57, chest: 0.6, shoulder: 0.785, neck: 0.8, head: 0.912, headR: 0.071, headH: 0.09, shoulderW: 0.1, hipW: 0.046, elbow: 0.625, wrist: 0.475, bulk: 1, limb: 1, hand: 0.027 };
+export const TALL: Build = { hip: 0.5, knee: 0.27, ankle: 0.045, waist: 0.57, chest: 0.6, shoulder: 0.785, neck: 0.8, head: 0.918, headR: 0.079, headH: 0.1, shoulderW: 0.1, hipW: 0.046, elbow: 0.625, wrist: 0.475, bulk: 1, limb: 1, hand: 0.032 };
 /** the small figure on the map: a big head on a short body */
 export const SMALL: Build = { hip: 0.27, knee: 0.15, ankle: 0.035, waist: 0.32, chest: 0.33, shoulder: 0.5, neck: 0.52, head: 0.715, headR: 0.2, headH: 0.215, shoulderW: 0.135, hipW: 0.068, elbow: 0.39, wrist: 0.285, bulk: 1.62, limb: 1.75, hand: 0.05 };
 
@@ -109,6 +109,8 @@ export class Rig {
   seat: V3 = [0, 0, 0];
   /** a bow is held in the other hand */
   leftHanded = false;
+  /** where a shield looks, in the puppet's own space; null: outwards from the arm */
+  guard: V3 | null = null;
   /** how far faces are turned out of the profile, towards the viewer */
   open = 0;
   constructor(public b: Build) { this.piv = pivots(b); }
@@ -155,7 +157,7 @@ export class Rig {
     this.set(BONE.handR, hr, this.rot[BONE.foreR]!); if (!this.leftHanded) this.set(BONE.tool, hr, handQ);
     const lt = Number.isNaN(p.grip) ? place(p.lh) : hr.clone().addScaledVector(dir, p.grip);
     const hl = this.limb(shL, lt, la, lb, v(p.le).applyQuaternion(chestQ), [BONE.armL, BONE.foreL], chestF, -1);
-    this.set(BONE.handL, hl, this.rot[BONE.foreL]!); this.set(BONE.shield, hl, this.rot[BONE.foreL]!); if (this.leftHanded) this.set(BONE.tool, hl, handQ);
+    this.set(BONE.handL, hl, this.rot[BONE.foreL]!); this.set(BONE.shield, hl, this.guard ? frame(new THREE.Vector3(0, -1, 0.12 + p.lean * 0.4), v(this.guard)).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -Math.PI / 2)) : this.rot[BONE.foreL]!); if (this.leftHanded) this.set(BONE.tool, hl, handQ);
     // legs
     const lc = b.hip - b.knee, ld = b.knee - b.ankle;
     for (const [s, k, f] of [['R', -1, p.rf], ['L', 1, p.lf]] as const) {

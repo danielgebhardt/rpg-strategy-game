@@ -38,7 +38,7 @@ export function classLook(cls: string, t: Team, n: number): Look {
 }
 const own = (cls: string, t: Partial<Team>, o: Partial<Look>, n = 0): Look => ({ ...classLook(cls, { ...TEAM.enemy!, ...t }, n), ...o });
 export const BOSSES: Record<string, Look> = {
-  grubb: own('brigand', TEAM.brigand!, { skin: 'skintan', hair: 'hairred', style: 'messy', beard: 'full', hat: 'none', broad: 1.45, tall: 1.08, cape: 'hide', capeLen: 0.5 }),
+  grubb: own('brigand', TEAM.brigand!, { skin: 'skintan', hair: 'hairred', style: 'messy', beard: 'full', hat: 'none', broad: 1.45, tall: 1.08 }),
   madoc: own('fighter', { main: 'orange', trim: 'yellow' }, { skin: 'skin', hair: 'hairred', style: 'spiky', beard: 'goatee', hat: 'none', broad: 1.35, tall: 1.1, scarf: 'orange', patch: true }),
   rusk: own('knight', { main: 'violet', trim: 'gold' }, { hat: 'none', skin: 'skin', hair: 'hairbrown', style: 'bald', beard: 'mustache', broad: 1.42 }),
   pomfret: own('knight', { main: 'violet', trim: 'gold', cape: 'crimson' }, { hat: 'crown', skin: 'skin', hair: 'hairsilver', style: 'curly', beard: 'goatee', broad: 1.5, tall: 0.98, cape: 'crimson', fur: 'white' }),

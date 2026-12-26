@@ -63,7 +63,7 @@ export class Fight implements Scene {
       if (shown && !p.moving) { const w = 20 * z, h = 2 * z, x0 = X - w / 2, y0 = Y + 4 * z, f = Math.max(z, Math.round((u.hp / u.stats.hp) * 20) * z); c.fillStyle = 'rgba(14,10,24,.92)'; c.fillRect(x0 - z, y0 - z, w + 2 * z, h + 2 * z); c.fillStyle = '#3a3050'; c.fillRect(x0, y0, w, h); c.fillStyle = u.hp / u.stats.hp <= 0.34 ? '#ff6a55' : u.side === 'enemy' ? '#f0846a' : u.side === 'ally' ? '#8fe08a' : '#7fd0ff'; c.fillRect(x0, y0, f, h); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x0, y0, f, z); }
       const top = Y - Math.round(HEIGHT * 32 * 0.86) * z - (p.flies ? 12 * z : 0);
       const badge = (bg: string, fg: string, art: string[], dx = 0, dy = 0) => { const w = art[0]!.length, x0 = X + (dx - Math.floor(w / 2)) * z, y0 = top + dy * z; for (let j = 0; j < art.length; j++) for (let i = 0; i < w; i++) { const q = art[j]![i]; if (q === ' ' || !q) continue; c.fillStyle = q === '#' ? fg : bg; c.fillRect(x0 + i * z, y0 + j * z, z, z); } };
-      if (u.boss) badge('#2a1020', '#ffd864', ['.........', '.#..#..#.', '.##.#.##.', '.#######.', '.#######.', '.........'], 0, -7 - T * 0);
+      if (u.boss) badge('#2a1020', '#ffd864', ['.........', '.#..#..#.', '.##.#.##.', '.#######.', '.#######.', '.........'], 0, -11);
       else if (u.side === 'enemy' && u.items.some((i) => i.drop)) badge('#2a1020', '#ffe08a', ['.....', '.###.', '..#..', '.....'], 8, 2);
       if (u.carries) badge('#14203a', '#9fe0ff', ['.......', '.#...#.', '.##.##.', '..###..', '...#...', '.......'], 9, 4);
       if (u.status?.length) badge('#2b1440', '#d79bff', ['.....', '.#.#.', '..#..', '.#.#.', '.....'], -9, 4);
@@ -214,7 +214,7 @@ export class Fight implements Scene {
       await this.app.tween(0.14 / settings.speed, (k) => p.nudge.set(-dx * 0.12 * k, 0, -dy * 0.12 * k));
       const reach = far ? 0.12 : 0.46; const lunge = this.app.tween(0.09 / settings.speed, (k) => p.nudge.set(dx * (-0.12 + (reach + 0.12) * k), 0, dy * (-0.12 + (reach + 0.12) * k))); await lunge;
       if (far) { this.fx.shot(this.at(x.by === 'a' ? a : d), this.at(v), w!); await this.app.wait(0.22 / settings.speed); }
-      if (x.hit) { this.fx.hit(this.at(v), x.crit, w ?? ''); if (magic) this.fx.spell(this.at(v), w!); q.hurt = x.crit ? 0.4 : 0.22; v.hp = x.by === 'a' ? x.hpD : x.hpA; if (x.heal) (x.by === 'a' ? a : d).hp = x.by === 'a' ? x.hpA : x.hpD; this.fx.number(this.at(v), x.dmg ? String(x.dmg) : '0', x.crit ? 'crit' : 'hurt'); sfx(x.dmg ? (x.crit ? 'crit' : 'hit') : 'block'); if (x.crit) await this.shake(); }
+      if (x.hit) { this.fx.hit([this.at(v)[0], this.at(v)[1] + 0.62, this.at(v)[2]], x.crit, 0.85, dx); if (magic) this.fx.spell(this.at(v), w!); q.hurt = x.crit ? 0.4 : 0.22; v.hp = x.by === 'a' ? x.hpD : x.hpA; if (x.heal) (x.by === 'a' ? a : d).hp = x.by === 'a' ? x.hpA : x.hpD; this.fx.number(this.at(v), x.dmg ? String(x.dmg) : '0', x.crit ? 'crit' : 'hurt'); sfx(x.dmg ? (x.crit ? 'crit' : 'hit') : 'block'); if (x.crit) await this.shake(); }
       else { this.fx.number(this.at(v), 'Miss', 'miss'); sfx('miss'); const sx = q.nudge.x; await this.app.tween(0.12, (k) => { q.nudge.x = sx + dx * 0.25 * Math.sin(k * Math.PI); }); }
       await this.app.tween(0.16 / settings.speed, (k) => p.nudge.set(dx * reach * (1 - k), 0, dy * reach * (1 - k))); p.nudge.set(0, 0, 0); q.nudge.set(0, 0, 0);
       await this.app.wait(0.34 / settings.speed);

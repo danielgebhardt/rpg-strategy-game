@@ -18,7 +18,7 @@ in vec4 ia; in vec4 ib;
 #endif
 uniform mat4 viewProj; uniform vec3 camRight, camUp; uniform float time; uniform vec2 wind;
 #ifdef BONES
-uniform vec4 bones[BONES]; uniform mat4 model; uniform mat3 modelN; uniform float idBase;
+uniform vec4 bones[BONES]; uniform mat4 model; uniform mat3 modelN; uniform float idBase, lift;
 #endif
 out vec3 vN, vP; out vec2 vUv; flat out vec4 vMat; flat out float vSeed;
 void main(){
@@ -36,6 +36,9 @@ void main(){
   p += (camRight * ext.x + camUp * ext.y);
   vN = n; vP = p; vUv = uv; vMat = m; vSeed = seed;
   gl_Position = viewProj * vec4(p, 1.);
+#ifdef BONES
+  gl_Position.z -= lift / 60.; // nearer to the eye than it stands, so that whoever is in a wood is not lost in it
+#endif
 }`;
 
 /** what a surface looks like close up: `tone` is moved up or down, or the pixel is left out */
@@ -222,9 +225,11 @@ uniform sampler2D g0, g1, gd, h0, hd, ramps, shadow, shadow2, marks, splat;
 uniform vec2 res, mapSize; uniform float DZ, rampRows, near, far, time, ppt;
 uniform vec3 camPos, camRight, camUp, camFwd, sun, sunTint, shadeTint, haze; uniform vec2 halfSize;
 uniform mat4 sunVP, sunVP2; uniform float shadowTexel, clouds, marksOn, gridOn, marksPulse;
-uniform float ghosts; uniform sampler2D heaps; uniform float skyOn, skyClouds, stars; uniform vec3 skyTop, skyMid, skyLow, skyCloud, hillA, hillB; uniform float hillsOn, horizon;
+uniform float ghosts, dusk; uniform sampler2D heaps; uniform float skyOn, skyClouds, stars; uniform vec3 skyTop, skyMid, skyLow, skyCloud, hillA, hillB; uniform float hillsOn, horizon;
 uniform vec4 lightPos[12]; uniform vec3 lightCol[12]; uniform int lightN;
 vec3 where(vec2 uv, float d){ return camPos + camRight * (uv.x * 2. - 1.) * halfSize.x + camUp * (uv.y * 2. - 1.) * halfSize.y + camFwd * mix(near, far, d); }
+/** what is not people steps back: darker, cooler and greyer */
+vec3 dim(vec3 c){ return mix(c, vec3(dot(c, vec3(.3, .59, .11))) * vec3(.78, .88, 1.2), dusk * .6) * (1. - dusk * .85); }
 vec3 pick(float r, float t){ return texelFetch(ramps, ivec2(int(clamp(floor(t + .5), 0., 5.)), int(r)), 0).rgb; }
 /** the sky in many fine bands, with clouds drawn texel by texel */
 vec3 heaven(vec3 p){
@@ -254,7 +259,7 @@ vec3 heaven(vec3 p){
 void main(){
   ivec2 c = ivec2(gl_FragCoord.xy);
   vec4 a = texelFetch(g0, c, 0); float d = texelFetch(gd, c, 0).r;
-  if (a.a < .5) { if (skyOn > .5) { vec3 e = where(vUv, .5); float k = (-1. * DZ - e.z) / camFwd.z; o = vec4(heaven(e + camFwd * k), 0.); return; } o = vec4(haze, 0.); return; }
+  if (a.a < .5) { if (skyOn > .5) { vec3 e = where(vUv, .5); float k = (-1. * DZ - e.z) / camFwd.z; o = vec4(dim(heaven(e + camFwd * k)), 0.); return; } o = vec4(dim(haze), 0.); return; }
   vec4 b = texelFetch(g1, c, 0);
   float r = floor(a.r * 255. + .5), tone = a.g * 8. - 4., kind = floor(a.b * 16.); bool tired = kind == 5., white = kind == 6.; if (tired || white) kind = 3.; vec3 n = normalize(b.xyz * 2. - 1.); float id = floor(b.a * 255. + .5);
   tone = floor(tone * 32. + .5) / 32.;
@@ -292,7 +297,7 @@ void main(){
   vec3 glow = vec3(0.);
   for (int i = 0; i < lightN; i++) { vec3 l = lightPos[i].xyz - p; float q = 1. - length(l) / lightPos[i].w; if (q > 0.) { float w = floor(q * (.55 + .45 * max(dot(n, normalize(l)), 0.)) * 6.) / 6.; glow += lightCol[i] * w; } }
   vec3 col = pick(r, t);
-  if (lit > 0.) col *= sunTint; else col *= shadeTint;
+  { vec3 k = lit > 0. ? sunTint : shadeTint; col *= kind == 3. ? mix(vec3(1.), k, .5) : k; } // people keep their own colors at night, or nobody could be told apart
   if (kind == 4.) col = pick(r, t);
   if (tired) col = mix(vec3(dot(col, vec3(.3, .55, .15))), col, .28) * .78;
   if (white) col = mix(col, vec3(1., .96, .9), .82);
@@ -300,6 +305,7 @@ void main(){
     vec2 w = floor(vec2(p.x, p.z / DZ - p.y) * 16.) / 16.; float k = fbm(w * .16 + vec2(time * .035, time * .012));
     float s = smoothstep(.52, .6, k); s = floor(s * 3. + .5) / 3.; col *= mix(vec3(1.), vec3(.80, .86, .97), s * clouds);
   }
+  if (kind != 3. && dusk > 0.) { vec3 lit2 = col * min(glow, vec3(1.1)) * .85; col = dim(col) + lit2 * dusk; }
   if (kind != 4.) col += col * min(glow, vec3(1.1)) * .85 + glow * .035 * step(.12, max(col.r, max(col.g, col.b)));
   // where units can go, drawn into the ground itself
   if (marksOn > 0. && kind <= 1.) {
@@ -329,7 +335,7 @@ void main(){
 export const WATER_FRAG = /* glsl */ `
 ${COMMON}
 in vec2 vUv; out vec4 o;
-uniform sampler2D lit, g0, gd, flow; uniform vec2 res, mapSize; uniform float DZ, near, far, time, waterY, ppt, waterOn;
+uniform sampler2D lit, g0, gd, flow; uniform vec2 res, mapSize; uniform float DZ, near, far, time, waterY, ppt, waterOn, dusk;
 uniform vec3 camPos, camRight, camUp, camFwd, wDeep, wMid, wShallow, wFoam, wGlint, sunTint; uniform vec2 halfSize;
 vec3 where(vec2 uv, float d){ return camPos + camRight * (uv.x * 2. - 1.) * halfSize.x + camUp * (uv.y * 2. - 1.) * halfSize.y + camFwd * mix(near, far, d); }
 void main(){
@@ -370,7 +376,7 @@ void main(){
   // foam that comes and goes along the bank
   float edge = deep + (vn(px / vec2(5., 4.) + T * .25) - .5) * .05; float swell = sin(T * 1.5 + vn(px / 22.) * 7.) * .5 + .5;
   if (edge < .028 + swell * .02) r = mix(r, wFoam, .92); else if (edge > .075 + swell * .045 && edge < .095 + swell * .05 && vn(px / 7. + 3.) > .42) r = mix(r, wFoam, .5);
-  o = vec4(r * mix(vec3(1.), sunTint, .6), 1.);
+  o = vec4(r * mix(vec3(1.), sunTint, .6) * (1. - dusk * .7), 1.);
 }`;
 
 /** brightness that spills over, and the last touches */

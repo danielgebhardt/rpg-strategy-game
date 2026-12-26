@@ -35,7 +35,7 @@ class TitleScene implements Scene {
     const up = (x: number, y: number) => this.field.land.height(x, y); this.flag = new Standard(s, MIDDLE - 0.55, up(MIDDLE - 0.55, 6.6), 6.6);
     this.who = new Figure(s, lookOf(hero('tamsin')), false, 1.62); this.who.yaw = Math.PI + 0.5; this.who.wind.set(5, 0.4, 0); this.who.at.set(MIDDLE - 1.05, up(MIDDLE - 1.05, 6.75), 6.75 * DZ); this.who.pose = pose({ lh: [0.3, -0.55, 0.28] }); for (let i = 0; i < 40; i++) this.who.update(1 / 30);
     app.scene = this; this.resize(); }
-  resize() { const s = this.app.stage; const wide = innerWidth > innerHeight; frame(s, 1); s.height += wide ? 0.95 : 0.5; this.aside = wide ? s.w / s.ppt / 2 - 2.1 : 0; s.cx = MIDDLE + this.aside; }
+  resize() { const s = this.app.stage; const wide = innerWidth > innerHeight; frame(s, 5.07); s.height += wide ? 0.95 : 0.5; this.aside = wide ? s.w / s.ppt / 2 - 2.1 : 0; s.cx = MIDDLE + this.aside; }
   private aside = 0;
   step(dt: number) { this.t += dt; this.app.stage.cx = MIDDLE + this.aside + Math.sin(this.t * 0.07) * 0.5; this.field.step(this.app.stage.time); this.flag.step(dt); this.who.gait.breath = Math.sin(this.t * 1.8) * 0.5 + 0.5; this.who.wind.x = 5 + Math.sin(this.t * 1.3) * 2.2; this.who.update(dt); }
   close() { const s = this.app.stage, was = s.leave(); s.fresh(0); Stage.discard(was); }
@@ -54,17 +54,17 @@ export class Campaign {
       const box = show(app.ui, el('div', 'title')), go = async (g: Game) => { hide(box); await app.fade(1, 0.5); scene.close(); done(g); };
       const keys = el('div', 'tkeys');
       if (last) keys.append(button(el('span', {}, el('b', {}, 'Continue'), el('small', {}, about(last))), () => void go(last), { class: 'main tall', id: 'continue' }));
-      keys.append(button('New game', () => this.books('new', go), { class: last ? '' : 'main tall', id: 'new' }), ...(last ? [button('Load a game', () => this.books('load', go), { id: 'load' })] : []), button('Settings', () => { sheet(app, 'Settings', settingsList(), () => {}); }, { id: 'settings' }));
+      keys.append(button('New game', () => (last ? this.books('new', go) : this.mode(1, go)), { class: last ? '' : 'main tall', id: 'new' }), ...(last ? [button('Load a game', () => this.books('load', go), { id: 'load' })] : []), button('Settings', () => { sheet(app, 'Settings', settingsList(), () => {}); }, { id: 'settings' }));
       box.append(el('div', 'logo', el('i', 'pole'), el('h1', {}, GAME_NAME), el('p', {}, 'A tale of the Marches')), keys);
     });
   }
   private books(why: 'new' | 'load', go: (g: Game) => void) {
     const app = this.app, body = el('div', 'list'), paint = () => body.replaceChildren(...SLOTS.map((n) => {
-      const g = load(n), e = el('button', { class: `row book${g ? '' : ' none'}`, type: 'button' }, el('b', 'no', ['I', 'II', 'III'][n - 1]!), el('span', 'label', el('b', {}, g ? where(g) : 'Empty'), g ? el('small', {}, about(g)) : null), g ? el('span', 'heads', ...g.co.units.slice(0, 4).map((u) => el('span', 'mug', face(u.id)))) : null);
-      e.addEventListener('click', () => void (async () => { if (why === 'load') { if (g) { page.close(); go(g); } return; } if (g && !(await ask(app, `Book ${['I', 'II', 'III'][n - 1]} already holds a game (${where(g)}). Write over it?`, 'Write over it', 'Keep it'))) return; page.close(); this.mode(n, go); })());
-      const row = el('div', 'bookrow', e); if (g && why === 'load') row.append(button(sign('close'), () => void ask(app, `Erase the game in book ${['I', 'II', 'III'][n - 1]} for good?`, 'Erase it', 'Keep it').then((ok) => { if (ok) { erase(n); paint(); } }), { class: 'x' })); return row;
+      const g = load(n), e = el('button', { class: `row book${g ? '' : ' none'}`, type: 'button' }, el('b', 'no', String(n)), el('span', 'label', el('b', {}, g ? where(g) : 'Empty'), g ? el('small', {}, about(g)) : null), g ? el('span', 'heads', ...g.co.units.slice(0, 4).map((u) => el('span', 'mug', face(u.id)))) : null);
+      e.addEventListener('click', () => void (async () => { if (why === 'load') { if (g) { page.close(); go(g); } return; } if (g && !(await ask(app, `Slot ${n} already has a game (${where(g)}). Replace it?`, 'Replace it', 'Keep it'))) return; page.close(); this.mode(n, go); })());
+      const row = el('div', 'bookrow', e); if (g && why === 'load') row.append(button(sign('close'), () => void ask(app, `Erase the game in slot ${n} for good?`, 'Erase it', 'Keep it').then((ok) => { if (ok) { erase(n); paint(); } }), { class: 'x' })); return row;
     }));
-    const page = sheet(app, why === 'new' ? 'Where shall it be written?' : 'Load a game', body, () => {}); paint();
+    const page = sheet(app, why === 'new' ? 'Choose a slot' : 'Load a game', body, () => {}); paint();
   }
   private mode(slot: number, go: (g: Game) => void) {
     const pick = (casual: boolean) => { page.close(); const g = fresh(slot, casual); keep(g); go(g); };
