@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { keptByHand, mend, newGame } from '../src/game/save';
-import { levelFor } from '../src/rules/setup';
+import { keptByHand, mend, mendBattle, newGame } from '../src/game/save';
+import { advance, end } from '../src/rules/battle';
+import { levelFor, newBattle, startTiles } from '../src/rules/setup';
 import { battleOf } from '../src/story/battles';
 import { newHero } from '../src/rules/party';
 import { sidesOwed } from '../src/story/route';
@@ -73,4 +74,43 @@ it('fights a battle at its own level, or a little lower or higher to suit the co
   expect(levelFor(d, at(d.level))).toBe(d.level);
   expect(levelFor(d, at(d.level + 4))).toBe(d.level + 3);
   expect(levelFor(d, at(d.level + 4), true)).toBe(d.level + 4);
+});
+
+describe('a battle in the middle of a save', () => {
+  const g = newGame(false);
+  const kept = () => {
+    const d = battleOf('mill');
+    const b = newBattle(d, g.party.map((hero, i) => ({ hero, x: startTiles(d)[i][0], y: startTiles(d)[i][1] })), { seed: 3, bag: { salve: 1 } });
+    return copy(b) as any;
+  };
+  it('comes back as it was', () => {
+    const b = kept();
+    const m = mend({ ...copy(g), fight: { id: 'mill', b, book: [] } })!;
+    expect(m.fight!.b).toEqual(copy(b));
+    expect(m.broken).toBeUndefined();
+  });
+  it('can be played when an older version left something out', () => {
+    const b = kept();
+    for (const k of ['pending', 'flags', 'drops', 'tally', 'bag', 'xp', 'from', 'round', 'strikes', 'n']) delete b[k];
+    delete b.field.fx;
+    for (const u of b.units) for (const k of ['st', 'perks', 'ct', 'eva', 'jump', 'dir']) delete u[k];
+    b.units[0].skills.push('nosuchskill');
+    b.active = 'nobody';
+    const m = mendBattle(b)!;
+    expect(m).not.toBeNull();
+    for (let i = 0; i < 12 && !m.over; i++) {
+      advance(m);
+      if (m.active) end(m, 0);
+    }
+    expect(m.now).toBeGreaterThan(0);
+  });
+  it('is dropped, and nothing else is, when it can’t be played', () => {
+    const cases: ((b: any) => void)[] = [(b) => delete b.units, (b) => (b.units = []), (b) => delete b.field, (b) => b.field.t.pop(), (b) => delete b.goals];
+    for (const wreck of cases) {
+      const b = kept();
+      wreck(b);
+      const m = mend({ ...copy(g), gold: 77, step: 4, fight: { id: 'mill', b, book: [] } })!;
+      expect([m.fight, m.broken, m.gold, m.step]).toEqual([undefined, 'mill', 77, 4]);
+    }
+  });
 });

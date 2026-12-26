@@ -1,10 +1,10 @@
 /** A battle as it is written down, and getting from there to one that can be played. Things that happen on the way (`beats`) are data too. */
 import { FOES } from '../data/foes';
 import { fieldOf, type MapDef } from '../data/fields';
-import { act, advance, check, end, giveStatus, move, roundOf, shore } from './battle';
-import { alive, byId, dist, unitAt } from './grid';
+import { act, advance, check, end, giveStatus, move, ROUND, roundOf, shore } from './battle';
+import { alive, byId, dist, footing, unitAt } from './grid';
 import { foeUnit, heroUnit, newHero, sheet, type Hero } from './party';
-import type { AiKind, Battle, Dir, Ev, Goal, Loss } from './types';
+import type { AiKind, Battle, Dir, Ev, Goal, Loss, Unit } from './types';
 
 export interface Place {
   foe: string;
@@ -117,13 +117,15 @@ export interface BattleDef {
   hint?: string;
 }
 
-const spot = (b: Battle, p: string | [number, number]): [number, number] => {
-  if (typeof p !== 'string') return unitAt(b, p[0], p[1]) ? (shore(b, p[0], p[1]) ?? p) : p;
+const spot = (b: Battle, p: string | [number, number], u?: Unit): [number, number] => {
+  // nobody arrives inside somebody else, in a wall that was raised since, or in open water
+  const ok = (x: number, y: number) => !unitAt(b, x, y) && (footing(b.field, x, y, u) || (b.round === 1 && !b.field.fx[y * b.field.w + x]));
+  if (typeof p !== 'string') return ok(...p) ? p : (shore(b, p[0], p[1], u) ?? p);
   const all = b.field.marks[p] ?? [];
-  const free = all.find(([x, y]) => !unitAt(b, x, y));
+  const free = all.find(([x, y]) => ok(x, y));
   if (free) return free;
   const [x, y] = all[0] ?? [0, 0];
-  return shore(b, x, y) ?? [x, y];
+  return shore(b, x, y, u) ?? [x, y];
 };
 
 /** The level a battle is fought at: the one it is made for, or a level under the company's own if they have done more than they had to, or a level less for a company that is behind. Fought again, it keeps up with them. */
@@ -141,13 +143,13 @@ export const easeFor = (d: BattleDef, party: Hero[]) => {
 };
 
 export function place(b: Battle, d: { level: number; ease?: number }, p: Place): string {
-  const [x, y] = spot(b, p.at);
   const id = p.id ?? `${p.foe}${b.n++}`;
-  const u = foeUnit(p.foe, id, Math.max(1, d.level + (p.lv ?? 0)), x, y, p.dir ?? 2, p.side ?? 'foe', p.side && p.side !== 'foe' ? 1 : d.ease);
+  const u = foeUnit(p.foe, id, Math.max(1, d.level + (p.lv ?? 0)), -1, -1, p.dir ?? 2, p.side ?? 'foe', p.side && p.side !== 'foe' ? 1 : d.ease);
   if (p.ai) u.ai = p.ai;
   if (p.asleep !== undefined) u.asleep = p.asleep;
   if (p.drop && u.worth) u.worth.drop = p.drop;
   if (p.name) u.name = p.name;
+  [u.x, u.y] = spot(b, p.at, u);
   b.units.push(u);
   return id;
 }
@@ -164,6 +166,8 @@ export function newBattle(d: BattleDef, going: Going[], o: { seed?: number; bag?
   };
   if (d.tide?.up) for (const [x, y] of b.field.marks.tide ?? []) b.field.t[y * b.field.w + x] = 'deep';
   if (d.crumble) b.crumble = { ...d.crumble };
+  // the first piece shows that it is going, like all the others: a round ahead
+  if (d.crumble?.from === 2) for (const [x, y] of b.field.marks[d.crumble.marks[0]] ?? []) b.field.fx[y * b.field.w + x] = { id: 'crack', until: ROUND };
   // (someone else has to do it if the one it is meant for is wounded for good)
   const alone = d.alone && (going.some((g) => g.hero.id === d.alone) ? d.alone : going[0]?.hero.id);
   for (const g of going)

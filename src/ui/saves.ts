@@ -1,7 +1,7 @@
 /** The page with the saved games. */
 import { ROUTE } from '../story/route';
 import { battleOf } from '../story/battles';
-import { clock, keptByHand, read, SLOTS, write, type Game, type Slot } from '../game/save';
+import { clock, damaged, keptByHand, read, SLOTS, write, type Game, type Slot } from '../game/save';
 import { CAST } from '../data/cast';
 import { lookOf } from '../rules/party';
 import { faceUrl } from '../view/figures';
@@ -37,8 +37,9 @@ export function openSaves(g: Game | null): Promise<'load' | null> {
           const l = q && saveLine(q);
           return h('div', 'slotrow',
             h('div', 'sname', s === 'auto' ? 'Autosave' : `Save ${s}`),
-            q && l ? h('div', 'sbody', h('div', '', h('b', '', l.title), h('small', '', l.sub)), h('div', 'sfaces', q.party.map((p) => img(faceUrl(CAST[p.id] ? lookOf(p) : 'man'))))) : h('div', 'sbody', h('small', '', 'Empty')),
+            q && l ? h('div', 'sbody', h('div', '', h('b', '', l.title), h('small', '', l.sub)), h('div', 'sfaces', q.party.map((p) => img(faceUrl(CAST[p.id] ? lookOf(p) : 'man'))))) : h('div', 'sbody', h('small', '', damaged(s) ? 'There is a save here, but it can’t be read' : 'Empty')),
             g && s !== 'auto' && button('btn small', async () => {
+              if (damaged(s) && (await ask('Save over it?', 'There is a save here that can’t be read. A copy of it is put aside, but the game can’t open it.', ['Save over it', 'Keep it'])) !== 0) return;
               if (q && q.born !== g.born && (await ask('Save over it?', 'A different game is saved here, and it will be gone for good.', ['Save over it', 'Keep it'])) !== 0) return;
               const ok = write(s, g);
               sfx(ok ? 'ok' : 'no');

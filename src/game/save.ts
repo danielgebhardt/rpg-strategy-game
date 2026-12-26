@@ -2,7 +2,8 @@
 import { CAST } from '../data/cast';
 import { CLASSES } from '../data/classes';
 import { GEARS, THINGS } from '../data/items';
-import type { Battle } from '../rules/types';
+import { SKILLS } from '../data/skills';
+import type { Battle, Unit } from '../rules/types';
 import { newHero, type Hero } from '../rules/party';
 import type { Entry } from './fight';
 
@@ -28,6 +29,8 @@ export interface Game {
   strikes: number;
   /** a battle in the middle */
   fight?: { id: string; b: Battle; book: Entry[] };
+  /** a battle was being fought, but what was kept of it can't be played: its id. Never written down. */
+  broken?: string;
 }
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
@@ -37,12 +40,47 @@ export function newGame(lasting: boolean): Game {
   return { v: 1, born: Date.now(), saved: Date.now(), played: 0, lasting, party: ['joss', 'dunstan', 'petra'].map((id) => newHero(id)), bag: { salve: 3 }, gold: 150, flags: [], step: 0, done: {}, strikes: 0 };
 }
 
+const num = (n: unknown, or: number) => (typeof n === 'number' && Number.isFinite(n) ? n : or);
+const list = <T,>(x: T[] | undefined, ok: (q: T) => boolean = () => true) => (Array.isArray(x) ? x.filter((q) => q !== null && q !== undefined && ok(q)) : []);
+const dict = <T extends object>(x: T | undefined): T => (x && typeof x === 'object' && !Array.isArray(x) ? x : ({} as T));
+/** A battle in the middle, as the rules expect one: fills in what an older version didn't write down. Null if it can't be played any more. */
+export function mendBattle(x: unknown): Battle | null {
+  const b = x as Battle;
+  const f = b?.field;
+  if (!f || !(f.w > 0) || !(f.h > 0) || [f.z, f.t, f.o].some((a) => !Array.isArray(a) || a.length !== f.w * f.h)) return null;
+  f.marks = dict(f.marks);
+  f.fx = dict(f.fx);
+  b.units = list(b.units, (u) => typeof u.id === 'string' && [u.x, u.y, u.hp, u.mhp, u.atk, u.mag, u.def, u.res, u.spd, u.move].every(Number.isFinite) && typeof u.look === 'string');
+  for (const u of b.units as Unit[]) {
+    u.st = list(u.st, (q) => typeof q.id === 'string');
+    u.perks = list(u.perks);
+    u.skills = list(u.skills, (k) => !!SKILLS[k]);
+    u.reach = Array.isArray(u.reach) && u.reach.length === 2 ? u.reach : [1, 1];
+    u.name = typeof u.name === 'string' ? u.name : '';
+    for (const [k, or] of [['ct', 0], ['mp', 0], ['mmp', 0], ['jump', 2], ['eva', 0], ['level', 1], ['dir', 2]] as const) (u[k] as number) = num(u[k], or);
+  }
+  if (!Array.isArray(b.goals) || !b.goals.length || !b.units.some((u) => u.side === 'hero' && (u.hp > 0 || b.over))) return null;
+  b.losses = list(b.losses);
+  b.pending = list(b.pending, (p) => !!SKILLS[p.skill] && b.units.some((u) => u.id === p.by));
+  b.flags = list(b.flags);
+  b.drops = list(b.drops);
+  for (const k of ['tally', 'bag', 'xp'] as const) b[k] = dict(b[k]);
+  for (const [k, or] of [['now', 0], ['turn', 0], ['rng', 1], ['strikes', 0], ['gold', 0], ['n', 1000]] as const) b[k] = num(b[k], or);
+  b.round = num(b.round, Math.floor(b.now / 10) + 1);
+  if (b.active && !b.units.some((u) => u.id === b.active && u.hp > 0)) b.active = null;
+  b.active ??= null;
+  b.from ??= null;
+  b.over ??= null;
+  if (!b.active) b.moved = b.acted = false;
+  delete b.sure;
+  return b;
+}
+
 /** Reads a save and puts right whatever is wrong with it. Null if there is nothing to be done with it. */
 export function mend(x: unknown): Game | null {
   if (!x || typeof x !== 'object') return null;
   const g = x as Partial<Game>;
   if (g.v !== 1 || !Array.isArray(g.party)) return null;
-  const num = (n: unknown, or: number) => (typeof n === 'number' && Number.isFinite(n) ? n : or);
   const party: Hero[] = [];
   for (const h of g.party as Partial<Hero>[]) {
     if (!h || typeof h.id !== 'string' || !CAST[h.id] || party.some((p) => p.id === h.id)) continue;
@@ -56,10 +94,12 @@ export function mend(x: unknown): Game | null {
   if (!party.some((p) => p.id === 'joss')) return null;
   const bag: Record<string, number> = {};
   for (const [k, n] of Object.entries(g.bag ?? {})) if ((GEARS[k] || THINGS[k]) && num(n, 0) > 0) bag[k] = Math.floor(num(n, 0));
-  const fight = g.fight && typeof g.fight.id === 'string' && g.fight.b?.units?.length && Array.isArray(g.fight.book) ? g.fight : undefined;
+  const b = g.fight && mendBattle(g.fight.b);
+  const fight = b && typeof g.fight!.id === 'string' ? { id: g.fight!.id, b, book: list(g.fight!.book, (e) => Array.isArray(e.lines)) } : undefined;
+  const broken = g.fight && !fight ? String(g.fight.id ?? '') : undefined;
   return {
     v: 1, born: num(g.born, 0), saved: num(g.saved, 0), played: num(g.played, 0), lasting: !!g.lasting, party, bag, gold: Math.max(0, Math.round(num(g.gold, 0))),
-    flags: Array.isArray(g.flags) ? [...new Set(g.flags.filter((f) => typeof f === 'string'))] : [], step: Math.max(0, Math.round(num(g.step, 0))), done: g.done && typeof g.done === 'object' ? g.done : {}, strikes: Math.max(0, num(g.strikes, 0)), fight,
+    flags: Array.isArray(g.flags) ? [...new Set(g.flags.filter((f) => typeof f === 'string'))] : [], step: Math.max(0, Math.round(num(g.step, 0))), done: g.done && typeof g.done === 'object' ? g.done : {}, strikes: Math.max(0, num(g.strikes, 0)), fight, ...(broken !== undefined ? { broken } : {}),
   };
 }
 export function read(s: Slot): Game | null {
@@ -70,8 +110,28 @@ export function read(s: Slot): Game | null {
     return null;
   }
 }
+/** Something is kept here, but it can't be read. */
+export function damaged(s: Slot): boolean {
+  try {
+    return !!localStorage.getItem(key(s)) && !read(s);
+  } catch {
+    return false;
+  }
+}
+const seen = new Set<Slot>();
+/** Puts a save that can't be read aside before it is written over, so that it isn't lost for good. */
+function putAside(s: Slot) {
+  if (seen.has(s)) return;
+  seen.add(s);
+  try {
+    if (damaged(s)) localStorage.setItem(`ninthbridge.damaged.${s}.v1`, localStorage.getItem(key(s))!);
+  } catch {
+    /* no room for it */
+  }
+}
 /** False if the browser wouldn't have it. */
 export function write(s: Slot, g: Game): boolean {
+  putAside(s);
   g.saved = Date.now();
   try {
     localStorage.setItem(key(s), JSON.stringify(g));

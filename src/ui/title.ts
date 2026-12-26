@@ -1,6 +1,6 @@
 /** The first page: the name over a quiet river, and the choice that can only be made here. Resolves to a game to play, or a test battle. */
 import { GAME_NAME } from '../name';
-import { keptByHand, latest, newGame, read, type Game } from '../game/save';
+import { damaged, keptByHand, latest, newGame, read, SLOTS, type Game } from '../game/save';
 import { sfx } from '../audio';
 import { button, h, set } from './dom';
 import { openHelp, openSettings } from './pages';
@@ -19,6 +19,7 @@ export function titlePage(root: HTMLElement): Promise<Game | Trial> {
       r(g);
     };
     const last = latest();
+    const bad = SLOTS.filter(damaged);
     set(
       el,
       h('div', 'tname', h('h1', '', GAME_NAME)),
@@ -29,6 +30,7 @@ export function titlePage(root: HTMLElement): Promise<Game | Trial> {
           const l = await chooseLosses();
           if (l === null) return;
           const auto = read('auto');
+          if (bad.includes('auto') && (await ask('Begin a new game?', 'The autosave can’t be read, and a new game takes its place. A copy of the old one is put aside.', ['Begin anyway', 'Not yet'])) !== 0) return;
           if (auto && !keptByHand(auto) && (await ask('Begin a new game?', 'Your latest progress is only in the autosave, and a new game will replace it. To keep it, choose Continue and save in one of the three slots at a camp.', ['Begin anyway', 'Not yet'])) !== 0) return;
           go(newGame(l));
         }, 'New Game'),
@@ -44,6 +46,7 @@ export function titlePage(root: HTMLElement): Promise<Game | Trial> {
         button('tb', () => openSettings(), 'Settings'),
         button('tb', () => openHelp(), 'How to play'),
       ),
+      bad.length > 0 && h('div', 'tbad', bad.length > 1 ? 'Some of your saves can’t be read.' : `${bad[0] === 'auto' ? 'The autosave' : `Save ${bad[0]}`} can’t be read.`),
       h('div', 'tver', __APP_VERSION__),
     );
     root.append(el);

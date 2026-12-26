@@ -18,16 +18,6 @@ export function buildProp(look: string): { group: THREE.Group; tall: number } {
       g.quad(W('linen', { double: true }), [-0.6, 0.95, -0.3], [0.4, 0.95, -0.3], [0.4, 1.08, 0], [-0.6, 1.08, 0]);
       tall = 1.35;
       break;
-    case 'thing:ram':
-      for (const k of [-1, 1]) for (const q of [-0.35, 0.35]) g.box(W('timber'), q, 0, k * 0.34, 0.1, 0.95, 0.1);
-      for (const k of [-1, 1]) {
-        g.quad(W('leather', { double: true }), [-0.62, 1.25, 0], [0.62, 1.25, 0], [0.62, 0.8, k * 0.5], [-0.62, 0.8, k * 0.5]);
-        for (const q of [-0.4, 0.4]) g.push(q, 0.2, k * 0.42, 0, 1, Math.PI / 2), g.lathe(W('timber'), 0, -0.04, 0, [[0.2, 0], [0.2, 0.08], [0.01, 0.09]], 10), g.pop();
-      }
-      limb(g, W('bark'), [-0.7, 0.5, 0], [0.75, 0.5, 0], 0.13, 0.13, 8);
-      limb(g, W('metal'), [0.72, 0.5, 0], [0.95, 0.5, 0], 0.17, 0.08, 8);
-      tall = 1.5;
-      break;
     case 'thing:keg':
       for (const [x, z, s] of [[-0.15, 0.1, 1], [0.2, -0.08, 0.9], [0.04, 0.02, 0.85]] as const) {
         const y = s === 0.85 ? 0.52 : 0;

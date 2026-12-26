@@ -25,7 +25,6 @@ export const PERKS: Record<string, { name: string; desc: string }> = {
   packhunter: { name: 'Pack Hunter', desc: 'Joins in on flanked foes much harder.' },
   bulwark: { name: 'Bulwark', desc: 'Takes 15% less with an ally on the next tile.' },
   stout: { name: 'Stout', desc: 'Takes 10% less from everything.' },
-  stone: { name: 'Stone Skin', desc: 'Takes much less from plain steel. Fire, ice and lightning still work.' },
   thinair: { name: 'Hard to Hold', desc: 'Takes 30% less from spells.' },
   laststand: { name: 'Last Stand', desc: 'Survives one blow that should have been the end, once a battle.' },
   secondwind: { name: 'Second Wind', desc: 'Falling below half health heals 30%, once a battle.' },
