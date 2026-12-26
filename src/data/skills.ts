@@ -23,11 +23,11 @@ const DATA: Record<string, Omit<Skill, 'id'>> = {
   holdline: aid({ name: 'Hold the Line', desc: 'Joss and everyone beside him take a third less from blows until their next turn.', mp: 4, range: [0, 0], shape: area(1), give: [{ id: 'guard', turns: 1 }] }),
   sweep: blow({ name: 'Sweep', desc: 'A wide cut at three foes side by side.', mp: 4, power: 0.9, weapon: false, shape: wide, look: 'sweep' }),
   allhands: aid({ name: 'All Hands', desc: 'Allies within two tiles hit 25% harder for two turns.', mp: 7, range: [0, 0], shape: area(2), give: [{ id: 'brave', turns: 3 }], look: 'call' }),
-  onmymark: aid({ name: 'On My Mark', desc: 'Allies within two tiles get their next turns a little sooner.', mp: 8, range: [0, 0], shape: round(2), on: 'ally', ct: 25, look: 'call' }),
+  onmymark: aid({ name: 'On My Mark', desc: 'Allies within two tiles get their next turns sooner.', mp: 8, range: [0, 0], shape: round(2), on: 'ally', ct: 40, look: 'call' }),
   settle: blow({ name: 'Settle Up', desc: 'Two quick cuts, each 15% stronger for every weakness the foe has on it.', mp: 6, power: 0.65, hits: 2, rule: 'debts' }),
   collect: blow({ name: 'Collect', desc: 'A blow that gives back half its damage as health.', mp: 6, power: 1.1, drain: 0.5 }),
   doubletime: aid({ name: 'Double Time', desc: 'An ally’s next turn comes almost at once.', mp: 10, range: [1, 5], ct: 85, look: 'call' }),
-  finalnotice: blow({ name: 'Final Notice', desc: 'A blow with a date on it: unless it is a leader, the foe falls when three of its turns are over.', mp: 10, power: 1.1, give: [{ id: 'doom', turns: 3 }] }),
+  finalnotice: blow({ name: 'Final Notice', desc: 'A blow with a date on it: unless it is a leader, the foe falls when two of its turns are over.', mp: 10, power: 1.1, give: [{ id: 'doom', turns: 2 }] }),
   paidinfull: blow({ name: 'Paid in Full', desc: 'Everything Joss has, in one blow.', mp: 14, power: 2.1 }),
 
   // ------------------------------------------------------------------ Dunstan: Shieldman, then Bulwark or Breaker
@@ -123,7 +123,7 @@ const DATA: Record<string, Omit<Skill, 'id'>> = {
   // ------------------------------------------------------------------ Osric: Riverman, then Tidewalker or Undertow
   polesweep: blow({ name: 'Pole Sweep', desc: 'Knocks three foes side by side back a tile.', mp: 4, weapon: false, power: 0.75, shape: wide, push: 1, look: 'sweep' }),
   gaff: blow({ name: 'Gaff', desc: 'Hooks a foe and hauls it two tiles closer.', mp: 3, weapon: false, power: 0.8, range: [2, 3], pull: 2, look: 'thrust' }),
-  cast: spell({ name: 'Cast Net', desc: 'A net over five tiles: holds everyone in it in place for a turn.', mp: 5, kind: 'aid', range: [1, 4], shape: area(1), power: undefined, hit: 90, give: [{ id: 'pinned', turns: 1 }], look: 'net' }),
+  cast: spell({ name: 'Cast Net', desc: 'A net over five tiles: holds everyone in it in place for a turn, and slows them for two.', mp: 5, kind: 'aid', range: [1, 4], shape: area(1), power: undefined, hit: 90, give: [{ id: 'pinned', turns: 1 }, { id: 'slow', turns: 2 }], look: 'net' }),
   longpull: aid({ name: 'Throw a Line', desc: 'Pulls an ally to safety, up to four tiles, and mends them a little.', mp: 4, range: [2, 5], kind: 'heal', power: 0.8, pull: 4, look: 'hook' }),
   flood: spell({ name: 'High Water', desc: 'A wave five tiles long that shoves everyone in it two tiles.', mp: 7, power: 1.1, range: [1, 5], shape: line(5), push: 2, elem: 'ice', look: 'wave' }),
   drown: blow({ name: 'Under', desc: 'Holds a foe down: heavy damage, and no spells for two turns.', mp: 6, power: 1.4, give: [{ id: 'hush', turns: 2 }], look: 'bash' }),

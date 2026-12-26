@@ -3,14 +3,14 @@ import { CAST } from '../data/cast';
 import { CLASSES } from '../data/classes';
 import { nameOf } from '../data/items';
 import { skillOf } from '../rules/battle';
-import { gain, lookOf, sheet, XP_LEVEL, type Hero } from '../rules/party';
+import { BEHIND, canPromote, catchUp, gain, lookOf, meanLevel, sheet, XP_LEVEL, type Hero } from '../rules/party';
 import type { Battle } from '../rules/types';
 import type { BattleDef } from '../rules/setup';
 import { faceUrl } from '../view/figures';
 import { give, type Game } from '../game/save';
 import { bar, button, h, img, set } from './dom';
-import { waiting } from './company';
-import { Win } from './window';
+import { openCompany, waiting } from './company';
+import { ask, Win } from './window';
 
 export interface Outcome {
   gold: number;
@@ -37,7 +37,9 @@ export function settle(g: Game, d: BattleDef, b: Battle): Outcome {
   for (const f of out.finds) give(g, f, 1);
   const went = g.party.filter((p) => b.units.some((u) => u.id === p.id && u.side === 'hero'));
   const mean = went.reduce((a, p) => a + (b.xp[p.id] ?? 0), 0) / Math.max(1, went.length);
-  for (const p of g.party) {
+  // those who fought come first: the others are measured by them
+  const row = (p: Hero) => (went.includes(p) ? 0 : 1);
+  for (const p of [...g.party].sort((p, q) => row(p) - row(q))) {
     if (p.lost) continue;
     const u = b.units.find((q) => q.id === p.id && q.side === 'hero');
     const fell = !!u && u.hp <= 0;
@@ -46,7 +48,7 @@ export function settle(g: Game, d: BattleDef, b: Battle): Outcome {
     const xp = Math.round(u ? Math.max(b.xp[p.id] ?? 0, mean * 0.5) + 15 : mean * 0.6 + 10);
     const from = { level: p.level, xp: p.xp };
     const old = sheet(p);
-    const levels = lost ? 0 : gain(p, xp);
+    const levels = lost ? 0 : gain(p, xp) + (u ? 0 : catchUp(p, meanLevel(went) - BEHIND));
     const now = sheet(p);
     if (u) p.battles++;
     p.felled += b.tally[`by:${p.id}`] ?? 0;
@@ -62,6 +64,16 @@ export function settle(g: Game, d: BattleDef, b: Battle): Outcome {
   const deeds = [...new Set([...(was?.deeds ?? []), ...d.deeds.filter((q) => q.ok(b)).map((q) => q.id)])];
   g.done[d.id] = { deeds, rounds: Math.min(was?.rounds ?? 99, b.round) };
   return out;
+}
+
+/** Whoever can be promoted from now on should not go into the next battle without knowing it. */
+export async function askPromotion(g: Game) {
+  const up = g.party.filter((p) => !p.lost && canPromote(p));
+  if (!up.length) return;
+  const names = up.map((p) => CAST[p.id].name);
+  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  const n = await ask('Ready for a promotion', `${who} can be promoted now. A promotion is free, and it makes a big difference in the battles to come.`, ['Choose now', 'Later']);
+  if (n === 0) await openCompany(g, up[0].id).closed;
 }
 
 export function showResults(d: BattleDef, b: Battle, o: Outcome): Promise<void> {

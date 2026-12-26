@@ -78,6 +78,10 @@ export interface Unit extends Stats {
   moved?: number;
   /** stays put until someone comes this near or it is hurt */
   asleep?: number;
+  /** how often foes have hit them since their last turn: foes look for somebody else then */
+  piled?: number;
+  /** the round they fell in */
+  down?: number;
   /** how much an extra turn of theirs is worth to the computer, 1 = as anyone's */
   acts?: number;
 }
@@ -214,7 +218,8 @@ export type Goal =
   | { kind: 'break'; ids: string[] }
   /** so many guests have got away */
   | { kind: 'saved'; n: number };
-export type Loss = { kind: 'dead'; id: string } | { kind: 'reach'; mark: string } | { kind: 'late'; rounds: number };
+/** `grace`: how many rounds somebody may lie there before the battle is lost, so that a friend can bring them back */
+export type Loss = { kind: 'dead'; id: string; grace?: number } | { kind: 'reach'; mark: string } | { kind: 'late'; rounds: number };
 
 export interface Deed {
   id: string;

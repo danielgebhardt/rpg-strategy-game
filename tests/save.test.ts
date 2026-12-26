@@ -71,6 +71,6 @@ it('fights a battle at its own level, or a little lower or higher to suit the co
   const at = (n: number) => ['joss', 'dunstan'].map((id) => newHero(id, n));
   expect(levelFor(d, at(5))).toBe(d.level - 1);
   expect(levelFor(d, at(d.level))).toBe(d.level);
-  expect(levelFor(d, at(d.level + 4))).toBe(d.level + 3);
+  expect(levelFor(d, at(d.level + 4))).toBe(d.level + 2);
   expect(levelFor(d, at(d.level + 4), true)).toBe(d.level + 4);
 });

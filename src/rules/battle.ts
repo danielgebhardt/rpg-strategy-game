@@ -15,6 +15,8 @@ export const COST = { both: 100, one: 80, none: 60 };
 const HIGH = { usual: 0.08, perk: 0.14 };
 /** pushed down this many steps or more is a fall */
 export const LEDGE = 2;
+/** The most of somebody's full health that a foe's blow can take if nothing announced it. */
+export const SUDDEN = 0.75;
 /** what a fall costs, as a share of full health */
 export const fallOf = (t: Unit, drop: number) => (drop < LEDGE ? 0 : Math.min(0.4, 0.08 * drop) * (t.boss ? 0.35 : 1));
 /** what a fall costs on the clock */
@@ -143,7 +145,10 @@ export function calc(b: Battle, u: Unit, s: Skill, t: Unit, share = 1): Calc {
     }
   }
   if (t.thing) ch = 100;
-  return { amount: n > 0 ? Math.max(1, Math.round(n * share)) : 0, chance: Math.max(5, Math.min(100, Math.round(ch))), side, notes };
+  n *= share;
+  // nothing a foe does without a warning fells somebody in good health: only what is announced a while ahead can
+  if (u.side === 'foe' && t.side !== 'foe' && !t.thing && !s.wait) n = Math.min(n, (t.mhp * SUDDEN) / (s.hits ?? 1));
+  return { amount: n > 0 ? Math.max(1, Math.round(n)) : 0, chance: Math.max(5, Math.min(100, Math.round(ch))), side, notes };
 }
 
 const around = (b: Battle, u: Unit, id: string) => STEP.some(([dx, dy]) => inside(b.field, u.x + dx, u.y + dy) && b.field.fx[at(b.field, u.x + dx, u.y + dy)]?.id === id);
@@ -359,6 +364,7 @@ function fell(b: Battle, t: Unit, ev: Ev[], by?: Unit, how?: string) {
     b.gold += t.worth?.gold ?? 0;
     if (t.worth?.drop) b.drops.push(t.worth.drop);
   } else if (t.side === 'hero') bump(b, 'lost');
+  t.down = roundOf(b);
   bump(b, `dead:${t.id}`);
   if (by) bump(b, `dead:${t.id}:${by.id}`);
   if (has(t, 'powder')) {
@@ -675,6 +681,7 @@ function begin(b: Battle, u: Unit, ev: Ev[]): boolean {
   b.moved = b.acted = false;
   b.from = { x: u.x, y: u.y, dir: u.dir };
   u.moved = 0;
+  u.piled = 0;
   b.turn++;
   ev.push({ t: 'turn', id: u.id });
   u.used = u.used?.filter((k) => k !== 'cover' && k !== 'react' && k !== 'late');
@@ -825,6 +832,7 @@ function strike(b: Battle, u: Unit, s: Skill, t: Unit, ev: Ev[], share: number):
     [t.x, t.y] = spot as [number, number];
     t.hp = Math.max(1, Math.round(t.mhp * (s.power ?? 0.3)));
     t.ct = 0;
+    delete t.down;
     b.tally.lost = Math.max(0, (b.tally.lost ?? 0) - 1);
     bump(b, 'raised');
     ev.push({ t: 'rise', id: t.id }, { t: 'heal', id: t.id, n: t.hp, hp: t.hp });
@@ -865,6 +873,7 @@ function strike(b: Battle, u: Unit, s: Skill, t: Unit, ev: Ev[], share: number):
       continue;
     }
     hurt(b, t, c.amount, ev, u, { side: c.side === 'front' ? undefined : c.side });
+    if (u.side === 'foe' && k === 0) t.piled = (t.piled ?? 0) + 1;
     if (c.side === 'back' && u.side === 'hero') bump(b, 'behind');
     xp = Math.max(xp, t.thing ? 4 : xpFor(u, t, !alive(t)));
     if (s.drain && alive(u)) heal(u, c.amount * s.drain, ev);
@@ -994,13 +1003,19 @@ export function end(b: Battle, dir?: Dir): Ev[] {
 
 // ------------------------------------------------------------------ winning and losing
 
+/** The last round in which somebody who must live can still be brought back. */
+export const graceEnds = (b: Battle, u: Unit, grace: number) => (u.down ?? roundOf(b)) + grace;
+
 export function check(b: Battle, ev: Ev[]) {
   if (b.over) return;
   const heroes = b.units.filter((u) => u.side === 'hero' && alive(u));
   const lost =
     !heroes.length ||
     b.losses.some((l) => {
-      if (l.kind === 'dead') return !!byId(b, l.id) && !alive(byId(b, l.id)!);
+      if (l.kind === 'dead') {
+        const u = byId(b, l.id);
+        return !!u && !alive(u) && !(l.grace && roundOf(b) <= graceEnds(b, u, l.grace));
+      }
       if (l.kind === 'late') return roundOf(b) > l.rounds;
       return b.units.some((u) => u.side === 'foe' && u.ai === 'goal' && alive(u) && on(b, u, l.mark));
     });

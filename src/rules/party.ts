@@ -102,6 +102,19 @@ export function gain(h: Hero, xp: number, cap = 40): number {
   if (h.level >= cap) h.xp = Math.min(h.xp, XP_LEVEL - 1);
   return n;
 }
+/** Lifts somebody who has fallen behind to a level. Returns the levels gained. */
+export function catchUp(h: Hero, level: number): number {
+  const n = Math.max(0, Math.min(40, level) - h.level);
+  if (n) (h.level += n), (h.xp = 0);
+  return n;
+}
+/** How far those who stay behind may fall back. */
+export const BEHIND = 2;
+/** The level of a company as a whole. */
+export const meanLevel = (party: Hero[]) => {
+  const up = party.filter((p) => !p.lost);
+  return Math.round(up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length));
+};
 export const canPromote = (h: Hero) => h.level >= PROMOTE_AT && !!CLASSES[h.klass].into;
 /** Choices waiting: talents at levels already reached. */
 export function openTalent(h: Hero): [string, string] | null {

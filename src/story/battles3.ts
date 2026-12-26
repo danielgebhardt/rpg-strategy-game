@@ -3,7 +3,7 @@ import type { BattleDef } from '../rules/setup';
 
 export const BATTLES3: BattleDef[] = [
   {
-    id: 'pass', name: 'The Prisoners’ Wagon', chapter: 3, level: 12, mood: 'day', music: 'skirmish', max: 6, must: ['joss'], dir: 3,
+    id: 'pass', name: 'The Prisoners’ Wagon', chapter: 3, level: 12, ease: 0.88, mood: 'day', music: 'skirmish', max: 6, must: ['joss'], dir: 3,
     map: {
       t: [
         'PPPRRPP...RRPPPPRRPP',
@@ -43,7 +43,7 @@ export const BATTLES3: BattleDef[] = [
     gold: 450,
   },
   {
-    id: 'tourney', name: 'The White Stag Tourney', chapter: 3, level: 13, mood: 'day', music: 'tourney', max: 6, must: ['joss'], dir: 0,
+    id: 'tourney', name: 'The White Stag Tourney', chapter: 3, level: 13, ease: 0.88, mood: 'day', music: 'tourney', max: 6, must: ['joss'], dir: 0,
     map: {
       t: [
         'WWWWWWWWWWWWWWWWWWWW',
@@ -89,7 +89,7 @@ export const BATTLES3: BattleDef[] = [
     gold: 500,
   },
   {
-    id: 'rivergate', name: 'The River Gate', chapter: 3, level: 13, mood: 'night', music: 'pony', max: 6, must: ['joss'], dir: 2,
+    id: 'rivergate', name: 'The River Gate', chapter: 3, level: 13, ease: 0.85, mood: 'night', music: 'pony', max: 6, must: ['joss'], dir: 2,
     map: {
       t: [
         'WWWWWIWWWWWWIWWWWW',
@@ -117,7 +117,7 @@ export const BATTLES3: BattleDef[] = [
     },
     guests: [{ who: 'ilse', at: 'i', dir: 2, ai: 'guard', level: 17 }],
     foes: [
-      { foe: 'pony', at: 'g', id: 'pony', dir: 0 }, { foe: 'eastknight', at: 'e', side: 'guest', lv: 3, name: 'Palace Guard' }, { foe: 'eastknight', at: 'e', side: 'guest', lv: 3, name: 'Palace Guard' },
+      { foe: 'pony', at: 'g', id: 'pony', dir: 0, hp: 0.75 }, { foe: 'eastknight', at: 'e', side: 'guest', lv: 3, name: 'Palace Guard' }, { foe: 'eastknight', at: 'e', side: 'guest', lv: 3, name: 'Palace Guard' },
       { foe: 'sallowling', at: 's', dir: 0 }, { foe: 'sallowling', at: 's', dir: 0 }, { foe: 'sallowtall', at: 's', dir: 0 }, { foe: 'sallowtall', at: 's', dir: 0 }, { foe: 'sallowchild', at: 's', dir: 0 }, { foe: 'sallowling', at: 's', dir: 0 },
     ],
     prey: 'ilse', tide: { every: 3 },
@@ -135,7 +135,7 @@ export const BATTLES3: BattleDef[] = [
     gold: 520,
   },
   {
-    id: 'firstbridge', name: 'Nine Open Days', chapter: 3, level: 14, mood: 'snow', music: 'order', max: 6, must: ['joss'], dir: 3,
+    id: 'firstbridge', name: 'Nine Open Days', chapter: 3, level: 14, ease: 0.86, mood: 'snow', music: 'order', max: 6, must: ['joss'], dir: 3,
     map: {
       base: 4,
       t: [
@@ -176,7 +176,7 @@ export const BATTLES3: BattleDef[] = [
     gold: 560,
   },
   {
-    id: 'duel', name: 'The Oath Ring', chapter: 3, level: 15, mood: 'dusk', music: 'tension', max: 6, must: ['averil', 'joss'], alone: 'averil', dir: 0,
+    id: 'duel', name: 'The Oath Ring', chapter: 3, level: 15, ease: 0.85, mood: 'dusk', music: 'tension', max: 6, must: ['averil', 'joss'], alone: 'averil', dir: 0,
     map: {
       t: [
         'PPP....PPP...PPPP',
@@ -213,16 +213,16 @@ export const BATTLES3: BattleDef[] = [
       { id: 'dance', when: { round: 2 }, say: [{ who: 'thorne', text: 'You’re leading with your right foot. I taught you that. I taught you not to do it, too.' }, { who: 'averil', text: 'Yes, my lord. I remember all of it. That was rather what I hoped to talk about.' }] },
       {
         id: 'real', when: { hp: 'thorne', below: 0.5 }, music: 'boss', turn: ['thorne'], wings: true,
-        come: [{ foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 1 }, { foe: 'quiet', at: 'q', dir: 3 }, { foe: 'orderchoir', at: 'h', dir: 2 }, { foe: 'orderchoir', at: 'h', dir: 2 }],
+        come: [{ foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 1 }, { foe: 'orderchoir', at: 'h', dir: 2 }, { foe: 'orderchoir', at: 'h', dir: 2 }],
         goals: [{ kind: 'rout' }], goalText: 'Defeat everyone the Order sent.', losses: [{ kind: 'dead', id: 'thorne' }], lossText: 'Lord Marshal Thorne must not fall.',
         say: [{ who: 'thorne', text: 'Enough. That was... You have improved.' }, { who: 'averil', mood: 'shock', text: 'My lord, behind you!' }, { who: 'thorne', mood: 'angry', text: 'The Oath Ring is neutral ground! Who are these people?' }, { who: 'joss', text: 'They’re the ones who write letters in your name! Everybody, get in there!' }],
       },
-      { id: 'more', when: { felled: 3 }, come: [{ foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'orderchain', at: 'h', dir: 2 }, { foe: 'orderguard', at: 'h', dir: 2 }] },
+      { id: 'more', when: { felled: 3 }, come: [{ foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'orderchain', at: 'h', dir: 2 }, { foe: 'orderguard', at: 'h', dir: 2 }] },
     ],
     gold: 580,
   },
   {
-    id: 'stagfield', name: 'The Princess’s Ride', chapter: 3, level: 16, mood: 'dawn', music: 'siege', max: 6, must: ['joss'], dir: 3,
+    id: 'stagfield', name: 'The Princess’s Ride', chapter: 3, level: 16, ease: 0.85, mood: 'dawn', music: 'siege', max: 6, must: ['joss'], dir: 3,
     map: {
       t: [
         'PP....::~~~~::......PPWW',

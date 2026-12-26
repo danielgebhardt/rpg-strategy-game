@@ -10,13 +10,16 @@ export interface Plan {
   score: number;
 }
 
+/** What somebody is still worth to a foe after so many hits since their last turn. */
+const PILED = [1, 0.8, 0.4, 0.2];
 const WORTH: Partial<Record<string, number>> = { stun: 14, pinned: 6, slow: 7, poison: 8, blind: 7, hush: 5, open: 5, weak: 6, taunt: 4, doom: 14 };
 
 function worthOf(b: Battle, u: Unit, s: Skill, h: Hit): number {
   const t = byId(b, h.id)!;
   const p = h.chance / 100;
   if (friends(u, t)) {
-    if (s.on === 'fallen') return 34;
+    // without some people the battle is lost before long
+    if (s.on === 'fallen') return b.losses.some((l) => l.kind === 'dead' && l.id === t.id) ? 90 : 34;
     let v = 0;
     if (h.amount < 0 && t.hp < t.mhp * 0.72) v += Math.min(-h.amount, t.mhp - t.hp) * (t.hp < t.mhp * 0.4 ? 1.7 : 1);
     if (s.cure) v += t.st.filter((q) => WORTH[q.id]).length * 6;
@@ -43,6 +46,9 @@ function worthOf(b: Battle, u: Unit, s: Skill, h: Hit): number {
     if (!footing(b.field, x, y, t)) v += t.mhp * 0.2 + 8;
     else if (drop >= LEDGE) v += t.mhp * fallOf(t, drop) + 3;
   }
+  // foes look for somebody else once two of them have hit the same person since that person's last turn, and in the first round after one has:
+  // a frail one who stepped too far forward gets a turn to do something about it
+  if (u.side === 'foe' && !t.thing && !(b.prey === t.id && u.ai === 'goal')) v *= PILED[Math.min(3, (t.piled ?? 0) + (b.round < 2 ? 1 : 0))];
   if (t.thing) v *= u.side !== 'foe' && wanted(b, t) ? 1.6 : 0.35;
   // people running away are less of a worry than people with swords
   if (t.ai === 'runner') v *= t.heavy ? 0.75 : 0.5;

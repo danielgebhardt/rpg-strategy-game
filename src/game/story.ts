@@ -4,7 +4,7 @@ import { LESSONS } from '../story/lessons';
 import { ROUTE, SIDES, SPOTS, FALLEN, sidesOwed, type Side, type Step } from '../story/route';
 import { SCENES } from '../story/scenes';
 import { LIVE } from '../story/live';
-import { newHero } from '../rules/party';
+import { catchUp, lookOf, meanLevel, newHero } from '../rules/party';
 import { levelFor, easeFor, type BattleDef } from '../rules/setup';
 import { GEARS, nameOf } from '../data/items';
 import { fieldOf } from '../data/fields';
@@ -14,13 +14,12 @@ import { playTrial } from './trials';
 import { Camp } from './camp';
 import { fade, Player } from './stage';
 import { flag, give, has, write, type Game } from './save';
-import { settle, showResults } from '../ui/results';
+import { askPromotion, settle, showResults } from '../ui/results';
 import { openMap, type Node } from '../ui/worldmap';
 import { pending } from '../ui/saves';
 import { titlePage } from '../ui/title';
 import { chapterEnd, chapterStart } from '../ui/cards';
 import { playMusic, sfx } from '../audio';
-import { lookOf } from '../rules/party';
 import { lookOfVoice } from '../ui/portrait';
 import { ask, Win } from '../ui/window';
 import { phone } from '../ui/touch';
@@ -107,6 +106,7 @@ export class Story {
         }
         case 'camp': {
           await this.owed(g);
+          if (st.to !== 'next') this.fair(g, battleOf(st.to));
           const r = await this.camp(g, st);
           if (r === 'title') return null;
           if (r === 'load') return pending.load;
@@ -166,6 +166,11 @@ export class Story {
     flag(g, `scene:${id}`);
   }
 
+  /** Whoever has to fight alone is as good as the others, even if they have stayed behind until now. */
+  private fair(g: Game, d: BattleDef) {
+    const p = g.party.find((q) => q.id === d.alone && !q.lost);
+    if (p) catchUp(p, meanLevel(g.party));
+  }
   private async battle(g: Game, def0: BattleDef, resume = false): Promise<'won' | 'left'> {
     const { app } = this;
     // a battle fought again keeps up with the company
@@ -178,6 +183,7 @@ export class Story {
       must: def0.must?.filter((m) => !g.party.find((p) => p.id === m)?.lost),
     };
     let from = resume ? g.fight : undefined;
+    if (!from) this.fair(g, def0);
     for (;;) {
       await fade(true, 1);
       const bag = Object.fromEntries(Object.entries(g.bag).filter(([k]) => !GEARS[k]));
@@ -200,6 +206,8 @@ export class Story {
         const out = settle(g, def, e.b);
         this.keep(g);
         await showResults(def, e.b, out);
+        await askPromotion(g);
+        this.keep(g);
       }
       await fade(true);
       app.fight = null;

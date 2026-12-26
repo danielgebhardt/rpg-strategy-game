@@ -20,6 +20,8 @@ export interface Place {
   drop?: string;
   name?: string;
   side?: 'foe' | 'guest';
+  /** has only this share of the usual health */
+  hp?: number;
 }
 export interface Line {
   /** a cast id, a unit id, or '' for the narrator */
@@ -126,12 +128,13 @@ const spot = (b: Battle, p: string | [number, number]): [number, number] => {
   return shore(b, x, y) ?? [x, y];
 };
 
-/** The level a battle is fought at: the one it is made for, or a level under the company's own if they have done more than they had to, or a level less for a company that is behind. Fought again, it keeps up with them. */
+/** The level a battle is fought at: the one it is made for, a level less for a company that is behind, and half of the levels more that the company is ahead, so that training pays. Fought again, it keeps up with them. */
 export const levelFor = (d: BattleDef, party: Hero[], again = false) => {
   const up = party.filter((p) => !p.lost);
   const mean = up.reduce((a, p) => a + p.level, 0) / Math.max(1, up.length);
   if (mean < d.level - 0.5) return Math.max(1, d.level - 1);
-  return Math.max(d.level, Math.round(mean) - (again ? 0 : 1));
+  const ahead = Math.max(0, Math.round(mean) - d.level);
+  return d.level + (again ? ahead : Math.floor(ahead / 2));
 };
 
 /** How strong foes are: the battle's own share, and less against a company that has lost people for good and can't fill its places any more: two of three meet foes at about three quarters of their health and strength. */
@@ -148,6 +151,7 @@ export function place(b: Battle, d: { level: number; ease?: number }, p: Place):
   if (p.asleep !== undefined) u.asleep = p.asleep;
   if (p.drop && u.worth) u.worth.drop = p.drop;
   if (p.name) u.name = p.name;
+  if (p.hp) u.hp = u.mhp = Math.round(u.mhp * p.hp);
   b.units.push(u);
   return id;
 }
@@ -241,7 +245,10 @@ export function beats(b: Battle, d: BattleDef, party: Hero[] = []): Ev[] {
       const h = party.find((x) => x.id === j.who) ?? newHero(j.who, Math.max(d.level, 1));
       if (h.lost) continue;
       const [x, y] = spot(b, j.at);
-      b.units.push(heroUnit(h, x, y, j.dir ?? 0, j.side ?? 'hero'));
+      const u = heroUnit(h, x, y, j.dir ?? 0, j.side ?? 'hero');
+      // one of the company who comes to help acts next, before anybody can strike them down
+      if (u.side === 'hero') u.ct = Math.max(100, ...b.units.filter((o) => alive(o) && o.id !== b.active).map((o) => o.ct + 1));
+      b.units.push(u);
       if (j.side === 'guest') byId(b, j.who)!.ai = 'bold';
       ids.push(j.who);
     }

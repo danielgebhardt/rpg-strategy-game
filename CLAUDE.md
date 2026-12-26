@@ -34,7 +34,10 @@
 - Bosses: little health, different mechanics each, a hint before the battle and none during it, a visible sign when something about them changes. Charms change a rule and never just add a number.
 - The ground has to matter: `npx tsx tools/ground.ts` counts the ledges and the water on each map. Height is worth 8% a step (up to four), being pushed down two steps or more is a fall (`LEDGE`, `fallOf` in `battle.ts`). A deed that asks for a fall needs a map with ledges.
 - Saves: never rename a shipped flag, battle id, hero id or item id. `step` in a save is an index into `ROUTE`: never put a new step before a shipped one. The next chapter's steps take the place of the last one (the camp to `next`).
-- A battle is fought at its own level, or one under the company's if that is higher (`levelFor`), so side battles never make the story too easy. Its deeds and what it gives count once.
+- A battle is fought at its own level plus half of the levels the company is ahead (`levelFor`), so training pays a little and side battles don't make the story too easy. Whoever stays behind keeps within two levels of the others (`BEHIND`, `settle`), and somebody who has to fight alone (`alone`) is lifted to their level first (`fair` in `story.ts`). Its deeds and what it gives count once.
+
+- Fair fights (`tests/fair.test.ts`): a foe's blow that isn't announced (`wait`) takes at most three quarters of somebody's full health (`SUDDEN` in `calc`), foes look for somebody else once two of them have hit the same person (`PILED` in `ai.ts`, `Unit.piled`),
+  one of the company who joins in the middle acts next, and one who must not be lost can be brought back for two rounds (`grace` of a `Loss`; guests have none). Any other cap or bonus on damage goes into `calc` too, or the previews are wrong.
 
 ## Checks
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
