@@ -69,7 +69,7 @@ function chooseLosses(): Promise<boolean | null> {
       h('p', 'lead', 'Choose now. It can’t be changed once the game has begun.'),
       h('div', 'two',
         card(false, 'They recover', 'Whoever falls in a battle is hurt, and back on their feet for the next one.', 'For playing boldly.'),
-        card(true, 'They don’t', 'Whoever has fallen when a battle ends is wounded too badly ever to fight again. If Joss falls, the battle is lost.', 'For playing carefully. You can still bring someone back up before the battle is over, or strike out the line in the Ledger. Foes go easier on a company too small to fill its places.'),
+        card(true, 'They don’t', 'Whoever has fallen when a battle ends is wounded too badly ever to fight again. If Joss falls, the battle is lost. Once fewer than five are left, you can hire somebody new in camp.', 'For playing carefully. You can still bring someone back up before the battle is over, or strike out the line in the Ledger. Foes go easier on a company that is short of people.'),
       ),
     );
     void w.closed.then(() => r(got));

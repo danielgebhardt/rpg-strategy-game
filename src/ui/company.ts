@@ -42,6 +42,12 @@ export const changeLine = (c: { name: string; n: number }[]) => (c.length ? c.ma
 /** Something waits for a choice here. */
 export const waiting = (x: Hero) => !x.lost && (canPromote(x) || !!openTalent(x));
 
+/** The numbers of somebody, in little boxes. */
+export const statTiles = (x: Hero) => {
+  const s = sheet(x);
+  return h('div', 'cstats', STATS.map(([k, n, t]) => tip(h('div', '', h('i', '', n), h('b', '', String(s[k]))), `${n}\n${t}`)));
+};
+
 export function openCompany(g: Game, first?: string, changed: () => void = () => {}): Win {
   const w = new Win('The Company', 'company');
   let who = g.party.find((p) => p.id === first) ?? g.party[0];

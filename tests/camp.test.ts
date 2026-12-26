@@ -5,6 +5,10 @@ import { apart, give, mend, newGame } from '../src/game/save';
 import { pack, unpack } from '../src/game/transfer';
 import { canWear, newHero } from '../src/rules/party';
 import { saveAt } from '../tools/saves';
+import { goHome, hire, lostSoFar, offers, room } from '../src/game/hire';
+import { standing } from '../src/game/standing';
+import { fieldOf } from '../src/data/fields';
+import { PLACES } from '../src/story/places';
 import mill from '../e2e/kept/mill.json';
 
 const everything = (g: ReturnType<typeof newGame>) => {
@@ -87,5 +91,62 @@ describe('saves', () => {
     expect(back.fight!.b).toEqual(g.fight!.b);
     expect(back.fight!.book.length).toBe(g.fight!.book.length);
     expect((await pack(g)).length).toBeLessThan(60_000);
+  });
+});
+
+describe('people for hire', () => {
+  const lose = (g: ReturnType<typeof newGame>, n: number) => g.party.filter((p) => !p.lost && p.id !== 'joss').slice(-n).forEach((p) => (p.lost = true));
+  it('are only there once somebody is lost for good and fewer than five are left', () => {
+    const free = saveAt(30, 9);
+    lose(free, 6);
+    expect(room(free)).toBe(0);
+    const g = newGame(true);
+    expect(room(g)).toBe(0);
+    lose(g, 1);
+    // three began, so three is all there can be
+    expect(room(g)).toBe(1);
+    const h = { ...saveAt(30, 9), lasting: true };
+    const n = h.party.length;
+    lose(h, n - 5);
+    expect(room(h)).toBe(0);
+    lose(h, 2);
+    expect(room(h)).toBe(2);
+  });
+  it('cost more than their gear brings, come at the level of the company, and can’t come twice', () => {
+    for (const [step, level, tier] of [[8, 3, 2], [30, 9, 12], [60, 15, 22]]) {
+      const g = { ...saveAt(step, level), lasting: true, gold: 1e6 };
+      lose(g, g.party.length - 2);
+      const all = offers(g, tier);
+      expect(all.length).toBe(10);
+      for (const { hero, price } of all) {
+        expect(hero.level).toBe(level);
+        const sale = [hero.gear.weapon!, hero.gear.armor!].reduce((a, id) => a + Math.floor(GEARS[id].price / 2), 0);
+        expect(price, hero.id).toBeGreaterThan(sale);
+        for (const id of [hero.gear.weapon!, hero.gear.armor!]) expect(canWear(hero, GEARS[id])).toBe(true);
+      }
+      const n = room(g);
+      for (let i = 0; i < n; i++) expect(hire(g, all[i].hero.id, tier)).toBe(true);
+      expect(room(g)).toBe(0);
+      expect(hire(g, all[n].hero.id, tier)).toBe(false);
+      const back = mend(JSON.parse(JSON.stringify(g)))!;
+      expect(back.party).toMatchObject(g.party);
+      const was = lostSoFar(g);
+      const p = g.party.at(-1)!;
+      p.lost = true;
+      goHome(g);
+      expect(g.party).not.toContain(p);
+      expect(lostSoFar(g)).toBe(was + 1);
+      expect(room(g)).toBe(1);
+      expect(offers(g, tier).some((q) => q.hero.id === p.id)).toBe(false);
+      g.gold = 0;
+      expect(hire(g, offers(g, tier)[0].hero.id, tier)).toBe(false);
+    }
+  });
+  it('find a place of their own in every camp', () => {
+    for (const [id, p] of Object.entries(PLACES)) {
+      const at = standing(fieldOf(p.map), 15);
+      expect(at.length, id).toBe(15);
+      expect(new Set(at.map(String)).size, id).toBe(15);
+    }
   });
 });
