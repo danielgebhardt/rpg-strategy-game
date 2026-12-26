@@ -307,6 +307,8 @@ export type Ev =
   | { t: 'heal'; id: string; n: number; hp: number }
   | { t: 'mp'; id: string; n: number }
   | { t: 'miss'; id: string }
+  /** somebody is turned around */
+  | { t: 'face'; id: string; dir: Dir }
   | { t: 'fall'; id: string }
   | { t: 'rise'; id: string }
   | { t: 'gone'; id: string }

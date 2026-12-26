@@ -116,7 +116,7 @@ const PROMOTED: Klass[] = [
   up('cutpurse', { id: 'trickster', name: 'Trickster', desc: 'Never fair, often loud.', skills: [[8, 'firecracker'], [10, 'shellgame'], [13, 'smokepot']], perks: ['clearhead'], bonus: { hp: 5, mp: 6, atk: 2, def: 1, move: 1 } }),
   up('cutter', { id: 'reaver', name: 'Reaver', desc: 'Jumps in first and asks nothing later.', skills: [[8, 'leapchop'], [10, 'axethrow'], [13, 'bigwhirl']], perks: ['bloodrush'], bonus: { hp: 6, atk: 3, spd: 0.6, jump: 1 } }),
   up('cutter', { id: 'woodward', name: 'Woodward', desc: 'Knows every root and mushroom in the wood, and which ones help.', skills: [[8, 'poultice'], [10, 'axethrow'], [13, 'soup']], perks: ['mend', 'surefoot'], bonus: { hp: 9, mp: 5, mag: 4, def: 2, res: 2 } }),
-  up('riverman', { id: 'tidewalker', name: 'Tidewalker', desc: 'The river does as he asks. Mostly.', skills: [[8, 'flood'], [10, 'bless'], [13, 'stillwater']], perks: ['clearspring'], bonus: { hp: 5, mp: 7, mag: 4, res: 2 } }),
+  up('riverman', { id: 'tidewalker', name: 'Tidewalker', desc: 'The river does as it is asked. Mostly.', skills: [[8, 'flood'], [10, 'bless'], [13, 'stillwater']], perks: ['clearspring'], bonus: { hp: 5, mp: 7, mag: 4, res: 2 } }),
   up('riverman', { id: 'undertow', name: 'Undertow', desc: 'Pulls them in and doesn’t let go.', skills: [[8, 'drown'], [10, 'hook'], [13, 'haulin']], perks: ['crueltide'], bonus: { hp: 7, atk: 3, def: 2 } }),
 ];
 

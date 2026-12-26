@@ -8,7 +8,7 @@ import { sfx } from '../audio';
 import { changes, wear } from '../game/gear';
 import { give, type Game } from '../game/save';
 import { button, h, img, set } from './dom';
-import { changeLine, gearLine } from './company';
+import { changeLine, gearLine, ruleLine, ruleOf } from './company';
 import { Win } from './window';
 
 const TABS = ['Supplies', 'Weapons', 'Armor', 'Sell'] as const;
@@ -21,7 +21,7 @@ export function openShop(g: Game, tier: number, changed: () => void = () => {}):
     if (tab === 'Supplies') return Object.values(THINGS).filter((t) => (t.from ?? 0) <= tier);
     if (tab === 'Sell') return Object.keys(g.bag).map((id) => GEARS[id] ?? THINGS[id]).filter((x) => x && x.price > 0);
     // the newest two or three of a kind; what nobody here can use isn't shown
-    return Object.values(GEARS).filter((q) => q.price > 0 && q.slot === (tab === 'Weapons' ? 'weapon' : 'armor') && (q.from ?? 0) <= tier && (q.from ?? 0) >= tier - 6 && g.party.some((p) => !p.lost && canWear(p, q))).sort((a, b) => (a.kind ?? a.weight ?? '').localeCompare(b.kind ?? b.weight ?? '') || b.price - a.price);
+    return Object.values(GEARS).filter((q) => q.price > 0 && !q.old && q.slot === (tab === 'Weapons' ? 'weapon' : 'armor') && (q.from ?? 0) <= tier && (q.from ?? 0) >= tier - 6 && g.party.some((p) => !p.lost && canWear(p, q))).sort((a, b) => (a.kind ?? a.weight ?? '').localeCompare(b.kind ?? b.weight ?? '') || b.price - a.price);
   };
   const isGear = (x: Gear | Thing): x is Gear => 'slot' in x;
   /** sold since the page was opened: it can be had back for the same money */
@@ -55,7 +55,7 @@ export function openShop(g: Game, tier: number, changed: () => void = () => {}):
           pick = x;
           sfx('tick');
           draw();
-        }, h('b', '', x.name), h('small', '', isGear(x) ? `${x.kind ? WEAPON[x.kind] : x.weight === 'heavy' ? 'Heavy' : 'Light'}  ${gearLine(x)}` : x.desc), g.bag[x.id] > 0 && h('em', '', `have ${g.bag[x.id]}`), h('span', '', `${sell ? half(x) : x.price}`))) : h('p', 'dimp', sell ? 'Nothing to sell.' : 'Nothing today.'),
+        }, h('b', '', x.name), h('small', '', isGear(x) ? `${x.kind ? WEAPON[x.kind] : x.weight === 'heavy' ? 'Heavy' : 'Light'}  ${[gearLine(x), ...ruleOf(x).map((p) => p.name)].join('  ·  ')}` : x.desc), g.bag[x.id] > 0 && h('em', '', `have ${g.bag[x.id]}`), h('span', '', `${sell ? half(x) : x.price}`))) : h('p', 'dimp', sell ? 'Nothing to sell.' : 'Nothing today.'),
           gone.length > 0 && [h('h3', 'soldhead', 'Sold just now'), ...gone.map((x) => h('div', 'soldrow', h('b', '', x.name), sold[x.id] > 1 && h('em', '', `${sold[x.id]} of them`), button(`btn small${g.gold < half(x) ? ' off' : ''}`, () => {
             if (g.gold < half(x)) return sfx('no');
             g.gold -= half(x);
@@ -67,7 +67,7 @@ export function openShop(g: Game, tier: number, changed: () => void = () => {}):
           }, `Take it back for ${half(x)}`)))]),
         !pick && sell && list.length > 0 && h('div', 'sinfo', h('p', 'dimp', 'Choose something to sell. Until you leave, you can have it back for the same money.')),
         pick && h('div', 'sinfo',
-          h('h3', '', pick.name), h('p', 'about', pick.desc),
+          h('h3', '', pick.name), h('p', 'about', pick.desc), isGear(pick) && ruleLine(pick),
           isGear(pick) && h('div', 'who', g.party.filter((p) => !p.lost && canWear(p, pick as Gear)).map((p) => {
             const q = pick as Gear;
             const on = p.gear[q.slot] === q.id;

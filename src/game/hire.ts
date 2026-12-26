@@ -20,7 +20,7 @@ export function recruit(g: Game, id: string, tier: number): Hero {
   const h = newHero(id, meanLevel(g.party));
   for (const s of ['weapon', 'armor'] as const) {
     const now = GEARS[h.gear[s]!];
-    const it = Object.values(GEARS).filter((q) => q.slot === s && q.price > now.price && (q.from ?? 0) <= tier - 6 && canWear(h, q)).sort((a, b) => b.price - a.price)[0];
+    const it = Object.values(GEARS).filter((q) => q.slot === s && !q.old && q.price > now.price && (q.from ?? 0) <= tier - 6 && canWear(h, q)).sort((a, b) => b.price - a.price)[0];
     if (it) h.gear[s] = it.id;
   }
   return h;

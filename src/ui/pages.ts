@@ -91,7 +91,7 @@ const PAGES: [HelpPage, () => Node[]][] = [
     h('p', '', 'People learn from every blow, heal and spell. A stronger foe teaches more, and whoever strikes the last blow learns three times as much from it. Those who stay in camp learn too, a little more slowly.'),
     h('p', '', 'Most levels raise a few numbers, and some bring a new skill. At levels 4, 11 and 15 there is a choice between two talents. At level 8 everyone can be promoted to one of two new classes. These choices are for good, and they are made on the Company page in camp.'),
     h('p', '', 'Skills use MP. Everyone starts a battle with all of it and gets 2 back at the start of each of their turns.'),
-    h('p', '', 'Weapons and armor can be bought from the merchant. Charms can’t: they come from people, deeds and hard battles. Each of them changes a rule.'),
+    h('p', '', 'Weapons and armor can be bought from the merchant, who has better ones in each new chapter. From Chapter 2 on, every weapon also has a rule of its own, such as a hammer that shoves one tile further. Those rules that do more than add damage don’t count when someone strikes back or joins in. Charms can’t be bought: they come from people, deeds and hard battles. Each of them changes a rule.'),
     h('p', '', 'In a battle you haven’t won yet, foes grow only half as fast as the company does. So it always helps to fight an old battle again, or one off the road.'),
   ]],
   ['The Ledger', () => [
