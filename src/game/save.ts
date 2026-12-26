@@ -162,3 +162,9 @@ export function give(g: Game, id: string, n = 1) {
   if (g.bag[id] <= 0) delete g.bag[id];
 }
 export const clock = (ms: number) => `${Math.floor(ms / 3600000)}:${String(Math.floor(ms / 60000) % 60).padStart(2, '0')}`;
+/** How far apart two points of the same game are, in words; null if it is no loss to write one over the other. */
+export function apart(old: Game, now: Game): string | null {
+  const [a, b] = [old, now].map((g) => Object.keys(g.done).length);
+  if (a > b) return `This save is ${a - b === 1 ? 'one battle' : `${a - b} battles`} further on than where you are now.`;
+  return b - a > 1 ? `This save is from ${b - a} battles ago.` : null;
+}

@@ -1,8 +1,9 @@
 /** The map: the river down the middle, the nine bridges, and the places the company can go. Drawn with a pen, by code. */
 import type { BattleDef } from '../rules/setup';
-import { nameOf } from '../data/items';
+import { GEARS, nameOf } from '../data/items';
 import { sfx } from '../audio';
 import { button, h, set } from './dom';
+import { touch } from './touch';
 import { Win } from './window';
 
 export const MAP_W = 1200;
@@ -207,8 +208,12 @@ export interface Node {
   id: string;
   x: number;
   y: number;
+  /** what the battle is called, and where it is */
   name: string;
+  place?: string;
   text: string;
+  /** something that will be gone soon */
+  soon?: string;
   kind: 'main' | 'side' | 'done' | 'again' | 'here';
   def?: BattleDef;
   /** deeds managed already */
@@ -221,24 +226,31 @@ export function openMap(nodes: Node[], fallen: number[], start?: string): Promis
     const w = new Win('Where to?', 'worldmap');
     let got: string | null = null;
     const info = h('div', 'minfo');
+    const go = (n: Node) => button('btn main wide', () => {
+      got = n.id;
+      sfx('ok');
+      w.close();
+    }, n.kind === 'done' || n.kind === 'again' ? 'Fight it again' : 'Go there', !touch() && h('kbd', '', 'Enter'));
     const show = (n: Node) => {
       for (const e of w.body.querySelectorAll('.node')) e.classList.toggle('on', (e as HTMLElement).dataset.id === n.id);
       set(
         info,
         h('small', 'mk', n.kind === 'main' ? 'The road ahead' : n.kind === 'side' ? 'Off the road' : n.kind === 'here' ? 'The company is here' : 'Done'),
         h('h3', '', n.name),
+        n.place && n.place !== n.name && h('small', 'mplace', n.place),
         h('p', '', n.text),
+        n.soon && h('p', 'msoon', n.soon),
         n.def && [
           h('p', 'mlv', n.level ? `Foes around level ${n.level}. Up to ${n.def.max} can go.` : ''),
           n.def.hint && n.kind !== 'done' && n.kind !== 'again' ? h('p', 'mhint', n.def.hint) : null,
-          h('div', 'mdeeds', n.def.deeds.map((d) => h('div', n.deeds?.includes(d.id) ? 'ok' : '', `${n.deeds?.includes(d.id) ? '●' : '○'} ${d.text}`, d.item || d.gold ? h('small', '', ` ${d.item ? nameOf(d.item) : `${d.gold} gold`}`) : null))),
-          n.kind !== 'here' && button('btn main wide', () => {
-            got = n.id;
-            sfx('ok');
-            w.close();
-          }, n.kind === 'done' || n.kind === 'again' ? 'Fight it again' : 'Go there'),
+          h('div', 'mdeeds', n.def.deeds.map((d) => h('div', n.deeds?.includes(d.id) ? 'ok' : '', `${n.deeds?.includes(d.id) ? '●' : '○'} ${d.text}`, d.item || d.gold ? h('small', '', ` ${d.item ? nameOf(d.item) : `${d.gold} gold`}`) : null, d.item && GEARS[d.item]?.slot === 'charm' && h('small', 'what', GEARS[d.item].desc)))),
+          n.kind !== 'here' && go(n),
         ],
       );
+      // Enter goes there. Not the press that opened the map, if it is still held down.
+      const b = info.querySelector<HTMLElement>('.btn.main');
+      b?.addEventListener('keydown', (e) => e.repeat && e.preventDefault());
+      requestAnimationFrame(() => b?.focus());
     };
     const box = h('div', 'mbox');
     box.style.backgroundImage = `url(${paint(fallen)})`;

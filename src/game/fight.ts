@@ -1192,7 +1192,7 @@ export class Fight {
     if (l.at === undefined) this.told++;
     o.learn?.(l.id);
     if (l.points) this.hud.show(l.points);
-    set(this.lessonEl, h('b', '', l.title), h('p', '', said(l.text, l.finger ?? l.text)), button('btn small', () => this.lessonEl.classList.remove('on'), 'Got it'));
+    set(this.lessonEl, h('b', '', l.title), h('p', '', said(l.text, l.finger ?? l.text)), h('div', 'row', button('btn small', () => this.lessonEl.classList.remove('on'), 'Got it'), button('btn small', () => openHelp(l.page), 'More')));
     this.lessonEl.classList.add('on');
     // under the goal, however long that is
     this.lessonEl.style.top = phone() ? '' : `${this.hud.goal.offsetTop + this.hud.goal.offsetHeight + 8}px`;

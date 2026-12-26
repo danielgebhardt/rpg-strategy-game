@@ -272,7 +272,7 @@ export class Story {
     let picked: string | null = null;
     const c = new Camp(this.app, g, {
       at: st.at, won, tier: BATTLES.filter((b) => won(b.id) && !SIDES.some((q) => q.battle === b.id)).length,
-      next: spot ? spot.name : `The road goes on in chapter ${LIVE + 1}, which isn’t written yet.`, chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
+      next: spot ? (spot.name === battleOf(st.to).name ? spot.name : `${battleOf(st.to).name} (${spot.name})`) : `The road goes on in chapter ${LIVE + 1}, which isn’t written yet.`, chapter: chapter ? `Chapter ${chapter.n}: ${chapter.title}` : '',
       out: async () => {
         const nodes: Node[] = [];
         const here = chapter?.n ?? 1;
@@ -283,10 +283,18 @@ export class Story {
           const near = !!side && !won(b.id) && this.open(g, side);
           if (!p || (b.chapter !== here && !near)) continue;
           const kind = b.id === st.to ? 'main' : won(b.id) ? 'done' : near ? 'side' : null;
-          if (kind) nodes.push({ id: b.id, ...p, kind, def: b, deeds: g.done[b.id]?.deeds, level: b.level });
+          if (kind) nodes.push({ id: b.id, x: p.x, y: p.y, text: p.text, name: b.name, place: p.name, kind, def: b, deeds: g.done[b.id]?.deeds, level: b.level, soon: near && side.until === st.to ? 'This won’t wait past the next battle on the road.' : undefined });
         }
+        const last = nodes.filter((n) => n.soon).map((n) => n.name);
+        const main = nodes.find((n) => n.kind === 'main');
+        if (main && last.length) main.soon = `${[last.slice(0, -1).join(', '), last.at(-1)].filter(Boolean).join(' and ')} won’t wait past this battle.`;
         if (!nodes.length) return false;
         picked = await openMap(nodes, FALLEN(won));
+        const missed = picked === st.to && !won(picked) ? c.talks().filter((t) => t.until === picked) : [];
+        if (missed.length) {
+          const text = missed.length > 1 ? `People in camp still have ${missed.length} things to talk about, and after this battle nobody will bring them up again.` : `There is still a talk to be had in camp, “${missed[0].title}”. After this battle nobody will bring it up again.`;
+          if ((await ask('Set out now?', text, ['Stay a while', 'Set out'])) !== 1) picked = null;
+        }
         return !!picked;
       },
     });

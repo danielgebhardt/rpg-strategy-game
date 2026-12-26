@@ -94,7 +94,7 @@ export class Camp implements Board {
       this.el,
       h('div', 'goalbox', h('div', 'ttl', PLACES[this.o.at].name), h('div', 'want', this.o.chapter), h('div', 'deeds', h('b', '', 'Next: '), this.o.next)),
       h('div', 'purse2', h('b', '', `${g.gold}`), ' gold', g.lasting && h('small', '', 'Lasting losses')),
-      button('btn campmenu', () => void this.menu(), 'Menu'),
+      button('btn campmenu', () => void this.menu(), 'Menu', h('kbd', '', 'Esc')),
       h('div', 'navs',
         nav('Company', 'C', () => this.company(), wait ? 'Someone has a choice to make' : 'Gear, skills, promotions', wait),
         nav('Talk', 'T', () => void this.talk(), talks.length ? talks[0].title : 'Nobody has news', talks.length),
