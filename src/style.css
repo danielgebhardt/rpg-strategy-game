@@ -312,3 +312,9 @@ body.talking .tags { opacity: 0.5; }
 
 .touch .skip { min-width: 58px; min-height: 40px; } .touch .sheet .keys { bottom: 0; }
 .touch .strikeb { min-height: 38px; }
+
+.ready { position: absolute; inset: 0; z-index: 0; background: radial-gradient(ellipse at 50% 30%, #2a1d15, #0b0706 75%); pointer-events: auto; }
+.restbox { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; } .restbox > small { font: 400 23px/1.2 var(--title); color: var(--brass); } .restbox h1 { font: 400 58px/1.15 var(--title); margin: 6px 0 8px; color: var(--paper); } .restbox p { font: 400 19px/1.4 var(--serif); margin: 0 0 34px; color: var(--paper2); } .restbox .navs { position: static; transform: none; }
+.win.said { width: 680px; } .win.said .page { max-height: 56vh; overflow-y: auto; padding-right: 10px; font: 400 18px/1.42 var(--serif); } .win.said p { margin: 0 0 7px; } .win.said .page b { color: var(--brass2); font-weight: 600; margin-right: 5px; } .win.said .told { font-style: italic; color: var(--paper2); } .win.said h3 { font: 400 22px/1.2 var(--title); color: var(--brass2); margin: 14px 0 6px; } .win.said h3:first-child { margin-top: 0; } .once { padding-bottom: 5px; margin-bottom: 11px; border-bottom: 1px solid #6b533655; } .once:last-child { border: 0; }
+.can i { flex-basis: 100%; font-style: normal; color: var(--dim); }
+.phone .restbox > small { font-size: 17px; } .phone .restbox h1 { font-size: 36px; margin: 2px 0 4px; } .phone .restbox p { font-size: 15px; margin-bottom: 16px; } .phone .win.said { width: calc(100vw - 16px); max-width: 720px; } .phone .win.said .wbody { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 62px); } .phone .win.said .page { flex: 1; min-height: 0; max-height: none; font-size: 16px; } .phone .win.said .row { margin-top: 6px; }

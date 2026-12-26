@@ -27,17 +27,21 @@ export interface Game {
   done: Record<string, { deeds: string[]; rounds: number }>;
   /** lines struck out, all told. The story asks for this later. */
   strikes: number;
+  /** the last things people said, one list for each time they talked */
+  said: Said[];
   /** a battle in the middle */
   fight?: { id: string; b: Battle; book: Entry[] };
   /** a battle was being fought, but what was kept of it can't be played: its id. Never written down. */
   broken?: string;
 }
+/** one talk: who said what, by the name that was shown ('' = told, not said) */
+export type Said = [name: string, text: string][];
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 const key = (s: Slot) => `ninthbridge.save.${s}.v1`;
 
 export function newGame(lasting: boolean): Game {
-  return { v: 1, born: Date.now(), saved: Date.now(), played: 0, lasting, party: ['joss', 'dunstan', 'petra'].map((id) => newHero(id)), bag: { salve: 3 }, gold: 150, flags: [], step: 0, done: {}, strikes: 0 };
+  return { v: 1, born: Date.now(), saved: Date.now(), played: 0, lasting, party: ['joss', 'dunstan', 'petra'].map((id) => newHero(id)), bag: { salve: 3 }, gold: 150, flags: [], step: 0, done: {}, strikes: 0, said: [] };
 }
 
 const num = (n: unknown, or: number) => (typeof n === 'number' && Number.isFinite(n) ? n : or);
@@ -55,6 +59,7 @@ export function mendBattle(x: unknown): Battle | null {
     u.st = list(u.st, (q) => typeof q.id === 'string');
     u.perks = list(u.perks);
     u.skills = list(u.skills, (k) => !!SKILLS[k]);
+    if (u.shown) u.shown = list(u.shown, (k) => !!SKILLS[k]);
     u.reach = Array.isArray(u.reach) && u.reach.length === 2 ? u.reach : [1, 1];
     u.name = typeof u.name === 'string' ? u.name : '';
     for (const [k, or] of [['ct', 0], ['mp', 0], ['mmp', 0], ['jump', 2], ['eva', 0], ['level', 1], ['dir', 2]] as const) (u[k] as number) = num(u[k], or);
@@ -99,7 +104,8 @@ export function mend(x: unknown): Game | null {
   const broken = g.fight && !fight ? String(g.fight.id ?? '') : undefined;
   return {
     v: 1, born: num(g.born, 0), saved: num(g.saved, 0), played: num(g.played, 0), lasting: !!g.lasting, party, bag, gold: Math.max(0, Math.round(num(g.gold, 0))),
-    flags: Array.isArray(g.flags) ? [...new Set(g.flags.filter((f) => typeof f === 'string'))] : [], step: Math.max(0, Math.round(num(g.step, 0))), done: g.done && typeof g.done === 'object' ? g.done : {}, strikes: Math.max(0, num(g.strikes, 0)), fight, ...(broken !== undefined ? { broken } : {}),
+    flags: Array.isArray(g.flags) ? [...new Set(g.flags.filter((f) => typeof f === 'string'))] : [], step: Math.max(0, Math.round(num(g.step, 0))), done: g.done && typeof g.done === 'object' ? g.done : {}, strikes: Math.max(0, num(g.strikes, 0)),
+    said: list(g.said, (t) => Array.isArray(t) && t.length > 0 && t.every((l) => Array.isArray(l) && typeof l[0] === 'string' && typeof l[1] === 'string')), fight, ...(broken !== undefined ? { broken } : {}),
   };
 }
 export function read(s: Slot): Game | null {
@@ -167,4 +173,15 @@ export function apart(old: Game, now: Game): string | null {
   const [a, b] = [old, now].map((g) => Object.keys(g.done).length);
   if (a > b) return `This save is ${a - b === 1 ? 'one battle' : `${a - b} battles`} further on than where you are now.`;
   return b - a > 1 ? `This save is from ${b - a} battles ago.` : null;
+}
+
+/** how many lines are kept: about the last scene or two and a battle */
+const LINES = 90;
+/** Keeps what was said, to be read again later. A talk that is heard once more (a battle begun again, a scene after the page was closed) takes the place of the first time. */
+export function hear(g: Pick<Game, 'said'>, t: Said) {
+  if (!t.length) return;
+  const same = JSON.stringify(t);
+  g.said = [...g.said.filter((q) => JSON.stringify(q) !== same), t];
+  let n = g.said.reduce((a, q) => a + q.length, 0);
+  while (g.said.length > 1 && n > LINES) n -= g.said.shift()!.length;
 }

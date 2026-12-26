@@ -8,6 +8,7 @@ import { nameOf } from '../data/items';
 import { lookOf } from '../rules/party';
 import type { Dir } from '../rules/types';
 import { LIGHTS } from '../view/moods';
+import { unarmed } from '../art/people';
 import type { Scene } from '../view/scene';
 import { button, h, set } from '../ui/dom';
 import { openCompany, waiting } from '../ui/company';
@@ -18,6 +19,7 @@ import { standing } from './standing';
 import { openHelp, openSettings } from '../ui/pages';
 import { ask, Win } from '../ui/window';
 import { openSaves } from '../ui/saves';
+import { openSaid } from '../ui/said';
 import { sfx, playMusic } from '../audio';
 import type { App, Board } from './app';
 import { readScript } from '../story/script';
@@ -93,7 +95,7 @@ export class Camp implements Board {
       if (s.actors.has(x.id) || !at[i]) return;
       const [a, b] = at[i];
       const dir = (Math.abs(fx - a) > Math.abs(fy - b) ? (fx > a ? 1 : 3) : fy > b ? 2 : 0) as Dir;
-      s.add(extra(x.id, lookOf(x), a, b, dir)).ring.visible = false;
+      s.add(extra(x.id, unarmed(lookOf(x)), a, b, dir)).ring.visible = false;
     });
   }
   /** A campfire that burns without spreading or being a rule. */
@@ -139,7 +141,7 @@ export class Camp implements Board {
   private changed = () => {
     write('auto', this.g);
     this.gather();
-    for (const x of this.g.party) this.s.actors.get(x.id)?.setLook(lookOf(x));
+    for (const x of this.g.party) this.s.actors.get(x.id)?.setLook(unarmed(lookOf(x)));
     this.draw();
   };
   private company(who?: string) {
@@ -244,6 +246,7 @@ export class Camp implements Board {
       w.body,
       button('btn main', go(() => {}), 'Back to camp'),
       button('btn', go(() => void this.saves()), 'Save or load'),
+      button('btn', () => openSaid(this.g), 'What was said'),
       button('btn', () => openSettings(), 'Settings'),
       button('btn', () => openHelp(), 'How to play'),
       button('btn', go(() => this.done('title')), 'Back to the title'),

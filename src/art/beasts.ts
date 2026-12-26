@@ -105,7 +105,7 @@ function quad(k: Frame, back: boolean, o: { fur: RGB; belly: RGB; eye: RGB; size
 }
 
 /** A drowned shape: long, pale, hardly a face. */
-function sallow(k: Frame, back: boolean, o: { tall: number; bulk: number; arm: number; coat?: RGB; tone: RGB }): Fig {
+function sallow(k: Frame, back: boolean, o: { tall: number; bulk: number; arm: number; coat?: RGB; tone: RGB; /** what is left of a uniform: a sash and shoulder boards of this colour, and a soldier's cap */ sash?: RGB; /** a hat with a wide brim */ hat?: RGB; /** a scarf */ scarf?: RGB }): Fig {
   const f = new Fig(W, H, -1);
   const cx = W / 2;
   const skin = ramp(o.tone);
@@ -134,15 +134,39 @@ function sallow(k: Frame, back: boolean, o: { tall: number; bulk: number; arm: n
   f.paint(poly([[cx - 5.6 * o.bulk + lean * 0.7, top + 10 * t], [cx + 5.6 * o.bulk + lean * 0.7, top + 10 * t], [cx + 5 * o.bulk, GY - 13 * t], [cx - 5 * o.bulk, GY - 13 * t]]), cl, { fold: drip });
   if (o.coat !== undefined && !back) {
     // buttoned one hole wrong
-    for (let i = 0; i < 4; i++) f.px(cx + 1 + lean * 0.5 + (i % 2), top + (14 + i * 4) * t, 0xd8c080);
+    if (o.sash === undefined) for (let i = 0; i < 4; i++) f.px(cx + 1 + lean * 0.5 + (i % 2), top + (14 + i * 4) * t, 0xd8c080);
     for (let y = 0; y < 16 * t; y++) f.dot(cx + 2.6 + lean * 0.4, top + 11 * t + y, cl, 0);
   }
+  if (o.sash !== undefined) {
+    const c = ramp(o.sash);
+    const [l, r] = [cx - 5.4 * o.bulk + lean * 0.6, cx + 5 * o.bulk + lean * 0.4];
+    f.paint(poly(back ? [[r - 3, top + 10 * t], [r, top + 11 * t], [l + 2.6, GY - 14 * t], [l, GY - 16 * t]] : [[l, top + 11 * t], [l + 3, top + 10 * t], [r, GY - 16 * t], [r - 2.6, GY - 14 * t]]), c, { soft: true });
+    f.paint(poly([[cx - 5.2 * o.bulk, GY - 16 * t], [cx + 5.2 * o.bulk, GY - 16 * t], [cx + 5.2 * o.bulk, GY - 14 * t], [cx - 5.2 * o.bulk, GY - 14 * t]]), ramp(0x3a2c24), { soft: true });
+  }
   reach(back ? 1 : -1, 0);
+  if (o.sash !== undefined) for (const s of [-1, 1]) f.paint(ell(cx + lean * 0.7 + s * 5.4 * o.bulk, top + 11 * t, 3.4, 1.8), ramp(o.sash), { soft: true });
   const [hx, hy] = [cx + lean + (back ? 0 : 1), top + 5 * t];
   f.paint(cap(cx + lean * 0.8, top + 12 * t, 2.2, hx, hy, 2), skin, { d: -1 });
   f.paint(ell(hx, hy, 4.8 * o.bulk, 5.8 * o.bulk), skin, { fold: drip });
   // wet hair
   f.paint(poly([[hx - 5.4 * o.bulk, hy + (back ? 5 : 1)], [hx - 5 * o.bulk, hy - 5], [hx, hy - 7 * o.bulk], [hx + 5 * o.bulk, hy - 5], [hx + 5.4 * o.bulk, hy + (back ? 6 : 1)], [hx + 3, hy + (back ? 8 : -2)], [hx, hy + (back ? 6 : -3)], [hx - 3, hy + (back ? 8 : -1)]]), ramp(0x3a5058), { fold: drip });
+  if (o.scarf !== undefined) {
+    const c = ramp(o.scarf);
+    f.paint(ell(cx + lean * 0.9, top + 10.6 * t, 5 * o.bulk, 2.6), c, { fold: drip });
+    f.paint(poly([[hx - 4, top + 11 * t], [hx - 0.6, top + 11 * t], [hx - 1.6, top + 20 * t], [hx - 4.6, top + 19 * t]]), c, { fold: drip });
+  }
+  if (o.sash !== undefined) {
+    // a soldier's cap, still on straight
+    const c = ramp(o.coat!);
+    f.paint(poly([[hx - 5.6 * o.bulk, hy - 3.4], [hx - 4.4 * o.bulk, hy - 6.8 * o.bulk], [hx + 4.8 * o.bulk, hy - 7.4 * o.bulk], [hx + 5.6 * o.bulk, hy - 3.4]]), c, { fold: drip });
+    f.paint(cap(hx - 5.4 * o.bulk, hy - 3.6, 0.9, hx + (back ? 5.4 : 7.6) * o.bulk, hy - 3.2, 0.9), ramp(o.sash), { soft: true });
+  }
+  if (o.hat !== undefined) {
+    const c = ramp(o.hat);
+    f.paint(poly([[hx - 4.6 * o.bulk, hy - 4], [hx - 4 * o.bulk, hy - 11 * o.bulk], [hx - 1, hy - 10 * o.bulk], [hx + 3.6 * o.bulk, hy - 11.4 * o.bulk], [hx + 4.6 * o.bulk, hy - 4]]), c, { fold: drip });
+    f.paint(ell(hx + 0.4, hy - 3.6, 9.4 * o.bulk, 2), c, { fold: drip });
+    f.paint(cap(hx - 4.4 * o.bulk, hy - 5.6, 0.7, hx + 4.4 * o.bulk, hy - 5.6, 0.7), ramp(0x8a7040), { soft: true });
+  }
   if (!back) {
     for (const e of [-1.4, 2.4]) f.px(hx + e, hy, 0x10242c), f.px(hx + e, hy + 1, 0x10242c), f.px(hx + e, hy - 0, 0x1a3844);
     for (const e of [-1.4, 2.4]) f.light(hx + e, hy, 0x90f0e8, 0.75);
@@ -160,6 +184,10 @@ const MAKE: Record<string, { draw: (k: Frame, back: boolean) => Fig; ppu: number
   'mon:sallowtall': { draw: (k, b) => sallow(k, b, { tall: 1.42, bulk: 1.05, arm: 1.5, tone: 0x9cc0c4 }), ppu: 38, tall: 1.8 },
   'mon:sallowsmall': { draw: (k, b) => sallow(k, b, { tall: 0.7, bulk: 0.8, arm: 0.8, tone: 0xc0dcd4 }), ppu: 42, tall: 1.05 },
   'mon:coat': { draw: (k, b) => sallow(k, b, { tall: 1.36, bulk: 1.3, arm: 1.3, tone: 0x9cc0c4, coat: 0x4a4a42 }), ppu: 35, tall: 2 },
+  'mon:sergeant': { draw: (k, b) => sallow(k, b, { tall: 1.3, bulk: 1.36, arm: 1.15, tone: 0x98bcc4, coat: 0x5a3038, sash: 0x9c8a5c }), ppu: 35, tall: 2 },
+  'mon:passenger': { draw: (k, b) => sallow(k, b, { tall: 1.42, bulk: 1.12, arm: 1.35, tone: 0xa8c4cc, coat: 0x2c3450, hat: 0x3a3440, scarf: 0x9a9468 }), ppu: 35, tall: 2.1 },
+  /** once it has taken off its hat */
+  'mon:passenger2': { draw: (k, b) => sallow(k, b, { tall: 1.42, bulk: 1.12, arm: 1.35, tone: 0xa8c4cc, coat: 0x2c3450, scarf: 0x9a9468 }), ppu: 35, tall: 2.1 },
 };
 
 export function beastFrames(look: string): Out {

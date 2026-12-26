@@ -294,7 +294,7 @@ export const TALKS: TalkDef[] = [
   },
   {
     id: 'arden', who: ['tibb', 'joss'], after: 'firstbridge', until: 'stagfield', title: 'Four hundred names', text: `
-      joss: “Agnes Holt, with a goose. Peter Vane, his wife, and three children. Old Tam, no toll, he never pays.” Do you want me to stop?
+      joss: “Edith Holt, with a goose. Peter Vane, his wife, and three children. Old Tam, no toll, he never pays.” Do you want me to stop?
       tibb: No. Keep going.
       joss: That was three hundred and ninety. You haven’t liked any of them.
       tibb: I liked Old Tam.
@@ -429,6 +429,21 @@ export const TALKS: TalkDef[] = [
       oswin: Because she forgot why she was afraid. She does remember there was something. She keeps going back to look for it.
       sorrel: My teacher says a burn is how your hand remembers the stove.
       oswin (sad): I wish somebody had said that to us thirty years ago.
+    `,
+  },
+  {
+    id: 'bett4', who: ['bett', 'petra'], after: 'farm', title: 'Eleven months', text: `
+      bett: How many months do you have left, Quill?
+      petra: I stopped counting when the Eighth Bridge burned.
+      bett: You used to scratch the days into your bow. I saw it. That bow looks like a cat lives with you.
+      petra (happy): Joss says he’ll sign my papers whenever I ask him to.
+      bett: So why haven’t you asked him?
+      petra: Because then I’d have to decide where to go.
+      bett: I came along to get you through your sentence. I thought we’d go back to the wood afterward, the two of us.
+      petra: Is that what you want?
+      bett: I did, until I watched that big idiot fix a gate for people who had never heard of him. Now I’d feel bad about the wood.
+      petra (happy): You’ve gone soft, Bett.
+      bett (angry): Say that a little louder, and I’ll put you in the next river myself.
     `,
   },
   {

@@ -21,6 +21,7 @@ export const SCENES4: SceneDef[] = [
       > at averil 21,5 3
       > at tibb 19,7 3
       > at oswin 18,5 1
+      > at sorrel 21,6 3
       > look 19,5
       > title The Third Bridge, two nights later
       oswin: Keep your hoods up. Pilgrims walk slowly, and they look at the ground.
@@ -28,6 +29,7 @@ export const SCENES4: SceneDef[] = [
       oswin: It’s a staff.
       averil: It has a blade on the end of it.
       oswin: Then it’s a staff that has had a difficult life.
+      sorrel: This robe is the first warm thing anybody has given me in the whole war. I’m keeping it.
       petra: The Princess’s pass got us through the eastern lines. It’s worth nothing on this side. If anybody stops us, we’re walking to the shrine at Millbridge to pray for dry weather.
       dunstan: I’d pray for that right now.
       > look 9,5
@@ -41,7 +43,7 @@ export const SCENES4: SceneDef[] = [
     `,
   },
   {
-    id: 'c4_west', map: barn, light: 'dawn', zoom: 1.4,
+    id: 'c4_west', map: barn, calm: [], light: 'dawn', zoom: 1.4,
     script: `
       > music camp
       > at joss 5,4 2
@@ -50,10 +52,12 @@ export const SCENES4: SceneDef[] = [
       > at oswin 4,6 0
       > at tibb 8,4 3
       > at averil 6,3 2
+      ?bett > at bett 7,3 2
       > look 5,5
       > title An empty barn on the west bank
       petra: I can smell our side of the river. It smells like cows.
       dunstan (happy): That’s home!
+      ?bett bett: My wood is on this side of the river, too. If anybody asks, I’ve never heard of the place, and those aren’t my snares.
       joss: Millbridge is two days south. We have to warn them about the Order, and we have a letter for the Regent. His camp is in between.
       dunstan: Our farm’s on the way.
       petra: Dunstan, it’s half a day in the wrong direction.
@@ -108,7 +112,7 @@ export const SCENES4: SceneDef[] = [
     `,
   },
   {
-    id: 'c4_soup', map: edited(on('farm'), [[7, 3, 'J'], [8, 3, 'J']]), light: 'night', zoom: 1.5,
+    id: 'c4_soup', map: edited(on('farm'), [[7, 3, 'J'], [8, 3, 'J']]), calm: [], light: 'night', zoom: 1.5,
     script: `
       > music home
       > at nell 6,3 1
@@ -266,7 +270,7 @@ export const SCENES4: SceneDef[] = [
       calla: I gave that one to the river. I gave it all of the ones that hurt, and it turned out they were the same ones.
       > look 17,5
       sorrel: She’s standing in it. She’s standing in the fire, and she isn’t even warm.
-      joss: The carts are what matters. If one of them gets to the end of this road, there won’t be a bridge. Stop them early, and don’t be standing next to one when it stops.
+      joss: The carts are what matters. If one of them gets to the end of this road, there won’t be a bridge. And there’s enough powder in every one of them to take half the hill along.
     `,
   },
   {
@@ -325,11 +329,11 @@ export const SCENES4: SceneDef[] = [
       petra: I wonder why.
       joss: The fuses are long, but they aren’t that long. Break the chains, and the kegs will roll into the river. The water comes up under here every little while, so don’t be standing in the mud when it does.
       tibb: What about the little things he’s throwing around?
-      joss: They don’t go off right away. When you see where one lands, be somewhere else.
+      joss: They don’t go off right away. He gives them a moment first. I think he likes to watch our faces.
     `,
   },
   {
-    id: 'c4_stands', map: whole, light: 'day', zoom: 1.4,
+    id: 'c4_stands', map: whole, calm: [], light: 'day', zoom: 1.4,
     script: `
       > music victory
       > at joss 14,4 1
@@ -338,10 +342,14 @@ export const SCENES4: SceneDef[] = [
       > at tibb 12,4 1
       > at averil 15,3 2
       > at oswin 15,5 0
+      > at sorrel 12,5 1
+      ?bett > at bett 12,3 1
       > look 14,4
       > title On the Seventh Bridge, that morning
       tibb (happy): We did it! It’s still here! We’re standing on it!
       dunstan (happy): We saved one! We actually saved one!
+      sorrel (happy): And I didn’t have to set fire to anything!
+      ?bett bett (happy): I used to rob the people who came over bridges like this one. Nobody at home can ever hear that I saved it.
       averil: I would like to jump up and down. Is that allowed on a bridge?
       petra: Go ahead. It’ll hold.
       ~ Averil jumps up and down, once, very seriously.
@@ -409,6 +417,7 @@ export const SCENES4: SceneDef[] = [
       > at petra 7,6 2
       > at averil 12,6 2
       > at oswin 6,7 2
+      ?osric > at osric 4,7 1
       > look 9,7
       > title The west bank, below Millbridge
       ~ There is no bridge. There are lamps on both sides of the water, and they are the same kind of lamp.
@@ -416,6 +425,7 @@ export const SCENES4: SceneDef[] = [
       > wait 700
       dunstan: Can they still see each other? The two halves?
       oswin (sad): They can see each other. They’re wondering who those people are.
+      ?osric osric (sad): I know what that’s like. You look at the lamps on the other side, and you’re sure that you left something over there.
       > at penn 14,7 2
       > look 12,7
       joss: Mayor Penn. Your sister’s over there.
@@ -442,6 +452,7 @@ export const SCENES4: SceneDef[] = [
       > gone averil
       > gone petra
       > gone dunstan
+      ?osric > gone osric
       > gone joss
       > wait 700
       > at westsword 9,3 2
@@ -549,7 +560,7 @@ export const SCENES4: SceneDef[] = [
     `,
   },
   {
-    id: 'c4_ann', map: on('landing'), light: 'dawn', zoom: 1.5,
+    id: 'c4_ann', map: on('landing'), calm: [], light: 'dawn', zoom: 1.5,
     script: `
       > music home
       > at ann 7,2 1

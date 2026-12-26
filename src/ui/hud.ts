@@ -189,6 +189,7 @@ export class Hud {
     into.dataset.side = u.side;
     const foe = FOES[u.kind];
     const aff = Object.entries(u.aff ?? {}).filter(([, v]) => v !== 1) as [Elem, number][];
+    const can = u.boss ? (u.shown ?? []) : u.skills;
     const stat = (k: string, v: number, t: string) => tip(h('span', 'stat', h('i', '', k), String(Math.round(v))), t);
     set(
       into,
@@ -210,9 +211,9 @@ export class Hud {
             [...u.perks, ...(u.reaction ? [u.reaction] : [])].filter((p) => PERKS[p]).slice(0, 4).map((p) => tip(h('span', 'perk', PERKS[p].name), `${PERKS[p].name}\n${PERKS[p].desc}`)),
           )
         : null,
-      // what they can do. What a boss can do is for the player to find out.
-      !o.hit && !u.boss && u.skills.length && o.b?.active !== u.id
-        ? h('div', 'can', u.skills.map((id) => {
+      // what they can do. What a boss can do is for the player to find out: only what it has already done is told.
+      !o.hit && can.length && o.b?.active !== u.id
+        ? h('div', 'can', u.boss && h('i', '', 'Used so far'), can.map((id) => {
             const s = skillOf(id);
             return tip(h('span', u.mp < s.mp ? 'dry' : '', s.name, h('em', '', facts(s, u).filter((t) => /^(Range|\d+ MP)/.test(t)).join(', '))), skillTip(s, u));
           }))

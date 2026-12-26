@@ -3,7 +3,7 @@ import { act, advance, canUndo, move, undo } from '../src/rules/battle';
 import { byId, reach } from '../src/rules/grid';
 import { newHero } from '../src/rules/party';
 import { newBattle, startTiles } from '../src/rules/setup';
-import { placesOf, threat, wordsOf } from '../src/rules/shown';
+import { placesOf, reached, threat, wordsOf } from '../src/rules/shown';
 import { battleOf, BATTLES } from '../src/story/battles';
 
 const begin = (id: string, who = ['joss', 'dunstan', 'petra']) => {
@@ -72,4 +72,31 @@ it('takes a walk back before and after a blow, but never the blow', () => {
   expect(undo(b)).toBe(true);
   expect([u.x, u.y]).toEqual(at);
   expect([u.hp, b.acted, b.moved]).toEqual([hp, true, false]);
+});
+
+const three = (d: (typeof BATTLES)[number], level: number) => newBattle(d, ['joss', 'dunstan', 'petra'].map((id, i) => ({ hero: newHero(id, level), x: startTiles(d)[i][0], y: startTiles(d)[i][1] })), { seed: 3 });
+it('says who could hit a tile, the same as each foe’s own reach', () => {
+  for (const d of BATTLES.slice(0, 12)) {
+    const b = three(d, d.level);
+    const r = reached(b);
+    const foes = b.units.filter((u) => u.side === 'foe' && !u.thing);
+    for (const u of foes) for (const [x, y] of threat(b, u)) expect(r.by(x, y)).toContain(u);
+    for (const [x, y] of r.all) expect(r.by(x, y).length).toBeGreaterThan(0);
+  }
+});
+it('a boss’s card tells of a skill once it has been used, and not before', () => {
+  const d = battleOf('banners');
+  const b = three(d, d.level);
+  const boss = b.units.find((u) => u.boss)!;
+  expect(boss.shown).toBeUndefined();
+  const hero = b.units.find((u) => u.side === 'hero')!;
+  [boss.x, boss.y] = [hero.x + 1, hero.y];
+  boss.mp = 99;
+  const used: string[] = [];
+  for (const id of boss.skills) {
+    Object.assign(b, { active: boss.id, acted: false, moved: false });
+    for (const u of [hero, boss]) if (!b.acted && act(b, id, u.x, u.y).length) used.push(id);
+  }
+  expect(used.length).toBeGreaterThan(0);
+  expect(boss.shown).toEqual(used);
 });

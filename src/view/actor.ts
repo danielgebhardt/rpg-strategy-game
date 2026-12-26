@@ -140,9 +140,17 @@ export class Actor {
     if (this.down) k = 'ko';
     s.setFrame(frameAt(k, toward < -0.05), right < 0);
     s.lift(this.hop);
-    if (this.aura !== null && !this.down && alive) s.flash(this.aura, 0.16 + 0.12 * Math.sin(this.t / 260));
+    if (this.glow) s.flash(0xff3020, 0.34 + 0.12 * Math.sin(this.t / 200));
+    else if (this.aura !== null && !this.down && alive) s.flash(this.aura, 0.16 + 0.12 * Math.sin(this.t / 260));
     s.blob.visible = !this.wet && !this.down;
     s.outline = outline && !this.down;
+  }
+  private glow = false;
+  /** glows red: could hit whoever stands on the tile that is pointed at */
+  threatens(on: boolean) {
+    if (on === this.glow) return;
+    this.glow = on;
+    if (!on) this.flash(0xffffff, 0);
   }
   /** a wash of colour, 0..1 */
   flash(color: number, a: number) {

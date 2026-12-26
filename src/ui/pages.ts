@@ -58,6 +58,7 @@ const PAGES: [HelpPage, () => Node[]][] = [
     h('p', '', 'Everyone acts when their turn comes, and fast people come around more often. The bar along the top shows who is next.'),
     h('p', '', 'On a turn you can walk once and act once, in either order. Doing only one of them brings the next turn sooner. Doing neither brings it sooner still.'),
     h('p', '', 'While you choose an order, the bar shows what the order would do to it. A slow spell gets a place of its own: it lands when that place comes up. Until then there are three dots over the caster’s head.'),
+    h('p', '', 'At the end of a turn you choose which way they face, because blows from behind hurt more. With “Facing” set to “Toward the danger” in the settings, they turn to the nearest foe by themselves.'),
     h('p', '', 'A “z” over a head means that they are asleep, or not paying attention. They do nothing until somebody comes close or hits them.'),
   ]],
   ['Fighting', () => [
@@ -67,6 +68,7 @@ const PAGES: [HelpPage, () => Node[]][] = [
     h('p', '', 'If a friend stands on the exact opposite side of the foe you hit up close, they join in with half a blow of their own. Foes do this too.'),
     h('p', '', 'Some people answer a blow: they strike back, step away or do something else about it. The box with the damage says so before you attack. Heroes can do it too, and their page in camp says which of them.'),
     h('p', '', 'A spell that covers several tiles only hurts foes, never your own people.'),
+    h('p', '', 'The card of a boss lists the skills it has used so far in this battle. The rest is for you to find out.'),
     h('p', '', 'A blow that nobody saw coming never takes more than three quarters of somebody’s full health. Foes also look for somebody else once a person has lost much of their health since their last turn.'),
   ]],
   ['The ground', () => [
@@ -77,6 +79,7 @@ const PAGES: [HelpPage, () => Node[]][] = [
   ['The buttons', () => [
     h('div', 'keys2 what', ([
       ['Danger', 'Marks every tile where some foe could hit you on its next turn. Tiles you could walk to and be hit on are pink and striped, so the ones that stay blue are safe.'],
+      ['One tile', said('Point at a tile, and the foes who could hit somebody there on their next turn glow red. The box about the ground names them.', 'Tap a tile or hold a finger on it, and the foes who could hit somebody there on their next turn glow red. The box about the ground names them.')],
       ['Ledger', 'Everything that has happened so far, and three chances to strike some of it out.'],
       ['Speed', 'Shows walking and fighting faster.'],
       ['Auto', 'The company plays by itself until you turn it off. It takes less care than you would.'],
