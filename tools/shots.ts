@@ -36,6 +36,11 @@ for (const what of whats) {
       await s.run(300);
     }
   }
+  if (k === 'scene' && at < 0) {
+    // a scene of a side battle: played over the first page, whose panels are hidden
+    await p.addStyleTag({ content: '#ui > :not(.talk) { visibility: hidden }' });
+    await p.evaluate(([g, id]) => void (window as any).__nb.story.scene(g, id), [saveAt(ROUTE.length - 1), arg.split('@')[0]] as const);
+  }
   if (k === 'step' || k === 'scene') {
     let n = 0;
     const lines = k === 'scene' ? (arg.split('@')[1] ?? '1,4,8').split(',').map(Number) : [1];

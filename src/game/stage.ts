@@ -35,7 +35,7 @@ export class Player {
 
   async play(d: SceneDef) {
     const { s, talk } = this;
-    const f = fieldOf(d.map);
+    let f = fieldOf(d.map);
     s.load(f, d.light, [], d.map.view ?? 0);
     s.zoom = d.zoom ?? 1.25;
     s.look(f.w / 2, f.h / 2, true);
@@ -61,6 +61,12 @@ export class Player {
       i++;
       if (!open && !['at', 'look', 'zoom', 'turn', 'music', 'light', 'black', 'title', 'fire', 'face', 'pose'].includes(c.do)) (open = true), await fade(false);
       if (c.do === 'clear') open = true;
+      if (c.do === 'later') {
+        f = fieldOf(d.later!);
+        this.us.clear();
+        s.load(f, s.light, [], d.map.view ?? 0);
+        continue;
+      }
       await this.cue(c.do, c.a, f);
     }
     await Promise.all(this.walks);

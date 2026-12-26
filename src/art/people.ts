@@ -59,9 +59,9 @@ const PEOPLE: Record<string, One> = {
 
   // ------------------------------------------------------------------ the Order of the Span
   orderguard: [{ hair: 0x4a4440, clothes: ORDER, pants: 0x4a4650, hat: 'helm', hatColor: 0xd8c898, accent: 0x3a3a4a }, { hair: 'short', torso: 'plate', plates: 0xc8b888, tabard: ORDER, weapon: 'hammer', bulk: 1.18, tall: 1.05 }],
-  orderchain: [{ hair: 0x3a3438, clothes: 0x4a4a58, pants: 0x3a3840, hat: 'coif', hatColor: ORDER, accent: BRASS }, { hair: 'short', torso: 'robe', tabard: ORDER, weapon: 'hammer', steel: 0x8a8a90, bulk: 1.08 }],
-  orderchoir: [{ hair: 0x8a6a50, clothes: ORDER, pants: 0x5a5460, accent: BRASS, hat: 'hood', hatColor: ORDER, staff: 0x8a7a5a }, { hair: 'short', fem: true, torso: 'robe', weapon: 'staff', scarf: BRASS }],
-  ordermend: [{ hair: 0x9a8a78, clothes: 0x9a8260, pants: 0x5a4a38, accent: 0xf0c860, staff: 0x6a4a2a }, { hair: 'bald', torso: 'robe', tabard: ORDER, weapon: 'staff' }],
+  orderchain: [{ hair: 0x3a3438, clothes: 0x4a4a58, pants: 0x3a3840, hat: 'coif', hatColor: ORDER, accent: BRASS }, { hair: 'short', torso: 'robe', tabard: ORDER, weapon: 'hammer', steel: 0x8a8a90, bulk: 1.08, cape: 0x3c3a48 }],
+  orderchoir: [{ hair: 0x8a6a50, clothes: ORDER, pants: 0x5a5460, accent: BRASS, hat: 'hood', hatColor: 0x3f66a8, staff: 0x8a7a5a }, { hair: 'short', fem: true, torso: 'robe', weapon: 'staff', scarf: 0x3f66a8 }],
+  ordermend: [{ hair: 0x9a8a78, clothes: 0x9a8260, pants: 0x5a4a38, accent: 0xf0c860, staff: 0x6a4a2a }, { hair: 'bald', torso: 'robe', tabard: 0xb03a34, scarf: 0xb03a34, weapon: 'staff' }],
   sapper: [{ hair: 0x3a3030, clothes: 0x5a5048, pants: 0x3c3634, hat: 'bandana', hatColor: ORDER, accent: 0xff9040 }, { hair: 'short', beard: 'short', torso: 'leathers', apron: 0x4a3a30, weapon: 'dagger', bag: 0x8a3020 }],
   quiet: [{ hair: 0x2a262c, clothes: 0x3e3c46, pants: 0x2c2a34, boots: 0x28242c, skin: 0xe8c4a4, hat: 'hood', hatColor: 0x34323c, accent: 0x5a5864 }, { hair: 'short', eyes: 0x8a98a8, torso: 'robe', weapon: 'dagger', mouth: 0xe8e4dc, steel: 0xc8d0dc, bulk: 0.96 }],
   crane: [{ hair: 0xb48a6a, clothes: ORDER, pants: 0x5a5048, skin: 0xd8a482, accent: BRASS, staff: 0x6a4a30 }, { hair: 'bald', eyes: 0x5a6a7a, torso: 'tunic', apron: 0x6a4830, weapon: 'hammer', steel: 0xa09a90, dusty: true, bulk: 1.46, tall: 1.12 }],
@@ -103,8 +103,8 @@ const GRAND: Record<string, [Partial<Look>, Partial<Build>]> = {
   breaker: [{ clothes: 0x7a4a34 }, { torso: 'leathers', shield: undefined, tabard: undefined, plates: 0x9a6a44, bare: true, steel: 0x7a8494 }],
   deadeye: [{ clothes: 0x3a4a5a, hat: 'hood', hatColor: 0x2c3a4a, accent: 0x90b8d8 }, { cape: 0x2c3a4a, scarf: undefined }],
   trapper: [{ clothes: 0x6a5434, accent: 0xa8d060 }, { cape: 0x5a6a34, plates: 0x7a5a38 }],
-  stormcaller: [{ clothes: 0x3a4a80, hatColor: 0x2c3868, accent: 0xf8e870 }, { cape: 0x2c3868, scarf: 0xe8e4f8 }],
-  thornwitch: [{ clothes: 0x4a5a3a, hatColor: 0x34442c, accent: 0xd85a78 }, { cape: 0x34442c, scarf: 0x8a3048 }],
+  stormcaller: [{ clothes: 0x3a4a80, hatColor: 0x2c3868, accent: 0xf8e870 }, { cape: 0x2c3868 }],
+  thornwitch: [{ clothes: 0x4a5a3a, hatColor: 0x34442c, accent: 0xd85a78 }, { cape: 0x34442c }],
   almoner: [{ clothes: 0xb8a078 }, { cape: 0xe8e0cc, scarf: 0xd8a848 }],
   lampbearer: [{ clothes: 0x6a4a34, accent: 0xffe080 }, { cape: 0xa84a28, plates: 0xd8a848 }],
   skylance: [{ clothes: 0x4a78a8, hat: 'helm', hatColor: 0xc8d4e0, accent: 0x5a90c8 }, { cape: 0x3a6898, tabard: 0x4a78a8 }],

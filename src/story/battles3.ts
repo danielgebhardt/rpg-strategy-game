@@ -37,7 +37,7 @@ export const BATTLES3: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'draught' },
     ],
     beats: [
-      { id: 'east', when: { round: 2 }, come: [{ foe: 'westrider', at: 'p', dir: 3 }, { foe: 'westrider', at: 'p', dir: 3 }], say: [{ who: 'coyle', mood: 'shock', text: 'More of them, from the other end! They’ve been following us since the river!' }] },
+      { id: 'east', when: { round: 2 }, come: [{ foe: 'westrider', at: 'p', dir: 3 }, { foe: 'westrider', at: 'p', dir: 3 }], say: [{ who: 'coyle', mood: 'shock', text: 'More of them, from the other end! They have us on both sides!' }] },
       { id: 'west', when: { felled: 5 }, come: [{ foe: 'westrider', at: 'q', dir: 1, id: 'leader', name: 'Outrider Captain', lv: 1 }, { foe: 'hound', at: 'q', dir: 1 }] },
     ],
     gold: 450,
@@ -83,7 +83,7 @@ export const BATTLES3: BattleDef[] = [
         id: 'real', when: { felled: 3 }, music: 'boss', turn: ['k1', 'k2', 'k3', 'k4', 'k5'],
         come: [{ foe: 'plainknight', at: 'r', id: 'plainknight', dir: 1 }, { foe: 'quiet', at: 'r', dir: 1 }, { foe: 'quiet', at: 'r', dir: 3 }, { foe: 'quiet', at: 'r', dir: 3 }], join: [{ who: 'ilse', at: 'i', dir: 2, side: 'guest' }],
         goals: [{ kind: 'kill', id: 'plainknight' }], goalText: 'Defeat the Knight of the Plain Shield.', losses: [{ kind: 'dead', id: 'ilse' }], lossText: 'Princess Ilse must not fall.', prey: 'ilse',
-        say: [{ who: 'herald', text: 'Three yield! And here is our last challenger, the Knight of the... Ser, you still haven’t given me a name.' }, { who: 'plainknight', text: 'No.' }, { who: 'petra', mood: 'shock', text: 'That sword isn’t blunt! Joss, he’s looking at the box! He’s not even looking at us!' }, { who: 'herald', mood: 'shock', text: 'Knights of the lists! Real steel! To the Princess!' }],
+        say: [{ who: 'herald', text: 'Three yield! And here is our last challenger, the Knight of the... Ser, you still haven’t given me a name.' }, { who: 'plainknight', text: 'No.' }, { who: 'petra', mood: 'shock', text: 'That sword isn’t blunt! Joss, he’s looking at the box! He’s not even looking at us!', or: 'That sword isn’t blunt! He’s looking at the box! He’s not even looking at us!' }, { who: 'herald', mood: 'shock', text: 'Knights of the lists! Real steel! To the Princess!' }],
       },
     ],
     gold: 500,
@@ -170,7 +170,7 @@ export const BATTLES3: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'salts' },
     ],
     beats: [
-      { id: 'mend', when: { round: 2 }, say: [{ who: 'crane', text: 'Look at this joint. You can’t get a knife into it. Nine days, start to finish, in the snow, and nobody ever thanked me.' }, { who: 'tibb', text: 'What did you do with the people? The ones who were tied to it?' }, { who: 'crane', text: 'I do stone, child. I don’t do people.' }] },
+      { id: 'mend', when: { round: 2 }, say: [{ who: 'crane', text: 'Look at this joint. You can’t get a knife into it. Nine days, start to finish, in the snow, and nobody ever thanked me.' }, { who: 'tibb', text: 'What did you do with the people? The ones who were tied to it?' }, { who: 'crane', text: 'I do stone. I don’t do people.' }] },
       { id: 'more', when: { round: 4 }, come: [{ foe: 'orderguard', at: 'r', dir: 1 }, { foe: 'sapper', at: 'r', dir: 1, ai: 'bold' }, { foe: 'orderchain', at: 'r', dir: 1 }] },
     ],
     gold: 560,
@@ -210,19 +210,19 @@ export const BATTLES3: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'draught' },
     ],
     beats: [
-      { id: 'dance', when: { round: 2 }, say: [{ who: 'thorne', text: 'You’re leading with your right foot. I taught you that. I taught you not to do it, too.' }, { who: 'averil', text: 'Yes, my lord. I remember all of it. That was rather what I hoped to talk about.' }] },
+      { id: 'dance', when: { round: 2 }, say: [{ who: 'thorne', needs: ['averil'], text: 'You’re leading with your right foot. I taught you that. I taught you not to do it, too.' }, { who: 'averil', needs: ['averil', 'thorne'], text: 'Yes, my lord. I remember all of it. That is what I was hoping to talk about.' }] },
       {
         id: 'real', when: { hp: 'thorne', below: 0.5 }, music: 'boss', turn: ['thorne'], wings: true,
         come: [{ foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 1 }, { foe: 'orderchoir', at: 'h', dir: 2 }, { foe: 'orderchoir', at: 'h', dir: 2 }],
         goals: [{ kind: 'rout' }], goalText: 'Defeat everyone the Order sent.', losses: [{ kind: 'dead', id: 'thorne' }], lossText: 'Lord Marshal Thorne must not fall.',
-        say: [{ who: 'thorne', text: 'Enough. That was... You have improved.' }, { who: 'averil', mood: 'shock', text: 'My lord, behind you!' }, { who: 'thorne', mood: 'angry', text: 'The Oath Ring is neutral ground! Who are these people?' }, { who: 'joss', text: 'They’re the ones who write letters in your name! Everybody, get in there!' }],
+        say: [{ who: 'thorne', needs: ['averil'], text: 'Enough. That was... You have improved.' }, { who: 'thorne', needs: ['!averil'], text: 'Enough. You fight well.' }, { who: 'averil', mood: 'shock', text: 'My lord, behind you!' }, { who: 'thorne', mood: 'angry', text: 'The Oath Ring is neutral ground! Who are these people?' }, { who: 'joss', text: 'They’re the ones who write letters in your name! Everybody, get in there!' }],
       },
       { id: 'more', when: { felled: 3 }, come: [{ foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'quiet', at: 'q', dir: 2 }, { foe: 'orderchain', at: 'h', dir: 2 }, { foe: 'orderguard', at: 'h', dir: 2 }] },
     ],
     gold: 580,
   },
   {
-    id: 'stagfield', name: 'The Princess’s Ride', chapter: 3, level: 16, ease: 0.85, mood: 'dawn', music: 'siege', max: 6, must: ['joss'], dir: 3,
+    id: 'stagfield', name: 'The King’s Stone', chapter: 3, level: 16, ease: 0.85, mood: 'dawn', music: 'siege', max: 6, must: ['joss'], dir: 3,
     map: {
       t: [
         'PP....::~~~~::......PPWW',
@@ -256,7 +256,7 @@ export const BATTLES3: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'salts' },
     ],
     beats: [
-      { id: 'seen', when: { round: 2 }, say: [{ who: 'ilse', text: 'They have to see my face. I’m going to take my helmet off, and nobody is going to argue with me about it.' }] },
+      { id: 'seen', when: { round: 2 }, say: [{ who: 'ilse', text: 'They have to see my face. I’m not wearing a helmet, and nobody is going to argue with me about it.' }] },
       { id: 'more', when: { round: 3 }, come: [{ foe: 'westrider', at: 'q', dir: 1 }, { foe: 'westrider', at: 'q', dir: 1 }] },
       { id: 'who', when: { near: 'corvinhorse', tiles: 3, who: 'ilse' }, say: [{ who: 'corvin', text: 'Turn back, my lady. I don’t know who you are, but you’re brave, and I’d hate to be the one who hurt you.' }, { who: 'ilse', text: 'You taught me to skip stones, Ser Corvin. You let me win.' }, { who: 'corvin', mood: 'sad', text: '...I do always let them win.' }] },
       { id: 'late', when: { round: 6 }, come: [{ foe: 'westrider', at: 'q', dir: 1 }, { foe: 'hound', at: 'q', dir: 1 }] },
@@ -265,7 +265,7 @@ export const BATTLES3: BattleDef[] = [
   },
   // ------------------------------------------------------------------ off the road
   {
-    id: 'stag', name: 'The White Stag', chapter: 3, level: 13, mood: 'forest', music: 'heron', max: 6, must: ['petra'], dir: 0,
+    id: 'stag', name: 'The White Stag', chapter: 3, level: 13, mood: 'forest', music: 'order', max: 6, must: ['petra'], dir: 0,
     map: {
       t: [
         'PPPPTPP.PPTPPPPPPP',
@@ -298,7 +298,7 @@ export const BATTLES3: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'draught' },
     ],
     beats: [
-      { id: 'miss', when: { round: 2 }, say: [{ who: 'petra', text: 'I had it. I had it dead to rights, and the arrow went through the place where it was standing. I don’t miss. I’ve never been so annoyed in my life.' }] },
+      { id: 'miss', when: { round: 2 }, say: [{ who: 'petra', needs: ['petra'], text: 'I had it. I had it dead to rights, and the arrow went through the place where it was standing. I don’t miss. I’ve never been so annoyed in my life.' }] },
       { id: 'touch', when: { near: 'stag', tiles: 1, who: 'petra' }, say: [{ who: 'petra', text: 'Easy. Easy, your majesty. ...It’s warm. I didn’t think it’d be warm.' }] },
       { id: 'more', when: { round: 5 }, come: [{ foe: 'wolf', at: 'r', dir: 1 }, { foe: 'wolf', at: 'r', dir: 3 }] },
       { id: 'kneel', when: { hp: 'stag', below: 0.25 }, win: true },

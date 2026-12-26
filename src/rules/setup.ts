@@ -31,6 +31,10 @@ export interface Line {
   mood?: 'plain' | 'happy' | 'sad' | 'angry' | 'shock' | 'shut';
   /** shown instead of the speaker's name */
   as?: string;
+  /** In a battle: only said while these are standing (`!averil`: only while she isn't). */
+  needs?: string[];
+  /** In a battle: what somebody else says when this hero stayed in camp or has fallen. The same words, unless it is given. */
+  or?: string;
 }
 export type When =
   | { round: number }

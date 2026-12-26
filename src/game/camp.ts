@@ -7,6 +7,7 @@ import { fieldOf } from '../data/fields';
 import { nameOf } from '../data/items';
 import { lookOf } from '../rules/party';
 import type { Dir } from '../rules/types';
+import { LIGHTS } from '../view/moods';
 import type { Scene } from '../view/scene';
 import { button, h, set } from '../ui/dom';
 import { openCompany, waiting } from '../ui/company';
@@ -68,7 +69,7 @@ export class Camp implements Board {
     if (m) s.add(extra('merchant', 'merchant', m[0], m[1], 2)).ring.visible = false;
     app.ui.append(this.el);
     this.draw();
-    playMusic('camp');
+    playMusic(this.song);
     app.fight = this;
     const out = new Promise<CampEnd>((r) => (this.done = r));
     await fade(false);
@@ -78,6 +79,10 @@ export class Camp implements Board {
     this.el.remove();
     s.zoom = 1;
     return e;
+  }
+  /** a camp in the dark has a song of its own */
+  private get song() {
+    return LIGHTS[PLACES[this.o.at].light].night ? 'night' : 'camp';
   }
   /** A campfire that burns without spreading or being a rule. */
   private fire(x: number, y: number) {
@@ -143,8 +148,10 @@ export class Camp implements Board {
     const talk = this.app.talk;
     talk.onSpeak = (w) => w && this.s.lookAt(w);
     this.el.classList.add('off');
+    playMusic('talk');
     await talk.say(readScript(t.text).flatMap((c) => ('say' in c ? [c.say] : [])));
     this.el.classList.remove('off');
+    playMusic(this.song);
     talk.onSpeak = () => {};
     flag(this.g, `talk:${t.id}`);
     if (t.gives) {
@@ -161,8 +168,10 @@ export class Camp implements Board {
     if (this.busy) return;
     this.busy = true;
     sfx('page');
+    playMusic('map');
     const go = await this.o.out();
     this.busy = false;
+    if (!go) playMusic(this.song);
     if (go) this.done('out');
   }
 

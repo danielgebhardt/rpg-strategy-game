@@ -20,7 +20,7 @@ const lookOf = (w: string) => (CAST[w] ? w : (VOICES[w]?.look ?? w));
 const battles = new Set(BATTLES.map((b) => b.id));
 for (const d of Object.values(SCENES))
   it(`the scene ${d.id} can be played`, () => {
-    const f = fieldOf(d.map);
+    let f = fieldOf(d.map);
     expect(LIGHTS[d.light]).toBeTruthy();
     const here = new Map<string, string>();
     const spot = (t: string) => {
@@ -38,6 +38,11 @@ for (const d of Object.values(SCENES))
       }
       const [a, b] = c.a;
       expect(DOES.has(c.do), c.do).toBe(true);
+      if (c.do === 'later') {
+        expect(d.later).toBeTruthy();
+        f = fieldOf(d.later!);
+        here.clear();
+      }
       if (c.do === 'at') expect(isPerson(lookOf(a)) || isBeast(lookOf(a)), `${a} looks like nobody`).toBe(true), here.delete(a), here.set(a, spot(b));
       else if (c.do.startsWith('walk')) expect(here.has(a), `${a} walks`).toBe(true), here.set(a, spot(b));
       else if (c.do === 'gone') expect(here.delete(a), `${a} goes`).toBe(true);
