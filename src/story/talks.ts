@@ -14,6 +14,17 @@ export interface TalkDef {
 }
 export const TALKS: TalkDef[] = [
   {
+    id: 'armor', who: ['petra', 'joss'], after: 'bridge', until: 'mill', title: 'A hole in a coat', text: `
+      petra: There’s a hole in your coat, Sergeant.
+      joss: It was only a knife.
+      petra: Dunstan wears mail, and you wear wool. Who decided that?
+      joss: I did. Mail costs money.
+      petra: The merchant has a suit of old mail for two hundred gold. Buy it before we go anywhere else.
+      joss: That’s a lot of money for a coat.
+      petra: It’s cheap for a sergeant. If you get yourself killed, I’ll have to do the paperwork.
+    `,
+  },
+  {
     id: 'letters', who: ['joss', 'dunstan'], after: 'bridge', until: 'bells', title: 'Letters home', text: `
       dunstan: How do you spell “heroically”?
       joss: What’s the rest of the sentence?

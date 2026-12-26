@@ -23,6 +23,7 @@ export class Rest implements Board {
   el = h('div', 'ready');
   readonly timed = false;
   readonly moving = false;
+  private leaving = false;
   private done: (e: RestEnd) => void = () => {};
 
   constructor(private app: App, private g: Game, private o: RestOpts) {}
@@ -36,6 +37,9 @@ export class Rest implements Board {
     const end = new Promise<RestEnd>((r) => (this.done = r));
     await fade(false);
     const e = await end;
+    // nothing opens any more while the page goes dark
+    this.leaving = true;
+    this.el.style.pointerEvents = 'none';
     await fade(true);
     app.fight = null;
     this.el.remove();
@@ -87,6 +91,7 @@ export class Rest implements Board {
     return false;
   }
   key(e: KeyboardEvent): boolean {
+    if (this.leaving) return true;
     const k = e.key.toLowerCase();
     if (k === 'c') return this.company(), true;
     if (k === 'm') return this.shop(), true;
@@ -95,6 +100,7 @@ export class Rest implements Board {
     return false;
   }
   async menu() {
+    if (this.leaving) return;
     const w = new Win('Menu', 'menu');
     const go = (f: () => void) => () => (w.close(), f());
     set(

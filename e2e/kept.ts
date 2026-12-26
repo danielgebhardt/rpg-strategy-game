@@ -19,7 +19,8 @@ const load = async (text: string) => {
     for (let i = 0; i < tries; i++) {
       const q = await look();
       if (ok(q)) return q;
-      if (q.talk) await s.page.keyboard.press('Escape');
+      // an old save is told what has happened so far
+      if (q.talk || q.win.includes('said')) await s.page.keyboard.press('Escape');
       await s.run(900, 60, false);
     }
     throw new Error(`never happened: ${JSON.stringify(await look())}\n${s.errors.join('\n')}`);

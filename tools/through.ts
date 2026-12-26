@@ -53,7 +53,7 @@ for (let i = 0; i < 4000; i++) {
     await p.keyboard.press('t');
   } else if (q.ready) {
     await p.waitForTimeout(450);
-    await p.click('.ready .setout');
+    await p.click('.ready .setout', { timeout: 1500 }).catch(() => {});
   } else if (q.camp && !q.mode) {
     await p.waitForTimeout(450);
     await p.keyboard.press('Enter');
