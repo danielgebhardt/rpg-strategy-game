@@ -253,7 +253,7 @@ vec3 heaven(vec3 p){
 void main(){
   ivec2 c = ivec2(gl_FragCoord.xy);
   vec4 a = texelFetch(g0, c, 0); float d = texelFetch(gd, c, 0).r;
-  if (a.a < .5) { if (skyOn > .5) { vec3 e = where(vUv, .5); float k = (-5. * DZ - e.z) / camFwd.z; o = vec4(heaven(e + camFwd * k), 0.); return; } o = vec4(haze, 0.); return; }
+  if (a.a < .5) { if (skyOn > .5) { vec3 e = where(vUv, .5); float k = (-1. * DZ - e.z) / camFwd.z; o = vec4(heaven(e + camFwd * k), 0.); return; } o = vec4(haze, 0.); return; }
   vec4 b = texelFetch(g1, c, 0);
   float r = floor(a.r * 255. + .5), tone = a.g * 8. - 4., kind = floor(a.b * 16.); bool tired = kind == 5., white = kind == 6.; if (tired || white) kind = 3.; vec3 n = normalize(b.xyz * 2. - 1.); float id = floor(b.a * 255. + .5);
   tone = floor(tone * 32. + .5) / 32.;

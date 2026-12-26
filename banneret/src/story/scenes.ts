@@ -84,7 +84,7 @@ hob: I can hold a door, sir. Nobody has ever gotten past me at a door.
 > Hob ties a piece of candle wick to the banner. It takes him three tries.
 tamsin(glad): Then you stand in front of me, Hob.
 out all
-bg H green smoke
+bg H green smoke -5
 song none
 > Dunmere, that same afternoon.
 left edda shock

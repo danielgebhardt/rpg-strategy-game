@@ -9,7 +9,7 @@ import { bush, flower, pine, reeds, tree, tuft } from './plants.ts';
 import * as B from './houses.ts';
 import * as P from './places.ts';
 
-export type MapPicture = { rows: string[]; levels?: string[]; seed?: number; ground?: string; /** how many tiles of country around the map, across and down */ margin?: [number, number] };
+export type MapPicture = { rows: string[]; levels?: string[]; seed?: number; ground?: string; /** how many tiles of country around the map, across and down */ margin?: [number, number]; /** the back of a fight, not a map: how small what stands on a row looks from afar, and what else is put there */ far?: (y: number) => number; decor?: (m: Mesh, at: { land: Land; lamps: Lamp[]; style: P.Style; leaf: Ramp[]; pine: Ramp; snow: boolean; roof: Ramp }) => void };
 /** what a kind of country is made of */
 export const GROUNDS: Record<string, { g: Ground; leaf: Ramp[]; pine: Ramp; rock: Ramp; snow?: boolean; style: P.Style; bare?: boolean; roof: Ramp }> = {
   green: { g: { ground: 'grass', road: 'dirt', sand: 'sand', bank: 'mud', cliff: 'rockwarm', floor: 'mud' }, leaf: ['leaf', 'leaf', 'leafblue'], pine: 'pine', rock: 'rockwarm', roof: 'roofred', style: { wall: 'stonewarm', top: 'stonewarm', floor: 'stone', inside: false, cave: false, banner: 'slate' } },
@@ -42,12 +42,13 @@ export class Field {
     const g = this.g, land = this.land, map = this.map, m = new Mesh(), rnd = rng(map.seed ?? 7), k = GROUNDS[map.ground ?? 'green']!, S = k.style, [M, L] = (map.margin ?? [6, 6]).map((n) => n - 1) as [number, number], inside = S.inside;
     land.ground(m);
     const up = (x: number, y: number) => land.height(x, y);
-    const wood = (x: number, y: number, z: number, s: number, pines: boolean) => (pines || k.snow ? pine(m, rnd, x, y, z, s, k.pine, k.snow) : tree(m, rnd, x, y, z, s, k.leaf[Math.floor(rnd() * k.leaf.length)]!));
+    const wood = (x: number, y: number, z: number, s0: number, pines: boolean, s = s0 * (map.far?.(z / DZ) ?? 1)) => (pines || k.snow ? pine(m, rnd, x, y, z, s, k.pine, k.snow) : tree(m, rnd, x, y, z, s, k.leaf[Math.floor(rnd() * k.leaf.length)]!));
     for (let y = -L; y < g.h + L; y++)
       for (let x = -M; x < g.w + M; x++) {
         const c = g.at(x, y), on = x >= 0 && y >= 0 && x < g.w && y < g.h;
         const put = (dx: number, dy: number) => [x + dx, up(x + dx, y + dy), (y + dy) * DZ] as const;
         const near = (s: string) => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([i, j]) => s.includes(g.at(x + i!, y + j!)));
+        if (map.far && !on) continue;
         if (inside && !on) { P.wall(m, g, x, y, 0, S, rnd); continue; }
         // around the lists: tents, pennants and open grass, and the wood only behind them
         const far = Math.max(-x, x - g.w + 1, -y, y - g.h + 1);
@@ -83,7 +84,7 @@ export class Field {
           else if (c === 'M') { const [a, b, z] = put(0.5, 0.45); P.mill(m, a, b, z, this.smoke); const q = new Mesh(); P.sails(q); const s = new Spinner(this.stage, q.build()); s.at.set(a, b + 1.14, z + 0.54); this.hubs.push(s.root); }
           // paved ground, and a carpet that runs from the throne to the door
           if ('iXxDpuSL'.includes(c) && !S.cave) { P.floor(m, x, y, up(x + 0.5, y + 0.5) + 0.012, S); if (inside && 'iu'.includes(c)) { let q = y - 1; while (q >= 0 && 'iD'.includes(g.at(x, q))) q--; if (g.at(x, q) === 'S') P.carpet(m, x, y, up(x + 0.5, y + 0.5) + 0.03); } }
-          if (inside && c === '#' && 'iXxS'.includes(g.at(x, y + 1)) && y + 1 < g.h && (x * 5 + y * 3) % 4 === 1) P.torch(m, x + 0.5, up(x + 0.5, y + 0.5) + 0.42, (y + 1) * DZ + 0.02, this.lamps, S.cave ? '#ffa25a' : '#ff9a4a');
+          if (inside && !map.far && c === '#' && 'iXxS'.includes(g.at(x, y + 1)) && y + 1 < g.h && (x * 5 + y * 3) % 4 === 1) P.torch(m, x + 0.5, up(x + 0.5, y + 0.5) + 0.42, (y + 1) * DZ + 0.02, this.lamps, S.cave ? '#ffa25a' : '#ff9a4a');
         }
         if ('.:fhkg'.includes(c) && !k.bare) {
           for (let q = 0; q < (c === ':' ? 1 : k.snow ? 1 : 5); q++) {
@@ -92,12 +93,13 @@ export class Field {
             if (noise2(px * 1.1, py * 1.1, 77) > (k.snow ? 0.66 : 0.5)) tuft(m, px, up(px, py), py * DZ, k.snow ? 'grassdry' : k.g.ground, 0.85 + rnd() * 0.5);
           }
           if (c === '.' && !k.snow && noise2(x * 0.7, y * 0.7, 55) > 0.66) for (let q = 0; q < 4; q++) { const px = x + rnd(), py = y + rnd(); if (land.path(px, py) < 0.3 && land.wet(px, py) < 0.3) flower(m, px, up(px, py), py * DZ, rnd() > 0.5 ? 'white' : 'yellow'); }
-          if (c === '.' && rnd() > 0.93) bush(m, rnd, ...put(0.2 + rnd() * 0.6, 0.15), 0.6, k.snow ? 'snow' : k.leaf[0]);
+          if (c === '.' && rnd() > 0.93 && !map.far) bush(m, rnd, ...put(0.2 + rnd() * 0.6, 0.15), 0.6, k.snow ? 'snow' : k.leaf[0]);
         }
         if (c === '~' && !k.bare && !k.snow && near('.fs')) for (let q = 0; q < 10; q++) { const px = x + rnd(), py = y + rnd(), w = land.wet(px, py); if (w > 0.4 && w < 0.56 && noise2(px * 1.3, py * 1.3, 31) > 0.5) reeds(m, px, up(px, py), py * DZ, 0.8 + rnd() * 0.4); }
         if (c === 'w') for (let q = 0; q < 4; q++) { const px = x + 0.3 + (q % 2) * 0.32 + (rnd() - 0.5) * 0.14, py = y + (q + 0.5) / 4; m.ball(px, -0.17, py * DZ, 0.19 + rnd() * 0.06, 0.09, 0.17 + rnd() * 0.04, { ramp: k.rock, pat: 'rock', id: 229 }, 7, 4); }
       }
-    if (!inside) B.mountains(m, g, land, [M, L], k.rock, k.snow, (x, y, s) => pine(m, rnd, x, up(x, y) + 0.05, y * DZ, s, k.pine, k.snow));
+    map.decor?.(m, { land, lamps: this.lamps, style: S, leaf: k.leaf, pine: k.pine, snow: !!k.snow, roof: k.roof });
+    if (!inside && !map.far) B.mountains(m, g, land, [M, L], k.rock, k.snow, (x, y, s) => pine(m, rnd, x, up(x, y) + 0.05, y * DZ, s, k.pine, k.snow));
     return m.build();
   }
   /** sails turn with the wind */

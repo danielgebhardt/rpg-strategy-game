@@ -98,7 +98,7 @@ export async function duel(app: App, host: Host & Scene, q: Bout): Promise<void>
   const s = app.stage, { a, d, f, odds } = q, c = q.ground[1], ground = host.def.ground ?? 'green';
   const wipe = el('div', 'wipe', ...Array.from({ length: 7 }, () => el('i', {}))); app.ui.append(wipe); sfx('flash'); void wipe.offsetWidth; wipe.classList.add('shut'); await app.wait(0.26 / settings.speed);
   const map = s.leave(), key = `${host.def.id}:${c}`, had = kept.get(key); let field: Field;
-  if (had) { s.enter(had.s); field = had.field; } else { s.fresh(1); field = arena(s, c, ground, host.def.mood); kept.set(key, { s: null as never, field }); }
+  if (had) { s.enter(had.s); field = had.field; } else { s.fresh(1); field = arena(s, c, ground, host.def.mood, [...host.def.id].reduce((n, q) => n * 7 + q.charCodeAt(0), 3) % 991); kept.set(key, { s: null as never, field }); }
   s.mood = { ...(MOODS[host.def.mood] ?? MOODS.day!), vignette: 0.3 }; s.dirty();
   const fx = new Fx(s), scene = new Duel(app, fx, field), left = a.side === 'player' ? d : a; scene.mounts = [a, d].filter((u) => lookOf(u).mount).length; scene.resize(); app.scene = scene; app.haste = settings.speed;
   const far = f.far, mount = (u: Unit) => !!lookOf(u).mount, gap = (far ? 2.75 : 2.05) + (mount(a) ? 0.28 : 0) + (mount(d) ? 0.28 : 0), deck = '=|'.includes(c) ? 0.1 : field.land.height(MIDDLE, LINE) + (field.g.at(9, 6) === 'i' ? 0.015 : 0);
