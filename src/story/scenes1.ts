@@ -111,7 +111,7 @@ export const SCENES1: SceneDef[] = [
       > at petra 11,11 0
       > look 11,10
       dunstan: That’s Agnes. She saves the burnt loaves for me.
-      petra: I count seven of them, and one is carrying a pot of hot coals. That wheat is as dry as paper.
+      petra: I count six of them, and one is carrying a pot of hot coals. That wheat is as dry as paper.
       joss: Then stay on the bare ground if things start burning. Let’s go and buy some bread.
     `,
   },
