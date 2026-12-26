@@ -49,13 +49,16 @@ export function startTouch(root: HTMLElement) {
  */
 function back() {
   let armed = false;
-  const inside = () => Win.any || !document.querySelector('.title');
+  // (the first page itself: a battle's banner has a title too)
+  const inside = () => Win.any || !document.querySelector('#ui > .title');
+  const arm = () => {
+    armed = true;
+    history.pushState({ back: 1 }, '');
+  };
   window.addEventListener('click', () => {
     // after the tap has done what it does: it may have opened something
     setTimeout(() => {
-      if (armed || !touch() || !inside()) return;
-      armed = true;
-      history.pushState({ back: 1 }, '');
+      if (!armed && touch() && inside()) arm();
     });
   }, true);
   window.addEventListener('popstate', () => {
@@ -64,5 +67,7 @@ function back() {
     if (!inside()) return history.back();
     // Escape would skip a whole conversation
     if (!document.body.classList.contains('talking')) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    // and ready for the next one right away: two in a row are common
+    if (inside()) arm();
   });
 }

@@ -15,8 +15,10 @@ export interface Settings {
   text: number;
   /** lower picture quality, for a cooler laptop */
   saver: boolean;
+  /** the tiles foes can hit are marked: stays as it was from one battle to the next */
+  danger: boolean;
 }
-export const DEFAULTS: Settings = { music: 0.6, sound: 0.7, speed: 1, confirm: true, autoFace: false, shake: true, text: 60, saver: false };
+export const DEFAULTS: Settings = { music: 0.6, sound: 0.7, speed: 1, confirm: true, autoFace: false, shake: true, text: 60, saver: false, danger: false };
 const KEY = 'ninthbridge.settings.v1';
 export const settings: Settings = { ...DEFAULTS };
 export function loadSettings() {

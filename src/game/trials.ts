@@ -17,7 +17,7 @@ export async function playTrial(app: App, t: Trial) {
       const p = party.find((q) => q.id === who);
       return p ? lookOf(p) : who;
     };
-    const f = new Fight(app.scene, app.ui, app.talk, { def: t.def, party, bag: { ...t.bag }, seed: (Math.random() * 1e9) | 0 });
+    const f = new Fight(app.scene, app.ui, app.talk, { def: t.def, party, bag: { ...t.bag }, seed: (Math.random() * 1e9) | 0, exit: 'Go to the title' });
     app.fight = f;
     app.scene.zoom = phone() ? 1.4 : 1;
     await fade(false, 350);

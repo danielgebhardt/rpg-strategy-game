@@ -1,6 +1,7 @@
 /** What the ledger writes down about a battle, line by line. */
 import { skillOf } from '../rules/battle';
 import { byId } from '../rules/grid';
+import { named } from '../rules/shown';
 import type { Battle, Ev } from '../rules/types';
 import { STATUS } from '../data/words';
 import { nameOf } from '../data/items';
@@ -9,7 +10,7 @@ export function writeDown(b: Battle, evs: Ev[], names: Map<string, string>): str
   const out: string[] = [];
   const nm = (id: string) => {
     const u = byId(b, id);
-    if (u) names.set(id, u.name);
+    if (u) names.set(id, named(b, u));
     return names.get(id) ?? 'someone';
   };
   for (const e of evs) {

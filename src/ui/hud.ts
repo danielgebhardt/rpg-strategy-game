@@ -6,7 +6,9 @@ import { PERKS } from '../data/perks';
 import { STATUS, WEAPON, ELEM } from '../data/words';
 import { skillOf, type Back, type Slot } from '../rules/battle';
 import { alive, at, byId, friends, moveOf } from '../rules/grid';
-import type { Battle, Elem, Hit, StatusId, Unit } from '../rules/types';
+import { letterOf, named } from '../rules/shown';
+import { facts, skillTip } from '../data/facts';
+import type { Battle, Elem, Hit, Skill, StatusId, Unit } from '../rules/types';
 import type { BattleDef } from '../rules/setup';
 import type { Scene } from '../view/scene';
 import { faceUrl } from '../view/figures';
@@ -28,9 +30,12 @@ export interface Command {
 const face = (u: Unit) => (u.look.startsWith('thing:') ? h('span', 'thing', '⚙') : img(faceUrl(u.look)));
 /** One word for the strip: Harl Two-Coats is Harl, a Toll Dodger is a Dodger, the Toll Wagon is a Wagon. */
 export const shortName = (u: Unit) => {
+  const f = FOES[u.kind];
+  if (f?.short && f.name === u.name) return f.short;
   const w = u.name.split(' ');
   if (w[0] === 'The') return w[1];
-  if (/^(Ser|Dame|Prior|Brother|Captain|Miller)$/.test(w[0])) return w[1];
+  if (/^(Ser|Dame|Prior|Brother|Captain|Lieutenant|Miller)$/.test(w[0])) return w[1];
+  if (/’s?$/.test(w[0])) return w.at(-1)!;
   return CLASSES[u.kind] || u.portrait || VOICES[u.id] ? w[0] : w.at(-1)!;
 };
 const label = (t: string) => h('span', t.length > 9 ? 'lbl long' : 'lbl', t);
@@ -79,7 +84,7 @@ export class Hud {
   turns(b: Battle, slots: Slot[], preview = false) {
     const t0 = slots[0]?.at ?? 0;
     // as many as there is room for, none of them cut
-    if (phone()) slots = slots.slice(0, Math.max(3, Math.floor((innerWidth - 170 - 238 - 12) / 38)));
+    slots = slots.slice(0, phone() ? Math.max(3, Math.floor((innerWidth - 170 - 216 - 16) / 46)) : Math.max(6, Math.floor((innerWidth - 612 - 36) / (innerWidth <= 1290 ? 48 : 50))));
     this.strip.classList.toggle('preview', preview);
     set(
       this.strip,
@@ -87,10 +92,10 @@ export class Hud {
         const u = byId(b, q.id);
         if (!u) return null;
         const s = q.skill ? skillOf(q.skill) : null;
-        const c = h('div', `slot ${u.side}${i === 0 && !s ? ' now' : ''}${s ? ' cast' : ''}${u.boss ? ' boss' : ''}`, h('div', 'pic', face(u)), label(s ? s.name : i === 0 ? 'Now' : shortName(u)));
+        const c = h('div', `slot ${u.side}${i === 0 && !s ? ' now' : ''}${s ? ' cast' : ''}${u.boss ? ' boss' : ''}`, h('div', 'pic', face(u), !s && letterOf(b, u) ? h('em', '', letterOf(b, u)) : null), label(s ? s.name : i === 0 ? 'Now' : shortName(u)));
         c.dataset.id = u.id;
         const n = Math.round(q.at - t0);
-        tip(c, s ? `${s.name}\n${u.name}’s spell lands now.` : `${u.name}\n${i === 0 ? 'It is their turn.' : `Speed ${Math.round(u.spd * 10) / 10}. Comes ${n === 0 ? 'right away' : `in ${n} tick${n > 1 ? 's' : ''}`}.`}`);
+        tip(c, s ? `${s.name}\n${named(b, u)}’s spell lands now.` : `${named(b, u)}\n${i === 0 ? 'It is their turn.' : `Speed ${Math.round(u.spd * 10) / 10}. Comes ${n === 0 ? 'right away' : `in ${n} tick${n > 1 ? 's' : ''}`}.`}`);
         c.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && this.onSlot(u.id));
         c.addEventListener('pointerleave', (e) => e.pointerType !== 'touch' && this.onSlot(null));
         c.addEventListener('click', () => {
@@ -106,22 +111,39 @@ export class Hud {
     for (const [k, t] of this.tags) t.el.classList.toggle('lit', k === id);
   }
 
-  goals(b: Battle, d: BattleDef, text: string, loss: string) {
+  /** `missed`: deeds that can't be managed any more */
+  goals(b: Battle, d: BattleDef, text: string, loss: string, missed: boolean[] = []) {
     set(
       this.goal,
       h('div', 'ttl', d.name),
       h('div', 'want', text),
       loss && h('div', 'loss', loss),
       h('div', 'round', `Round ${b.round}`),
-      h('div', 'deeds', d.deeds.map((q) => {
-        const bad = !q.ok(b);
-        return h('div', bad ? 'deed' : 'deed ok', h('i', '', bad ? '○' : '●'), h('span', '', q.text));
+      h('div', 'deeds', d.deeds.map((q, i) => {
+        const ok = q.ok(b);
+        const lost = !ok && missed[i];
+        return h('div', `deed${ok ? ' ok' : lost ? ' lost' : ''}`, h('i', '', ok ? '●' : lost ? '✕' : '○'), h('span', '', q.text));
       })),
     );
     tip(this.goal.querySelector('.deeds')!, 'Deeds\nThree extra things to manage in this battle. Each one is written in the ledger and pays a little more.');
   }
   toolbar(cs: Command[]) {
-    set(this.tools, cs.map((c) => tip(button(`tool${c.on ? ' on' : ''}`, c.run, h('span', '', c.label), h('kbd', '', c.key)), c.tip)));
+    set(this.tools, this.pop, cs.map((c) => {
+      const b = tip(button(`tool${c.on ? ' on' : ''}`, c.run, h('span', '', c.label), h('kbd', '', c.key)), c.tip);
+      b.dataset.key = c.key;
+      return b;
+    }));
+  }
+  /** A few choices under the buttons at the top, on a phone; nothing: away with it. */
+  private pop = h('div', 'pop');
+  choices(cs: Command[] | null) {
+    const on = !!cs && !this.pop.classList.contains('on');
+    this.pop.classList.toggle('on', on);
+    set(this.pop, on && cs!.map((c) => tip(button(`opt${c.on ? ' on' : ''}`, () => (this.choices(null), c.run()), c.label), c.tip)));
+  }
+  /** Points out one of the buttons at the top, by its key, for a while. */
+  show(key: string | null) {
+    for (const b of this.tools.children) b.classList.toggle('glow', !!key && (b as HTMLElement).dataset.key === key);
   }
   commands(cs: Command[] | null) {
     this.bar.classList.toggle('on', !!cs?.length);
@@ -129,13 +151,16 @@ export class Hud {
     const many = (cs?.length ?? 0) > 7;
     this.bar.classList.toggle('many', many);
     if (!cs) return set(this.bar);
+    const small = phone();
     set(
       this.bar,
       cs.map((c) => {
-        const e = tip(button(`cmd${c.on ? ' on' : ''}${c.no ? ' off' : ''}`, c.run, h('b', '', many ? '' : h('kbd', '', c.key), c.label), h('small', '', many ? h('kbd', '', c.key) : '', c.no ?? c.sub ?? ' ')), c.tip);
+        const e = tip(button(`cmd${c.on ? ' on' : ''}${c.no ? ' off' : ''}`, c.run, h('b', small && c.label.split(' ').some((w) => w.length > 10) ? 'long' : '', many ? '' : h('kbd', '', c.key), c.label), small && !c.no && /^(free|undo| )?$/.test(c.sub ?? '') ? null : h('small', '', many ? h('kbd', '', c.key) : '', c.no ?? c.sub ?? ' ')), c.tip);
         return e;
       }),
     );
+    // the cards stand over the orders, however high those have become
+    if (small) this.el.style.setProperty('--foot', `${this.bar.offsetHeight + 10}px`);
   }
   /** What a finger can press while something is chosen: go ahead, or leave it. */
   offers(go: { label: string; run: () => void } | null, back: (() => void) | null) {
@@ -148,7 +173,14 @@ export class Hud {
 
   // ------------------------------------------------------------------ cards
 
-  card(into: HTMLElement, u: Unit | null, o: { next?: number; hit?: Hit; extra?: Node[] } = {}) {
+  /** What a skill does, on the free card: a finger has no way to point at its button and read. */
+  about(s: Skill, u: Unit) {
+    this.other.classList.add('on');
+    this.other.classList.remove('open');
+    this.other.dataset.of = '';
+    set(this.other, h('div', 'names', h('b', '', s.name)), h('p', 'what', s.desc), h('p', 'nums', facts(s, u).join(' · ')));
+  }
+  card(into: HTMLElement, u: Unit | null, o: { b?: Battle; next?: number; hit?: Hit; extra?: Node[] } = {}) {
     into.classList.toggle('on', !!u);
     if (!u) return set(into);
     if (into.dataset.of !== u.id || (o.hit && !into.dataset.hit)) into.classList.remove('open');
@@ -163,9 +195,9 @@ export class Hud {
       h('div', 'head',
         h('div', `pic ${u.side}`, face(u)),
         h('div', 'names',
-          h('b', '', u.name),
+          h('b', '', o.b ? named(o.b, u) : u.name),
           h('small', '', u.thing ? 'Can be broken' : `Level ${u.level}${kindOf(u) ? ` · ${kindOf(u)}` : ''}`),
-          u.thing ? null : h('small', 'dim', `${WEAPON[u.weapon]}${u.reach[1] > 1 ? `, range ${u.reach[0]} to ${u.reach[1]}` : ''}`),
+          u.thing || !u.atk ? null : h('small', 'dim', `${WEAPON[u.weapon]}${u.reach[1] > 1 ? `, range ${u.reach[0]} to ${u.reach[1]}` : ''}`),
         ),
       ),
       h('div', 'line', h('i', '', 'HP'), bar('hp', u.hp, u.mhp, o.next), h('span', 'num', o.next !== undefined && o.next !== u.hp ? `${u.hp} → ${Math.max(0, o.next)}` : `${u.hp}/${u.mhp}`)),
@@ -177,6 +209,13 @@ export class Hud {
             aff.map(([e, v]) => h('span', v > 1 ? 'weakto' : 'strongto', `${v > 1 ? 'Weak to' : v < 0 ? 'Heals from' : 'Resists'} ${ELEM[e].toLowerCase()}`)),
             [...u.perks, ...(u.reaction ? [u.reaction] : [])].filter((p) => PERKS[p]).slice(0, 4).map((p) => tip(h('span', 'perk', PERKS[p].name), `${PERKS[p].name}\n${PERKS[p].desc}`)),
           )
+        : null,
+      // what they can do. What a boss can do is for the player to find out.
+      !o.hit && !u.boss && u.skills.length && o.b?.active !== u.id
+        ? h('div', 'can', u.skills.map((id) => {
+            const s = skillOf(id);
+            return tip(h('span', u.mp < s.mp ? 'dry' : '', s.name, h('em', '', facts(s, u).filter((t) => /^(Range|\d+ MP)/.test(t)).join(', '))), skillTip(s, u));
+          }))
         : null,
       foe && !o.hit && u.side === 'foe' && h('p', 'about', foe.desc),
       o.extra ?? null,
@@ -195,7 +234,7 @@ export class Hud {
       if (!t) {
         const hp = h('div', 'mini');
         const st = h('div', 'marks');
-        const el = h('div', `tag ${u.side}${u.boss ? ' boss' : ''}`, st, hp);
+        const el = h('div', `tag ${u.side}${u.boss ? ' boss' : ''}`, h('b', 'letter', letterOf(b, u)), st, hp);
         this.tagsEl.append(el);
         t = { el, hp, st, key: '' };
         this.tags.set(u.id, t);
@@ -262,8 +301,8 @@ export class Hud {
     this.floats = [];
   }
 
-  banner(text: string, cls = '') {
-    set(this.bannerEl, h('div', cls, text));
+  banner(text: string, cls = '', under = '') {
+    set(this.bannerEl, h('div', cls, text), under && h('p', '', h('span', '', under)));
     this.bannerEl.className = 'banner on';
   }
   unbanner() {
@@ -287,7 +326,7 @@ export class Hud {
       const more = q.also?.map((x) => h('span', ours(q) ? 'bad' : 'push', `${lands(b, q, x.how)} −${x.amount}`)) ?? [];
       if (!more.length && q.pushTo) more.push(h('span', 'push', b.field.fx[at(b.field, ...q.pushTo)]?.id === 'fire' ? 'into the fire' : pulls ? 'pulled' : 'pushed'));
       return h('div', `fc ${heal ? 'heal' : ''}${ours(q) ? ' ours' : ''}`,
-        h('div', 'fcn', img(faceUrl(t.look.startsWith('thing:') ? 'mon:wolf' : t.look), t.look.startsWith('thing:') ? 'hide' : ''), h('b', '', t.name), q.fell && h('em', 'fell', 'falls')),
+        h('div', 'fcn', img(faceUrl(t.look.startsWith('thing:') ? 'mon:wolf' : t.look), t.look.startsWith('thing:') ? 'hide' : ''), h('b', '', named(b, t)), q.fell && h('em', 'fell', 'falls')),
         h('div', 'fcv',
           q.amount !== 0 && h('span', 'big', heal ? `+${-q.amount}` : String(q.amount)),
           q.flank?.map((f) => h('span', 'plus', `+${f.amount} ${byId(b, f.by)?.name.split(' ')[0] ?? ''}`)),
@@ -303,7 +342,8 @@ export class Hud {
   /** What those who are struck do in return. */
   answers(b: Battle, back: Back[], u: Unit): Node[] {
     return back.map((q) => {
-      const who = byId(b, q.id)?.name ?? '';
+      const t = byId(b, q.id);
+      const who = t ? named(b, t) : '';
       const text = q.how === 'thorns' ? `Thorns: ${q.amount} back` : q.how === 'slow' ? `Slows ${u.name} in return` : q.how === 'away' ? 'Steps away after the hit' : q.how === 'guard' ? 'Raises a guard after the hit' : q.how === 'decoy' ? 'Changes places with a friend after the hit' : `Strikes back: ${q.amount}, ${q.chance}%`;
       const bad = q.amount > 0;
       return h('p', `back${bad ? ' bad' : ''}`, back.length > 1 && h('b', '', `${who}: `), text, bad && q.amount >= u.hp && h('em', 'fell', `${u.name} would fall`));

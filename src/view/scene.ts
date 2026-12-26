@@ -23,6 +23,8 @@ const TAN = Math.tan((20 * Math.PI) / 180);
 /** how far away the camera stands: usually, and at most for a field that doesn't fit */
 const NEAR = 17.5;
 const FAR = 22.5;
+/** and while the company is being placed */
+const FARTHEST = 34;
 const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 
 export class Scene {
@@ -240,12 +242,25 @@ export class Scene {
     const top = topOf(f, Math.floor(clamp(cx, 0, f.w - 1)), Math.floor(clamp(cy, 0, f.h - 1))) * 0.7 + 0.5;
     this.eye.set(cx, top, cy);
     this.dragged = false;
-    if (this.battle) this.to.copy(this.frame(cx, cy, top));
+    if (this.battle) this.to.copy(this.frame(cx, cy, top, [Math.floor(x), Math.floor(y)]));
     else this.to.set(cx, top, cy);
     if (now) this.stage.target.copy(this.to), (this.stage.dist = this.distTo()), U.uFocus.value.copy(this.eye);
   }
-  /** How far the field reaches across the screen, seen over this spot from so far away: left, right, foot and top, from -1 to 1. */
-  private spread(x: number, top: number, y: number, dist: number): [number, number, number, number] {
+  /** tiles that have to be in the picture with whoever has the turn, as far as they fit: on a phone, where they can walk */
+  reachable: [number, number][] = [];
+  /** these all at once, from as far away as it takes, while the company is being placed */
+  private all: [number, number][] | null = null;
+  whole(tiles: [number, number][] | null) {
+    this.all = tiles;
+    this.fit.key = '';
+    if (!tiles) this.again();
+  }
+  /** Where on the screen the middle of a tile is. */
+  spotOf(x: number, y: number) {
+    return this.stage.project(x + 0.5, topOf(this.field, x, y) + 0.05, y + 0.5);
+  }
+  /** How far the field, or only some of its tiles, reaches across the screen, seen over this spot from so far away: left, right, foot and top, from -1 to 1. */
+  private spread(x: number, top: number, y: number, dist: number, only?: readonly (readonly [number, number])[]): [number, number, number, number] {
     const { stage: s, field: f } = this;
     const [c, q, cp, sp] = [Math.cos(this.yawTo), Math.sin(this.yawTo), Math.cos(s.pitch), Math.sin(s.pitch)];
     const out: [number, number, number, number] = [9, -9, 9, -9];
@@ -258,40 +273,49 @@ export class Scene {
       out[2] = Math.min(out[2], v);
       out[3] = Math.max(out[3], v);
     };
-    for (let j = 0; j < f.h; j++)
-      for (let i = 0; i < f.w; i++) {
-        if (f.t[j * f.w + i] === 'void') continue;
-        const t = topOf(f, i, j);
-        // the corners of the tile, and the head and the health bar of whoever stands on it
-        for (const [u, v] of CORNERS) see(i + u, t, j + v);
-        see(i + 0.5, t + 1.9, j + 0.5);
-      }
+    const tile = (i: number, j: number) => {
+      if (f.t[j * f.w + i] === 'void') return;
+      const t = topOf(f, i, j);
+      // the corners of the tile, and the head and the health bar of whoever stands on it
+      for (const [u, v] of CORNERS) see(i + u, t, j + v);
+      see(i + 0.5, t + 1.9, j + 0.5);
+    };
+    if (only) for (const [i, j] of only) tile(i, j);
+    else for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) tile(i, j);
     return out;
   }
   /** px the panels take at the sides, the foot and the top */
   panels = { side: 40, foot: 88, top: 100 };
+  /** the same while the company is being placed, and for whoever has the turn, who shouldn't be under a card either */
+  placing = { side: 40, foot: 150, top: 104 };
+  clear2 = { side: 130, foot: 128, top: 66 };
   /** What the panels leave of the screen, in the same measure. */
-  private room(): [number, number, number, number] {
+  private room(p = this.all ? this.placing : this.panels): [number, number, number, number] {
     const { cssW: w, cssH: h } = this.stage;
-    const p = this.panels;
     return [-1 + p.side / w, 1 - p.side / w, -1 + (2 * p.foot) / h, 1 - (2 * p.top) / h];
   }
   /** Where to stand so that nobody is under a panel: right in the middle if all of the field fits, else no further from the action than need be. */
-  private frame(x: number, y: number, top: number): THREE.Vector3 {
+  private frame(x: number, y: number, top: number, tile: [number, number]): THREE.Vector3 {
     const s = this.stage;
     const [c, q, dist] = [Math.cos(this.yawTo), Math.sin(this.yawTo), this.distTo()];
     const at = new THREE.Vector3(x, top, y);
-    const room = this.room();
     const move = (lo: number, hi: number, from: number, to: number) => {
       const [a, b] = [from - lo, to - hi];
       return hi - lo <= to - from ? (a + b) / 2 : clamp(0, Math.min(a, b), Math.max(a, b));
     };
-    for (let n = 0; n < 6; n++) {
-      const [l, r, b, t] = this.spread(at.x, at.y, at.z, dist);
+    const fit = (room: [number, number, number, number], only?: [number, number][]) => {
+      const [l, r, b, t] = this.spread(at.x, at.y, at.z, dist, only);
       const across = -move(l, r, room[0], room[1]) * dist * TAN * (s.cssW / s.cssH);
       const into = (move(b, t, room[2], room[3]) * dist * TAN) / Math.sin(s.pitch);
       at.x += across * c + into * q;
       at.z += into * c - across * q;
+    };
+    for (let n = 0; n < 6; n++) fit(this.room(), this.all ?? undefined);
+    // then no more than it takes for the tiles that can be walked to, and above all for whoever is there
+    if (!this.all && this.reachable.length && this.reachable.some(([a, b]) => tile[0] === a && tile[1] === b)) {
+      const free = this.room(this.clear2);
+      for (let n = 0; n < 4; n++) fit(free, this.reachable);
+      for (let n = 0; n < 4; n++) fit(free, [tile]);
     }
     return at;
   }
@@ -299,12 +323,12 @@ export class Scene {
   private fit = { key: '', dist: NEAR };
   private battleDist(): number {
     const { stage: s, field: f } = this;
-    const key = `${this.yawTo.toFixed(2)} ${s.cssW} ${s.cssH} ${f.w} ${f.h} ${this.light}`;
+    const key = `${this.yawTo.toFixed(2)} ${s.cssW} ${s.cssH} ${f.w} ${f.h} ${this.light} ${!!this.all}`;
     if (this.fit.key !== key) {
       const room = this.room();
       let dist = NEAR;
-      for (; dist < FAR; dist += 0.25) {
-        const [l, r, b, t] = this.spread(f.w / 2, 1, f.h / 2, dist);
+      for (; dist < (this.all ? FARTHEST : FAR); dist += 0.25) {
+        const [l, r, b, t] = this.spread(f.w / 2, 1, f.h / 2, dist, this.all ?? undefined);
         if (r - l <= room[1] - room[0] && t - b <= room[3] - room[2]) break;
       }
       this.fit = { key, dist };
@@ -348,7 +372,7 @@ export class Scene {
     this.pan(dx + (x - s.cssW / 2) * (1 - r), dy + (y - s.cssH / 2) * (1 - r));
   }
   private distTo() {
-    return (this.battle ? this.battleDist() : NEAR) / this.zoom;
+    return this.battle ? this.battleDist() / (this.all ? Math.min(1, this.zoom) : this.zoom) : NEAR / this.zoom;
   }
   get turning() {
     return Math.abs(this.yawTo - this.stage.yaw) > 0.01;

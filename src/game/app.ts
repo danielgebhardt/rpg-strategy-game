@@ -6,6 +6,7 @@ import { startTouch } from '../ui/touch';
 import { onSettings } from '../ui/pages';
 import { Win } from '../ui/window';
 import { loadSettings, settings } from './settings';
+import { battleOf } from '../story/battles';
 import { Story } from './story';
 
 /** Whatever is on the field: a battle, or the camp. It gets the mouse and the keys. */
@@ -70,7 +71,7 @@ export class App {
   async start() {
     await Promise.race([Promise.all(['400 20px "IM Fell English SC"', '400 16px Alegreya', '400 16px "Alegreya Sans"', '700 16px "Alegreya Sans"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]);
     const story = new Story(this);
-    window.__nb = { app: this, story };
+    window.__nb = { app: this, story, battleOf };
     const loop = (t: number) => {
       requestAnimationFrame(loop);
       if (this.manual || !this.scene.field) return;

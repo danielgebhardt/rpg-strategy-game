@@ -37,6 +37,8 @@ try {
   const c = await until((q) => q?.mode === 'idle' && q.active !== a.active, 'the next one’s turn');
   await p.keyboard.press('l');
   await p.click('.strikeb');
+  need((await p.isVisible('.win.ledger')) && (await p.textContent('.strikeb.sure')) === 'Strike these out', 'the first press only shows what would be struck out');
+  await p.click('.strikeb.sure');
   const d = await until((q) => q?.mode === 'idle', 'the struck turn begins again');
   need(d.active === a.active && d.strikes === c.strikes - 1, 'striking a line goes back to that turn and costs a strike');
   // closing the page in the middle of a battle: Continue goes on from there
