@@ -1,5 +1,5 @@
 /** Plays a battle by tapping, as a person would, with the choices of the player on paper. Run in the page by tools/through.ts. */
-import { decide } from './sim.ts';
+import { decide, inTurn } from './sim.ts';
 import * as R from '../src/rules/battle.ts';
 type Fight = import('../src/game/fight.ts').Fight;
 const shown = (q: string) => [...document.querySelectorAll<HTMLElement>(q)].filter((e) => !e.closest('.out')).pop();
@@ -24,7 +24,7 @@ export function step(bn: { app: import('../src/game/app.ts').App; game: import('
   if (F.state === 'picked') { const b2 = shown('#back')!; b2.click(); return did('back'); }
   if (F.state === 'idle') {
     if (b.turn > 40) return `STUCK turn ${b.turn}`; if (b.turn >= 3 && b.rows.some((r) => r.includes('D'))) { b.rows = b.rows.map((r) => r.replaceAll('D', 'i')); F.view.field.change(b.rows); }
-    const open = b.units.filter((u) => u.side === 'player' && u.hp > 0 && !u.done && !u.carriedBy); if (!open.length) { shown('#end')?.click(); return did('end'); }
+    const open = b.units.filter((u) => u.side === 'player' && u.hp > 0 && !u.done && !u.carriedBy).sort(inTurn); if (!open.length) { shown('#end')?.click(); return did('end'); }
     for (let pass = 0; pass < 3; pass++) for (const u of open) {
       const p = decide(b, u, pass); if (pass < 2 && p.s < 0) continue; want = p; who = u.id; if (p.act.k === 'drink') { p.act = { k: 'wait' }; }
       tile(u.x, u.y); if (p.x === u.x && p.y === u.y) tile(u.x, u.y); else tile(p.x, p.y); return did(`move ${u.id} ${p.x},${p.y} ${p.act.k}`);

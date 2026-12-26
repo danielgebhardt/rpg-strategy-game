@@ -51,6 +51,8 @@ export function decide(b: Battle, u: Unit, pass: number): Plan {
   }
   return best;
 }
+/** who goes first: whoever strikes from afar, healers last */
+export const inTurn = (p: Unit, q: Unit) => (staves(p).length ? 1 : 0) - (staves(q).length ? 1 : 0) || (weapons(q)[0] ? item(weapons(q)[0]!).range![1] : 0) - (weapons(p)[0] ? item(weapons(p)[0]!).range![1] : 0);
 export function play(id: string, co: Company, seed = 1, max = 40): Result {
   const d = BATTLES[id]!, b = start(id, co, null, seed), low = { v: 1 }, hits: Record<string, number> = {};
   const team = () => b.units.filter((u) => u.side === 'player' && u.hp > 0);
@@ -61,7 +63,7 @@ export function play(id: string, co: Company, seed = 1, max = 40): Result {
     begin(b, 'player'); arrivals(b, 'player', co);
     for (const [k, g] of Object.entries(d.houses ?? {})) if (g.join && !b.flags[k]) { const [x, y] = k.split(',').map(Number) as [number, number]; const who = team().find((u) => dist(u, { x, y }) <= 6); if (who && !unitAt(b, x, y)) { b.flags[k] = true; const h = co.units.find((u) => u.id === g.join); if (h && !byId(b, h.id)) b.units.push({ ...structuredClone(h), x, y, side: 'player', done: false }); } }
     talk();
-    for (let pass = 0; pass < 3; pass++) for (const u of [...team()].sort((p, q) => (staves(p).length ? 1 : 0) - (staves(q).length ? 1 : 0) || (weapons(q)[0] ? item(weapons(q)[0]!).range![1] : 0) - (weapons(p)[0] ? item(weapons(p)[0]!).range![1] : 0))) {
+    for (let pass = 0; pass < 3; pass++) for (const u of [...team()].sort(inTurn)) {
       if (u.done || u.hp <= 0) continue;
       const best = decide(b, u, pass);
       if (pass < 2 && best.s < 0) continue;
