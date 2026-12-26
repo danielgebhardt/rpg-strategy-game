@@ -24,8 +24,9 @@ export function repair(q: unknown, slot: number): Game | null {
   if (out.next && !BATTLES[out.next.id]) out.next = undefined; return out;
 }
 export function load(slot: number): Game | null { try { const t = localStorage.getItem(key(slot)); return t ? repair(JSON.parse(t), slot) : null; } catch { return null; } }
-export let trouble = false;
-export function keep(g: Game) { g.saved = Date.now(); try { localStorage.setItem(key(g.slot), JSON.stringify(g)); trouble = false; } catch { trouble = true; } }
+let trouble = false, tell = () => {};
+export const onTrouble = (f: () => void) => { tell = f; };
+export function keep(g: Game) { g.saved = Date.now(); try { localStorage.setItem(key(g.slot), JSON.stringify(g)); trouble = false; } catch { if (!trouble) tell(); trouble = true; } }
 export function erase(slot: number) { try { localStorage.removeItem(key(slot)); } catch { /* nothing to be done */ } }
 export const newest = () => SLOTS.map(load).filter((g): g is Game => !!g).sort((a, b) => b.saved - a.saved)[0] ?? null;
 /** a battle is over: who comes home, and with what */

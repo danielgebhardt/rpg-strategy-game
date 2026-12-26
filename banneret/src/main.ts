@@ -4,8 +4,16 @@ import { Fight } from './game/fight.ts';
 import { Campaign } from './game/campaign.ts';
 import { hero, start } from './rules/setup.ts';
 import { CAST } from './story/cast.ts';
+import { ask } from './ui/ask.ts';
+import { onTrouble } from './game/save.ts';
+if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => {}));
 const app = new App(), q = new URLSearchParams(location.search);
 (window as unknown as { __bn: unknown }).__bn = { app };
+// something nobody thought of: say so, and offer the way back to the last thing that was kept
+let fell = false; const oops = (e: unknown) => { console.error(e); if (fell || app.manual) return; fell = true; void ask(app, 'Something went wrong. Your game is safe: it was saved a moment ago.', 'Load it again', 'Go on').then((ok) => { fell = false; if (ok) location.reload(); }); };
+window.addEventListener('error', (e) => oops(e.error ?? e.message)); window.addEventListener('unhandledrejection', (e) => oops(e.reason));
+// a full or forbidden storage is told once, not found out later
+onTrouble(() => void ask(app, 'This browser won\'t let the game save. If you close it now, your progress since the last save is lost.', 'All right', 'Go on'));
 await Promise.all([document.fonts.load('600 20px "Grenze Gotisch"'), document.fonts.load('700 15px "Alegreya Sans"')]);
 if ((window as unknown as { __manual?: boolean }).__manual) app.manual = true;
 if (q.has('map')) await bench();

@@ -12,6 +12,7 @@ import { shopPage } from '../ui/pages.ts';
 import { campMenu, companyPage, friendsPage, prepare, talksOpen } from '../ui/camp.ts';
 import { quotes } from '../ui/dom.ts';
 import { keep } from './save.ts';
+import { teach } from '../ui/teach.ts';
 
 const LANDDEF: Def = { id: 'world', no: '', name: '', place: '', rows: LAND, marks: [], foes: {}, goal: { kind: 'rout' }, goalText: '', start: {}, mood: 'day', song: 'road' };
 const FLAG = ['.oooooo.', 'oaaaabbo', 'oaaaaabo', 'oaaaabo.', 'oaaaaabo', 'oaaaabbo', 'oooooo..', 'op......', 'op......', 'op......', 'op......', 'op......', 'op......', 'oo......'];
@@ -51,7 +52,7 @@ export class Atlas implements Scene {
   private async travel(to: Place) {
     if (to === this.at) return; this.walking = true; this.paint(); const w = this.way(this.at, to), p = [...this.view.pieces.values()][0]!; if (w.length > 1) await p.walk(w); this.at = to; this.g.at = to.id; this.walking = false; keep(this.g);
   }
-  choose(): Promise<Pick> { const n = nextOf(this.g.done); void this.app.fade(0, 0.5); if (n) void this.app.wait(0.5).then(() => { this.sel = n; this.view.look(...n.at); this.paint(); }); else this.paint(); return new Promise((r) => { this.done = r; }); }
+  choose(): Promise<Pick> { const n = nextOf(this.g.done); void this.app.fade(0, 0.5); if (n) void this.app.wait(0.5).then(() => { this.sel = n; this.view.look(...n.at); this.paint(); return this.app.wait(0.8); }).then(() => teach(this.app, 'wear')).then(() => (this.g.done.length > 1 ? teach(this.app, 'friends') : undefined)); else this.paint(); return new Promise((r) => { this.done = r; }); }
   private end(p: Pick) { this.done(p); }
   private paint() {
     const g = this.g, p = this.sel, d = p.battle && !g.done.includes(p.battle) ? BATTLES[p.battle]! : null, shut = this.walking, talks = talksOpen(g).length;

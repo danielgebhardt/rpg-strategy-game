@@ -145,3 +145,7 @@ em.st { font-style: normal; font-size: 13px; padding: 1px 7px 2px; border-radius
 
 /* held sideways there is room for two columns */
 .wide .page:has(.cards), .wide .page:has(.pals) { width: min(800px, 100%); } .wide .list.cards, .wide .list.pals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+
+.veil.low { align-items: flex-end; padding-bottom: calc(18px + var(--sb)); background: linear-gradient(#0a081440, #0a0814b0); } .veil.high { align-items: flex-start; padding-top: calc(70px + var(--st)); background: linear-gradient(#0a0814b0, #0a081430 62%); } .wide .veil.low { align-items: center; } .wide .veil.high { justify-content: flex-start; padding-left: 6vw; }
+.lesson, .lesson p { color: #e9e3f2; } .lesson b { color: var(--gold2); } .lesson { text-align: left; padding: 16px 18px 14px; font-size: 18px; } .lesson h3 { display: flex; align-items: center; gap: 9px; font: 600 25px/1 var(--big); color: var(--gold2); margin: 0 0 11px; } .lesson h3 .sign { width: 24px; height: 24px; } .lesson p { margin-bottom: 10px; } .lesson .keys { margin-top: 14px; }
+.wheel { display: flex; align-items: center; gap: 10px; color: #cfc7e2; } .wheel .icon { width: 30px; height: 30px; } .keysof { display: flex; gap: 18px; } .swatch { display: inline-flex; align-items: center; gap: 8px; } .swatch i { width: 22px; height: 22px; border-radius: 3px; box-shadow: 0 0 0 1px #0d0b1c; } .swatch i.blue { background: #5a93e8; } .swatch i.red { background: #e0594f; }

@@ -17,6 +17,7 @@ import { clearArenas, duel } from './duel.ts';
 import { DZ } from '../gfx/stage.ts';
 import { Fx } from './fx.ts';
 import { talk } from './talk.ts';
+import { teach } from '../ui/teach.ts';
 import { gained, levelUp, notice } from '../ui/notes.ts';
 import { itemsPage, shopPage, tradePage } from '../ui/pages.ts';
 
@@ -131,7 +132,8 @@ export class Fight implements Scene {
     for (const n of news) { const u = R.byId(b, n.id)!; await this.view.show(u.x, u.y); if (n.heal) this.fx.heal(this.at(u)), sfx('heal'); this.fx.number(this.at(u), String(n.heal ?? n.hurt), n.heal ? 'heal' : 'hurt'); await this.app.wait(0.55); }
     if (side === 'player') {
       for (const a of arrivals(b, 'player', this.co)) { await this.arrive(a); }
-      this.keep(b); this.idle();
+      this.keep(b); if (b.turn === 2) await teach(this.app, 'danger'); else if (b.turn === 3) await teach(this.app, 'ground');
+      this.idle();
     } else { for (const a of side === 'enemy' ? arrivals(b, 'enemy') : []) await this.arrive(a); await this.others(); }
   }
   private async arrive(a: { units: Unit[]; note?: string; scene?: string }) {
@@ -273,7 +275,7 @@ export class Fight implements Scene {
   /** what somebody could do next turn */
   private reachOf(u: Unit) { const m = new Map<number, Tint>(); for (const k of threat(this.b, u)) m.set(k, 'hit'); if (u.ai !== 'hold' && u.ai !== 'none') for (const k of R.reach(this.b, { ...u, spent: 0 } as Unit).stop.keys()) m.set(k, 'move'); this.light(m); }
   private pick(u: Unit, canto = false) {
-    sfx('pick'); this.state = 'picked';
+    sfx('pick'); this.state = 'picked'; if (!canto) void teach(this.app, 'move');
     const { stop, all } = R.reach(this.b, u), foes = new Set<string>(), friends = new Set<string>(), m = new Map<number, Tint>(), ws = canto ? [] : R.weapons(u), st = canto ? [] : R.staves(u);
     for (const k of stop.keys()) { const [x, y] = R.unkey(this.b, k); for (const w of ws) this.around(x, y, R.item(w).range!, (q) => { if (!stop.has(q)) m.set(q, 'hit'); }); if (!ws.length) for (const s of st) this.around(x, y, R.item(s).range!, (q) => { if (!stop.has(q) && !m.has(q)) m.set(q, 'help'); }); }
     for (const v of this.b.units) { if (v.hp <= 0 || v.carriedBy) continue; const at = (r: [number, number]) => [...stop.keys()].some((k) => { const [x, y] = R.unkey(this.b, k), n = R.dist({ x, y }, v); return n >= r[0] && n <= r[1]; }); if (R.foes(u, v) && ws.some((w) => at(R.item(w).range!))) foes.add(v.id); if (v !== u && !R.foes(u, v) && st.some((s) => R.canHelp(s, v) && at(R.item(s).range!))) friends.add(v.id); }
@@ -355,7 +357,7 @@ export class Fight implements Scene {
     if (d.shops?.[here]) push('shop', c === 'a' ? 'Armory' : 'Shop', () => { shopPage(this.app, b, u, d.shops![here]!, (bought) => { if (bought) this.left = true; this.toMenu(); }); });
     const rob = near.beside.filter((v) => R.canSteal(u, v)); if (rob.length) push('steal', 'Steal', () => this.toAim(rob[0]!, 'steal', rob));
     if (u.carries) { if (this.dropSpots(u).length) push('drop', 'Set down', () => { this.state = 'drop'; this.light(new Map(this.dropSpots(u).map(([x, y]) => [R.key(b, x, y), 'help']))); this.panel(el('div', 'card tip', el('b', 'name', 'Set down'), el('span', {}, `Tap where ${R.byId(b, u.carries!)!.name} should stand.`)), el('div', 'keys', button([sign('back'), 'Back'], () => this.toMenu(), { sound: 'back' }))); }); }
-    else { const lift = near.beside.filter((v) => R.canRescue(u, v) && v.side !== 'enemy'); if (lift.length) push('rescue', 'Rescue', () => void this.lift(lift)); }
+    else { const lift = near.beside.filter((v) => R.canRescue(u, v) && v.side !== 'enemy'); if (lift.length) push('rescue', 'Rescue', () => void teach(this.app, 'rescue').then(() => this.lift(lift))); }
     if (u.items.length) push('item', 'Items', () => { itemsPage(this.app, b, u, { used: (say) => { this.left = true; this.view.pieces.get(u.id)!.arm(); void this.drank(u, say); }, back: () => { this.view.pieces.get(u.id)!.arm(); this.toMenu(); } }); });
     const mates = near.beside.filter((v) => v.side === 'player' && !v.carriedBy); if (mates.length) push('trade', 'Trade', () => { tradePage(this.app, u, mates, (did) => { if (did) this.left = true; for (const v of [u, ...mates]) this.view.pieces.get(v.id)?.arm(); this.toMenu(); }); });
     push('wait', 'Wait', () => void this.rest(true));
@@ -365,6 +367,7 @@ export class Fight implements Scene {
   private toAim(d: Unit, kind: 'attack' | 'staff' | 'steal', list: Unit[], w?: Carried) {
     const u = this.plan!.u, n = R.dist(u, d), can = kind === 'attack' ? R.weapons(u).filter((c) => R.inRange(R.item(c), n)) : kind === 'staff' ? R.staves(u).filter((c) => R.inRange(R.item(c), n) && R.canHelp(c, d)) : [];
     this.aim = { d, kind, list, w: w ?? can[0]! }; this.state = 'aim'; sfx('open'); this.showAim();
+    if (kind === 'attack') void teach(this.app, 'odds').then(() => { const o = R.forecast(this.b, u, this.aim?.w ?? can[0]!, d); if (o.a.tri && this.state === 'aim') return teach(this.app, 'wheel'); });
   }
   private showAim() {
     const A = this.aim!, u = this.plan!.u, b = this.b, d = A.d, n = R.dist(u, d); this.watched = d.id;
