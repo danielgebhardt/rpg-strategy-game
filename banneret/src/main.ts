@@ -11,5 +11,6 @@ const id = q.get('map') ?? 'p0', b = start(id, co, null, 5);
 const f = new Fight(app, b, co, () => {}, () => {}); (window as unknown as { __bn: Record<string, unknown> }).__bn.fight = f;
 if ((window as unknown as { __manual?: boolean }).__manual) app.manual = true;
 if (q.has('duel')) { const { fight, forecast } = await import('./rules/battle.ts'); const { duel } = await import('./game/duel.ts'); (window as unknown as { __bn: Record<string, unknown> }).__bn.bout = async (x: string, y: string, g: string, w?: string, seed?: number) => { const who = (n: string) => b.units.find((u) => u.id === n || u.name === n) ?? (CAST[n] ? hero(n) : null) ?? b.units.find((u) => u.side !== 'player')!, A = who(x), D = who(y); if (seed) b.seed = seed; const W = w ? { id: w, uses: 9 } : A.items[0]!; if (w) A.items.unshift(W); D.x = 0; D.y = 0; A.x = 0; A.y = (await import('./rules/data.ts')).ITEMS[W.id]!.range![1]; const a = structuredClone(A), d = structuredClone(D), odds = forecast(b, A, W, D); void duel(app, f, { a, d, f: fight(b, A, W, D), odds, ground: [g, g] }); }; app.stage.fade = 0; }
+else if (q.has('scene')) { const { talk } = await import('./game/talk.ts'); void talk(app, q.get('scene')!); }
 else void f.run(!q.has('mid'));
 (window as unknown as { __bn: Record<string, unknown> }).__bn.ready = true;
