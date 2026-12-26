@@ -279,7 +279,7 @@ function voice(c: AudioContext, inst: Inst, f: number, t: number, len: number, v
       low.frequency.setValueAtTime(f * 2, t);
       low.frequency.linearRampToValueAtTime(f * (4.2 + 2.4 * v), t + 0.05);
       low.frequency.setTargetAtTime(f * 3.6, t + 0.06, 0.2);
-      const g = env(c, t, 0.022, 0.15 * v, 0.25, 0.72, t + len * 0.9, 0.07);
+      const g = env(c, t, 0.022, 0.24 * v, 0.25, 0.72, t + len * 0.9, 0.07);
       const on = [osc(c, 'sawtooth', f, t, end, -4), osc(c, 'sawtooth', f, t, end, 4)];
       if (len > 0.5) shake(c, on, f, t, end, 5.4, 0.005);
       for (const o of on) o.connect(low);
@@ -296,7 +296,7 @@ function voice(c: AudioContext, inst: Inst, f: number, t: number, len: number, v
       o.stop(end);
       if (len > 0.3) shake(c, [o], f, t, end, 5.8, 0.006);
       low.frequency.value = 3400;
-      const g = env(c, t, 0.012, 0.13 * v, 0.2, 0.7, t + len * 0.9, 0.05);
+      const g = env(c, t, 0.012, 0.36 * v, 0.2, 0.7, t + len * 0.9, 0.05);
       o.connect(low).connect(g).connect(to);
       return;
     }
@@ -304,7 +304,7 @@ function voice(c: AudioContext, inst: Inst, f: number, t: number, len: number, v
       const end = t + len + 0.3;
       low.frequency.setValueAtTime(900, t);
       low.frequency.setTargetAtTime(420, t, 0.08);
-      const g = env(c, t, 0.012, 0.36 * v, 0.35, 0.5, t + len * 0.9, 0.07);
+      const g = env(c, t, 0.012, 0.21 * v, 0.35, 0.5, t + len * 0.9, 0.07);
       osc(c, 'triangle', f, t, end).connect(low);
       osc(c, 'sawtooth', f, t, end, 4).connect(low);
       low.connect(g).connect(to);
@@ -546,4 +546,13 @@ const SFX: Record<Sound, () => unknown> = {
 export function sfx(name: Sound) {
   if (!ctx || ctx.state !== 'running' || vol.sound <= 0) return;
   SFX[name]?.();
+}
+/** a song worked out at once instead of played, to measure and compare (tools/hear.ts) */
+export async function render(name: string, secs: number, only?: number): Promise<AudioBuffer> {
+  const song = SONGS[name]!, c = new OfflineAudioContext(2, Math.round(secs * 22050), 22050) as unknown as AudioContext, had = noise;
+  noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; plucks.clear(); wave = null;
+  const out = c.createGain(); out.gain.value = song.vol ?? 1; out.connect(c.destination); const wet = c.createGain(); wet.gain.value = song.vol ?? 1; wet.connect(echo(c, 2.3, 3, 0.5, c.destination));
+  const step = 60 / song.bpm / 2, parts = song.parts.map((p) => ({ ...p, ...parse(p.notes) }));
+  parts.forEach((p, k) => { if (only !== undefined && only !== k) return; const s = seat(c, p.inst, p.vol ?? 1, out, wet); for (let turn = 0; turn * p.len * step < secs && (!song.once || !turn); turn++) for (const n of p.notes) { const t = (turn * p.len + n.at) * step + 0.02; if (t > secs) break; for (const w of n.what) if (p.inst === 'drum') drum(c, w, t, n.v, s); else voice(c, p.inst, hz(w), t, n.len * step, n.v / Math.sqrt(n.what.length), s); } });
+  const b = await (c as unknown as OfflineAudioContext).startRendering(); noise = had; plucks.clear(); wave = null; return b;
 }

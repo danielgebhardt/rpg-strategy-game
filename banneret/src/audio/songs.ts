@@ -141,7 +141,7 @@ export const SONGS: Record<string, Song> = {
     { inst: 'bass', vol: 0.7, notes: chords(FIELD, 'd3', 'b:6 b:2') },
     { inst: 'drum', vol: 0.6, notes: all(rest(160), times(16, 'k:4 k:3 k:1')) },
   ] },
-  home: { bpm: 88, vol: 1.15, parts: [
+  home: { bpm: 88, vol: 1.5, parts: [
     { inst: 'reed', vol: 0.75, notes: all(rest(32), HOME_1, HOME_2, rest(64), HOME_2) },
     { inst: 'viol', vol: 0.8, notes: all(rest(32), rest(128), HOME_B, rest(64)) },
     { inst: 'lute', vol: 1, notes: chords(HOME, 'd4', WAVE) },
@@ -166,7 +166,7 @@ export const SONGS: Record<string, Song> = {
     { inst: 'bass', vol: 0.95, notes: chords(FIELD, 'd3', GALLOP) },
     { inst: 'drum', vol: 0.8, notes: all('c+k:8', rest(24), times(16, MARCH)) },
   ] },
-  foe: { bpm: 132, keep: true, parts: [
+  foe: { bpm: 132, keep: true, vol: 0.86, parts: [
     { inst: 'horn', vol: 1, notes: all(FOE_1, FOE_1, FOE_B, FOE_1) },
     { inst: 'reed', vol: 0.5, notes: all(rest(64), FOE_1, FOE_B, rest(64)) },
     { inst: 'strings', vol: 0.75, notes: chords(FOE, 'b3', '0+1+2:1 .:1 0+1+2:1 0+1+2:1 .:1 0+1+2:1 0+1+2:2') },
@@ -182,7 +182,7 @@ export const SONGS: Record<string, Song> = {
     { inst: 'bass', vol: 1, notes: chords(BOSS, 'f3', 'b:1 b:1 b:1 b:1 b:1 b:1 f:1 b:1') },
     { inst: 'drum', vol: 0.9, notes: times(18, 'k:1 h:1 s:1 k:1 k:1 h:1 s:1 h:1 | k:1 k:1 s:1 k:1 t:1 t:1 s:1 s:1') },
   ] },
-  keep: { bpm: 112, keep: true, parts: [
+  keep: { bpm: 112, keep: true, vol: 1.2, parts: [
     { inst: 'reed', vol: 0.8, notes: all(rest(32), KEEP_1, rest(64), KEEP_B, KEEP_1) },
     { inst: 'flute', vol: 0.9, notes: all(rest(32), rest(64), KEEP_1, rest(64), KEEP_1) },
     { inst: 'harp', vol: 0.7, notes: chords(KEEP, 'c4', STAB) },
