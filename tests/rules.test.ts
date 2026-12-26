@@ -141,6 +141,8 @@ describe('a stated way to lose', () => {
         if (l.kind === 'dead') {
           if (!byId(b, l.id)) b.units.push(foeUnit('miller', l.id, 3, 0, 0, 0, 'guest'));
           byId(b, l.id)!.hp = 0;
+          // some can be brought back for a while
+          if (l.grace) Object.assign(byId(b, l.id)!, { down: 1 }), (b.now = (l.grace + 1) * 10);
         } else if (l.kind === 'late') b.now = l.rounds * 10;
         else {
           // whoever is meant to get there: the foes that go for it or run for it

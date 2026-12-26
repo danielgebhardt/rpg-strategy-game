@@ -1,6 +1,6 @@
 /** What the screen shows about a battle as it stands: the words of the goal, the tiles that matter for it, and what the foes could hit next. */
-import { ATTACK, skillOf, usable } from './battle';
-import { alive, at, covers, inRange, inside, reach } from './grid';
+import { ATTACK, graceEnds, skillOf, usable } from './battle';
+import { alive, at, byId, covers, inRange, inside, reach } from './grid';
 import { newBattle, type BattleDef } from './setup';
 import { STEP, type Battle, type Unit } from './types';
 
@@ -21,6 +21,11 @@ export function wordsOf(b: Battle, d: BattleDef): { goal: string; loss: string; 
     out.goal = q.goalText ?? out.goal;
     out.loss = q.lossText ?? out.loss;
     out.music = q.music ?? out.music;
+  }
+  // somebody who must live is down, and can still be brought back
+  for (const l of b.losses) {
+    const u = l.kind === 'dead' && l.grace ? byId(b, l.id) : undefined;
+    if (u && !alive(u) && l.kind === 'dead') out.loss = `${u.name} is down. Bring ${u.name} back before the end of round ${graceEnds(b, u, l.grace!)}, or the battle is lost.`;
   }
   return out;
 }

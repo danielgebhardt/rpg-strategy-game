@@ -11,6 +11,7 @@
   `forecast` (what an order would do), `order` (the turn strip), `ai.ts` (`think`), `play.ts` (`autoTurn`), `shown.ts` (goal text, tiles to mark and foes' reach as they stand), `setup.ts` (`BattleDef` → `Battle`, story `beats`), `party.ts` (heroes, levels, gear).
   Damage is certain, only hitting is chance, and the dice are part of the battle (`rng`), so a battle taken back plays out the same if nothing changes.
   `rehearse` plays an order on a copy where every blow lands (`sure`): the preview, what comes back and the turn strip are all read from it, so a new rule shows by itself. `slide` works out a shove or a pull before it happens.
+  `named`/`letterOf` (`shown.ts`): two foes of a kind are A and B wherever a name is shown. `missedOf`: deeds that can't be managed any more. A foe whose first or last word says nothing gets a `short` name for the bar along the top.
 - `src/data/`: classes, skills, perks, items, foes, cast, words, `fields.ts` (what the letters of a map mean).
 - `src/story/`: SPOILERS. `route.ts` is the order of everything (`ROUTE`: chapters, scenes, camps, battles, joins; `SIDES`: optional battles; `SPOTS`: places on the map). `battlesN.ts` (maps are three pictures in letters: ground, heights, marks),
   `scenesN.ts` (plays in the small language of `script.ts`), `talks.ts` (camp talks), `places.ts` (camps).
@@ -20,6 +21,10 @@
 - `src/art/`: people and beasts drawn pixel by pixel, and the portraits (`portrait*.ts`), which are inked drawings in SVG (the owner's pick): a new face is a row in `SITTERS` (`portrait.ts`), its hair a row in `DOS` (`portraithair.ts`); `npx tsx tools/portraits.ts` makes contact sheets (SPOILERS). Riders, their horses and the biggest animals are in `riders.ts`: `person` with a `Seat` draws any look sitting down, between the parts of the horse. `Build.tool` draws something else in the place of a weapon. `src/gfx/`: the renderer, from Dawnshard's HD-2D look.
 - `src/game/`: `app.ts` (clock, mouse, keys), `fight.ts` (a battle as it is played), `story.ts` (walks the route: a loss goes back to the last camp of the chapter), `camp.ts`, `stage.ts` (plays scenes), `save.ts` (one autosave and three slots; `mend` puts a save right), `log.ts`, `settings.ts`. `src/ui/`: panels in HTML (`style.css`).
 - `src/audio.ts`, `src/songs.ts`: songs as notes.
+
+- `src/story/lessons.ts`: `FIRST` (the first battle, by turns) and `LATER` (each once in a game, the first time it applies, flag `taught:<id>`, two a battle at most): a new rule needs a line there and in Help.
+- While people are being placed the camera shows everyone at once (`Scene.whole`); on a phone it then goes to whoever has the turn and where they can walk (`reachable`). `npx tsx tools/seen.ts [--phone] [battle]...` lists foes hidden at the start of each battle: none may be. A finger near a useful tile counts for it (`Fight.meant`).
+  Anything that costs a turn or a strike takes two presses (Auto waits a second, a strike shows first what goes). Tiles one could walk to and be hit on are marked `risk` (stripes).
 
 - `src/data/trials.ts`: the test battles on the first page (own maps, a company made by `rules/outfit.ts`, no story, never saved), played by `src/game/trials.ts`; `npx tsx tools/sims.ts trials`, `npx tsx e2e/trials.ts`, `tools/shots.ts <dir> trial:<n>`.
 - `src/story/live.ts`: `LIVE` is the last chapter the game shows. Chapter 5 is only an outline (`SPOILERS-story.md`).
@@ -36,7 +41,10 @@
 - The ground has to matter: `npx tsx tools/ground.ts` counts the ledges and the water on each map. Height is worth 8% a step (up to four), being pushed down two steps or more is a fall (`LEDGE`, `fallOf` in `battle.ts`). A deed that asks for a fall needs a map with ledges.
 - Saves: a battle in the middle goes through `mendBattle` (`save.ts`) wherever it is read, so a new field of `Battle` or `Unit` needs a default there. A save that can't be read is copied to `ninthbridge.damaged.<slot>.v1` before it is written over; an error in a battle ends in `Fight.fail`, never in a picture that stands still.
 - Saves: never rename a shipped flag, battle id, hero id or item id. `step` in a save is an index into `ROUTE`: never put a new step before a shipped one. The next chapter's steps take the place of the last one (the camp to `next`).
-- A battle is fought at its own level, or one under the company's if that is higher (`levelFor`), so side battles never make the story too easy. Its deeds and what it gives count once.
+- A battle is fought at its own level plus half of the levels the company is ahead (`levelFor`), so training pays a little and side battles don't make the story too easy. Whoever stays behind keeps within two levels of the others (`BEHIND`, `settle`), and somebody who has to fight alone (`alone`) is lifted to their level first (`fair` in `story.ts`). Its deeds and what it gives count once.
+
+- Fair fights (`tests/fair.test.ts`): a foe's blow that isn't announced (`wait`) takes at most three quarters of somebody's full health (`SUDDEN` in `calc`), foes look for somebody else once blows have taken a good part of a person's health since that person's last turn (`spared` in `ai.ts`, `Unit.piled`; by health and not by hits, so that a shield still draws the blows),
+  one of the company who joins in the middle acts next, and one who must not be lost can be brought back for two rounds (`grace` of a `Loss`; guests have none). Any other cap or bonus on damage goes into `calc` too, or the previews are wrong.
 
 ## Checks
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
