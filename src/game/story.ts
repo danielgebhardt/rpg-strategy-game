@@ -13,7 +13,7 @@ import { Fight } from './fight';
 import { playTrial } from './trials';
 import { Camp } from './camp';
 import { fade, Player } from './stage';
-import { flag, give, has, write, type Game } from './save';
+import { flag, give, has, mendBattle, write, type Game } from './save';
 import { askPromotion, settle, showResults } from '../ui/results';
 import { openMap, type Node } from '../ui/worldmap';
 import { pending } from '../ui/saves';
@@ -71,6 +71,11 @@ export class Story {
   /** Plays on from wherever a game stands. Resolves to a game to go on with instead, or null for the title. */
   private async play(g: Game): Promise<Game | null> {
     for (;;) {
+      if (g.broken !== undefined) {
+        delete g.broken;
+        await this.sorry(g);
+        continue;
+      }
       if (g.fight && !BATTLES.some((b) => b.id === g.fight!.id)) delete g.fight;
       if (g.fight) {
         const id = g.fight.id;
@@ -131,6 +136,14 @@ export class Story {
     g.step = i;
     return true;
   }
+  /** A battle that can't go on is dropped; everything before it is still there. */
+  private async sorry(g: Game) {
+    delete g.fight;
+    if (ROUTE[g.step]?.k === 'battle') this.toCamp(g);
+    this.keep(g);
+    await fade(false, 1);
+    await ask('This battle can’t be opened', 'Something in the save of this battle can’t be read, so it has to be fought again from the start. Everything before it is safe.', ['All right'], true);
+  }
   private join(g: Game, who: string) {
     if (g.party.some((p) => p.id === who)) return;
     const up = g.party.filter((p) => !p.lost);
@@ -187,20 +200,38 @@ export class Story {
     for (;;) {
       await fade(true, 1);
       const bag = Object.fromEntries(Object.entries(g.bag).filter(([k]) => !GEARS[k]));
-      const f = new Fight(app.scene, app.ui, app.talk, {
-        def, party: g.party, bag, resume: from ? { b: from.b, book: from.book } : undefined, lessons: def.id === 'bridge' && !again ? LESSONS : undefined,
-        keep: (b, book) => {
-          g.fight = { id: def.id, b, book };
-          this.keep(g);
-        },
-        struck: () => void g.strikes++,
-      });
+      let f: Fight;
+      try {
+        f = new Fight(app.scene, app.ui, app.talk, {
+          def, party: g.party, bag, resume: from ? { b: from.b, book: from.book } : undefined, lessons: def.id === 'bridge' && !again ? LESSONS : undefined,
+          keep: (b, book) => {
+            g.fight = { id: def.id, b, book };
+            this.keep(g);
+          },
+          struck: () => void g.strikes++,
+        });
+      } catch (e) {
+        // what is kept of it can't even be shown
+        console.error(e);
+        for (const q of app.ui.querySelectorAll('.hud, .lesson')) q.remove();
+        app.scene.battle = false;
+        await this.sorry(g);
+        return 'left';
+      }
       app.fight = f;
       app.scene.zoom = phone() ? 1.4 : 1;
       await fade(false, 350);
       const e = await f.run();
       from = undefined;
       delete g.fight;
+      if (e.how === 'broken') {
+        // back to the last turn that was written down, or out of it
+        const i = f.book.map((q) => !!q.snap).lastIndexOf(true);
+        const b = i >= 0 ? mendBattle(JSON.parse(f.book[i].snap!)) : null;
+        const book = f.book.slice(0, i);
+        const n = await ask('Something went wrong', 'The battle can’t go on from here. That is a mistake in the game, not one of yours.', b ? ['Go back to the last turn', 'Leave the battle'] : ['Leave the battle'], true);
+        if (b && n === 0) g.fight = from = { id: def.id, b, book };
+      }
       if (e.how === 'won') {
         playMusic('victory');
         const out = settle(g, def, e.b);
@@ -213,7 +244,7 @@ export class Story {
       app.fight = null;
       f.dispose();
       Win.closeAll();
-      if (e.how === 'again') continue;
+      if (e.how === 'again' || from) continue;
       this.keep(g);
       return e.how === 'won' ? 'won' : 'left';
     }

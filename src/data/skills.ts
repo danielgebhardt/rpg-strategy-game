@@ -147,7 +147,6 @@ const DATA: Record<string, Omit<Skill, 'id'>> = {
   // ------------------------------------------------------------------ foes
   f_cleave: blow({ name: 'Cleave', desc: '', mp: 0, weapon: false, shape: wide, power: 0.95, look: 'sweep' }),
   f_shove: blow({ name: 'Shove', desc: '', mp: 4, power: 0.7, push: 2, look: 'bash' }),
-  f_bolt: spell({ name: 'Crossbow', desc: '', mp: 0, kind: 'phys', range: [2, 4], power: 1, look: 'arrow' }),
   f_aimed: blow({ name: 'Aimed Shot', desc: '', mp: 5, power: 1.4, wait: 3, sure: true, look: 'arrow' }),
   f_firearrow: blow({ name: 'Fire Arrow', desc: '', mp: 4, power: 0.85, elem: 'fire', look: 'firearrow' }),
   f_mend: spell({ name: 'Field Dressing', desc: '', mp: 5, kind: 'heal', on: 'ally', range: [0, 3], power: 0.8, look: 'heal' }),

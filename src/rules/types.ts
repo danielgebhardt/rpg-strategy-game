@@ -252,6 +252,8 @@ export interface Battle {
   tally: Record<string, number>;
   bag: Record<string, number>;
   rng: number;
+  /** only in a copy to try things out in: every blow lands */
+  sure?: boolean;
   over: null | 'won' | 'lost';
   /** where runners run to */
   flee?: string;
@@ -285,6 +287,10 @@ export interface Hit {
   notes: string[];
   give: StatusId[];
   pushTo?: [number, number];
+  /** what a shove ends against: someone's id, or 'wall' */
+  into?: string;
+  /** what comes on top: the river, a fall, running into something */
+  also?: { how: string; amount: number }[];
   flank?: { by: string; amount: number }[];
 }
 
@@ -311,6 +317,8 @@ export type Ev =
   | { t: 'swap'; a: string; b: string }
   | { t: 'st'; id: string; st: StatusId; on: boolean }
   | { t: 'tile'; x: number; y: number; id: Tile['id'] | null }
+  /** a trap is burned up, or frozen over */
+  | { t: 'ruin'; x: number; y: number }
   | { t: 'obj'; x: number; y: number; o: Obj | null; bang?: boolean }
   | { t: 'z'; tiles: [number, number][]; water?: boolean }
   | { t: 'wind'; id: string; skill: string; tiles: [number, number][] }

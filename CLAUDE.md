@@ -10,6 +10,7 @@
 - `src/rules/`: the battle, pure (no drawing): `types.ts` (a `Battle` is plain JSON), `grid.ts` (walking, ranges, shapes), `battle.ts` (`advance` the clock, `move`, `act`, `end`; each returns events `Ev`),
   `forecast` (what an order would do), `order` (the turn strip), `ai.ts` (`think`), `play.ts` (`autoTurn`), `shown.ts` (goal text, tiles to mark and foes' reach as they stand), `setup.ts` (`BattleDef` → `Battle`, story `beats`), `party.ts` (heroes, levels, gear).
   Damage is certain, only hitting is chance, and the dice are part of the battle (`rng`), so a battle taken back plays out the same if nothing changes.
+  `rehearse` plays an order on a copy where every blow lands (`sure`): the preview, what comes back and the turn strip are all read from it, so a new rule shows by itself. `slide` works out a shove or a pull before it happens.
 - `src/data/`: classes, skills, perks, items, foes, cast, words, `fields.ts` (what the letters of a map mean).
 - `src/story/`: SPOILERS. `route.ts` is the order of everything (`ROUTE`: chapters, scenes, camps, battles, joins; `SIDES`: optional battles; `SPOTS`: places on the map). `battlesN.ts` (maps are three pictures in letters: ground, heights, marks),
   `scenesN.ts` (plays in the small language of `script.ts`), `talks.ts` (camp talks), `places.ts` (camps).
@@ -33,6 +34,7 @@
 - Permanent losses are chosen at New Game and locked. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
 - Bosses: little health, different mechanics each, a hint before the battle and none during it, a visible sign when something about them changes. Charms change a rule and never just add a number.
 - The ground has to matter: `npx tsx tools/ground.ts` counts the ledges and the water on each map. Height is worth 8% a step (up to four), being pushed down two steps or more is a fall (`LEDGE`, `fallOf` in `battle.ts`). A deed that asks for a fall needs a map with ledges.
+- Saves: a battle in the middle goes through `mendBattle` (`save.ts`) wherever it is read, so a new field of `Battle` or `Unit` needs a default there. A save that can't be read is copied to `ninthbridge.damaged.<slot>.v1` before it is written over; an error in a battle ends in `Fight.fail`, never in a picture that stands still.
 - Saves: never rename a shipped flag, battle id, hero id or item id. `step` in a save is an index into `ROUTE`: never put a new step before a shipped one. The next chapter's steps take the place of the last one (the camp to `next`).
 - A battle is fought at its own level plus half of the levels the company is ahead (`levelFor`), so training pays a little and side battles don't make the story too easy. Whoever stays behind keeps within two levels of the others (`BEHIND`, `settle`), and somebody who has to fight alone (`alone`) is lifted to their level first (`fair` in `story.ts`). Its deeds and what it gives count once.
 
@@ -41,6 +43,7 @@
 
 ## Checks
 - `npm test`: maps (sizes, everyone on solid ground and within reach), data, rules, balance by simulated battles (`tests/sim.ts`; `npx tsx tools/sims.ts [battle] [level]`).
+- `tests/rules.test.ts` gives random legal orders in every battle and compares each with its preview (`GAMES=12` for a longer run). `npx tsx e2e/kept.ts [file]` opens battles kept by older versions (`e2e/kept/`) and plays them to the end. `tools/aim.ts` takes pictures of a preview.
 - `npx vite build`, then `npx tsx e2e/play.ts` (plays in a browser), `npx tsx tools/look.ts <dir>` (pictures of a battle), `tools/people.ts` and `tools/beasts.ts` (contact sheets). `npx tsx tools/stand.ts <out.png> <look>...` stands any looks on a field at the size they have in a battle.
 - `npx tsx e2e/phone.ts [n] [--size=740x330] [--shots=<dir>]` plays a test battle by touch and checks that everything fits and can be pressed.
 - `npx tsx tools/plan.ts <battle|trial> [level] [talents 0|1] [runs]` plays a battle with a player who thinks a turn ahead: it should win nearly always, at 45 to 75% health at the worst moment. `sims.ts` (Auto) plays much worse, about like somebody new to the game, and it should win most of the time too, at the level a company really arrives at (`tools/campaign.ts 0`). `ease` in a `BattleDef` makes its foes weaker without touching the map. `npx tsx tools/first.ts` shows how the frailest hero fares in the first two rounds from every starting tile.

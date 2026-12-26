@@ -1,12 +1,12 @@
 /** A battle as it is played: turns the player's clicks and keys into orders, and lets the rules and the screen do the rest. */
-import { act, advance, canUndo, COST, forecast, LEDGE, legal, move, mpOf, end, order, skillOf, undo, usable, whatIf } from '../rules/battle';
+import { act, advance, canUndo, COST, forecast, legal, move, mpOf, end, order, rehearse, skillOf, undo, usable } from '../rules/battle';
 import { facing } from '../rules/ai';
-import { alive, at, byId, covers, dirTo, dist, footing, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
+import { alive, at, byId, covers, dirTo, dist, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
 import { autoTurn } from '../rules/play';
 import { placesOf, threat, wordsOf, type Place } from '../rules/shown';
 import type { Hero } from '../rules/party';
-import { STEP, type Battle, type Dir, type Ev, type Hit, type Skill, type Unit } from '../rules/types';
+import { STEP, type Battle, type Dir, type Ev, type Skill, type Unit } from '../rules/types';
 import { THINGS } from '../data/items';
 import { skillTip } from '../data/facts';
 import { GROUND, GROUND_NOTE, OBJ, DIRS } from '../data/words';
@@ -17,7 +17,7 @@ import { Playback } from '../view/playback';
 import type { Scene } from '../view/scene';
 import { faceUrl } from '../view/figures';
 import { lookOf } from '../rules/party';
-import { Hud, type Command } from '../ui/hud';
+import { Hud, leftOf, type Command } from '../ui/hud';
 import { button, h, img, set } from '../ui/dom';
 import { ask, Win } from '../ui/window';
 import type { Talk } from '../ui/talk';
@@ -27,6 +27,7 @@ import { phone, said, touch } from '../ui/touch';
 import { playMusic, sfx } from '../audio';
 import { saveSettings, settings } from './settings';
 import { writeDown } from './log';
+import { mendBattle } from './save';
 import { openSettings, openHelp } from '../ui/pages';
 
 export interface Entry {
@@ -51,7 +52,8 @@ export interface FightOpts {
   struck?: () => void;
   lessons?: { at: number; title: string; text: string; finger?: string }[];
 }
-export type FightEnd = { how: 'won' | 'again' | 'leave'; b: Battle };
+/** `broken`: something went wrong, and the battle can't go on from here */
+export type FightEnd = { how: 'won' | 'again' | 'leave' | 'broken'; b: Battle };
 
 interface Aim {
   skill: string;
@@ -157,10 +159,16 @@ export class Fight {
     this.toolbar();
     this.aims();
     const out = new Promise<FightEnd>((r) => (this.finish = r));
-    void this.loop();
+    this.loop().catch((e) => this.fail(e));
     const e = await out;
     this.dead = true;
     return e;
+  }
+  /** Something went wrong. Rather than a picture that stands still, the battle ends here, and the story sees what can be saved of it. */
+  fail(e: unknown) {
+    if (this.dead) return;
+    console.error(e);
+    this.end('broken');
   }
   private async loop() {
     if (!this.o.resume) await this.deploy();
@@ -277,7 +285,9 @@ export class Fight {
     const e = this.book[i];
     if (!e?.snap || this.b.strikes <= 0) return false;
     const left = this.b.strikes - 1;
-    this.b = JSON.parse(e.snap) as Battle;
+    const was = mendBattle(JSON.parse(e.snap));
+    if (!was) return false;
+    this.b = was;
     this.b.strikes = left;
     this.book.length = i;
     // earlier turns remember the strike too
@@ -571,39 +581,24 @@ export class Fight {
     over.path(path);
     if (walks) [u.x, u.y, u.moved] = [...a.stand, path.length];
     const tiles = s.leap ? [[a.x, a.y] as [number, number]] : covers(b, s.shape, a.x, a.y, u.x, u.y);
-    const hits = s.leap ? whatIf(b, u, s, a.x, a.y) : forecast(b, u, s, a.x, a.y);
-    const wash = (q: Hit) => {
-      if (!q.pushTo) return null;
-      const t = byId(b, q.id)!;
-      const [x, y] = q.pushTo;
-      const drop = b.field.z[at(b.field, t.x, t.y)] - b.field.z[at(b.field, x, y)];
-      return !footing(b.field, x, y, t) ? 'pushed into the river' : drop >= LEDGE ? 'pushed off the ledge' : b.field.fx[at(b.field, x, y)]?.id === 'fire' ? 'pushed into the fire' : 'pushed';
-    };
-    const push = hits.map((q) => q.pushTo).filter((q): q is [number, number] => !!q);
     [u.x, u.y] = [x0, y0];
     u.moved = m0;
+    // played on a copy, so what is shown is what will happen
+    const { hits, back, after } = rehearse(b, u.id, a.skill, a.x, a.y, a.stand);
+    const push = hits.map((q) => q.pushTo).filter((q): q is [number, number] => !!q);
     over.show(s.kind === 'heal' || s.kind === 'aid' ? 'help' : 'aim', tiles);
     if (push.length) over.show('goal', push);
     const locked = this.lock === a;
     const first = hits[0] ? byId(b, hits[0].id)! : null;
-    const extra = hud.forecast(b, hits, wash);
+    const extra = [...hud.forecast(b, hits, u, !!s.pull), ...hud.answers(b, back, u)];
     const o = b.field.o[at(b.field, a.x, a.y)];
     if (!hits.length) extra.push(h('p', 'about', s.wait ? 'Nobody is there now.' : o && OBJ[o] ? OBJ[o]! : s.leap ? 'Lands without hitting anyone.' : ''));
     if (s.wait) extra.push(h('p', 'slow', 'Slow: it lands where it is aimed when its turn comes along the top.'));
     extra.push(h('div', 'exec', locked ? button('btn main', () => void this.go(), `${s.id === 'attack' ? 'Attack' : s.name}`, h('kbd', '', 'Enter')) : h('small', '', settings.confirm ? 'Click to choose' : 'Click to go ahead')));
-    const next = hits[0] && hits[0].amount ? hits[0] : null;
-    hud.card(hud.other, first ?? u, { hit: hits[0], next: next && first ? Math.max(0, Math.min(first.mhp, first.hp - next.amount - (next.flank?.reduce((p, q) => p + q.amount, 0) ?? 0))) : undefined, extra });
+    const next = hits[0] && (hits[0].amount || hits[0].also) ? hits[0] : null;
+    hud.card(hud.other, first ?? u, { hit: hits[0], next: next && first ? leftOf(first, next) : undefined, extra });
     // the turn order as it would be
-    const c: Battle = { ...b, units: b.units.map((q) => ({ ...q, st: [...q.st] })), pending: [...b.pending] };
-    for (const q of hits) {
-      const t = byId(c, q.id)!;
-      if (s.wait) continue;
-      if (q.fell && q.chance === 100) t.hp = 0;
-      if (s.ct && q.id !== u.id) t.ct += s.ct;
-      for (const g of q.give) if (g === 'slow' || g === 'haste') t.st.push({ id: g, turns: 2 });
-    }
-    if (s.wait) c.pending.push({ id: 'x', by: u.id, skill: s.id, x: a.x, y: a.y, at: Math.round(b.now + s.wait * (u.perks.includes('quickcast') ? 0.6 : 1)) });
-    hud.turns(c, order(c, 14, this.spend(b.moved || walks, true)), true);
+    hud.turns(after, order(after, 14, this.spend(b.moved || walks, true)), true);
   }
   /** Carries out the order that is locked in. */
   private async go() {

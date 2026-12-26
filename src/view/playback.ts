@@ -59,6 +59,17 @@ export class Playback {
         await this.tiles(lot);
         continue;
       }
+      if (evs[i].t === 'crumble' || (evs[i].t === 'shove' && (evs[i] as Ev & { t: 'shove' }).wash)) {
+        // the ground goes, and everyone who stood on it goes with it: all at once, and what the river costs them after that
+        const first = evs[i].t === 'crumble' ? [evs[i++]] : [];
+        const lot: Ev[] = [];
+        const cost: Ev[] = [];
+        for (let e = evs[i]; e && ((e.t === 'shove' && e.wash) || (e.t === 'dmg' && e.how === 'river')); e = evs[++i]) (e.t === 'dmg' ? cost : lot).push(e);
+        await Promise.all([...first, ...lot].map((e) => this.one(b, e)));
+        await Promise.all(cost.map((e) => this.soft(e)));
+        this.hooks.refresh();
+        continue;
+      }
       await this.one(b, evs[i++]);
     }
     this.settle(b);
@@ -327,7 +338,6 @@ export class Playback {
       case 'crumble': {
         const [cx, cy] = [e.tiles.reduce((q, t) => q + t[0], 0) / e.tiles.length, e.tiles.reduce((q, t) => q + t[1], 0) / e.tiles.length];
         s.look(cx + 0.5, cy + 0.5);
-        await anim.wait(260);
         sfx('break');
         s.stage.shake(0.3, 620);
         for (const [x, y] of e.tiles) s.fx.emit(9, { x: x + 0.5, y: 1, z: y + 0.5 }, 0xb09068, { v: 1.8, up: 2.4, g: 7, life: 760, size: 0.17, glow: 1 });
@@ -401,6 +411,10 @@ export class Playback {
         q.settle();
         return anim.wait(200);
       }
+      case 'ruin':
+        sfx('break');
+        s.fx.emit(18, { x: e.x + 0.5, y: topOf(s.field, e.x, e.y) + 0.2, z: e.y + 0.5 }, 0x8a7a60, { v: 2, up: 2, g: 8, life: 560, size: 0.12, glow: 1 });
+        return anim.wait(160);
       case 'obj':
         s.rebuild();
         if (e.bang) {
