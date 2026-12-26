@@ -299,7 +299,7 @@ void main(){
     vec2 w = floor(vec2(p.x, p.z / DZ - p.y) * 16.) / 16.; float k = fbm(w * .16 + vec2(time * .035, time * .012));
     float s = smoothstep(.52, .6, k); s = floor(s * 3. + .5) / 3.; col *= mix(vec3(1.), vec3(.80, .86, .97), s * clouds);
   }
-  col += col * min(glow, vec3(1.1)) * .85 + glow * .035 * step(.12, max(col.r, max(col.g, col.b)));
+  if (kind != 4.) col += col * min(glow, vec3(1.1)) * .85 + glow * .035 * step(.12, max(col.r, max(col.g, col.b)));
   // where units can go, drawn into the ground itself
   if (marksOn > 0. && kind <= 1.) {
     vec2 q = vec2(p.x, p.z / DZ); vec2 tile = floor(q); vec4 m = texelFetch(marks, ivec2(tile), 0);

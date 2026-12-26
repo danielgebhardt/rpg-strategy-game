@@ -43,7 +43,7 @@ export class Fx {
           a *= c.a; if (a < .02) discard; o = vec4(col * a, a * (1. - k.w * (s == 7 ? 0. : 1.))); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; g.instanceCount = 0; stage.over.add(this.mesh);
   }
-  get busy() { return this.specks.length > 0 || this.digits.length > 0; }
+  get busy() { return this.specks.some((s) => s.life < 2) || this.digits.length > 0; }
   add(at: V, o: Opts = {}) {
     if (this.specks.length >= N) return; const R = () => this.rnd() - 0.5, s = o.spread ?? 0, v = o.v ?? [0, 0, 0], b = o.box ?? [0, 0, 0];
     this.specks.push({ p: new THREE.Vector3(at[0] + R() * b[0], at[1] + R() * b[1], at[2] * DZ + R() * b[2] * DZ), v: new THREE.Vector3(v[0] + R() * s * 2, v[1] + R() * s * 2, v[2] + R() * s * 1.2), g: o.g ?? 0, drag: o.drag ?? 0, age: 0, life: o.life ?? 0.5, w: o.w ?? 0.08, h: o.h ?? o.w ?? 0.08, w1: o.w1 ?? o.w ?? 0.08, h1: o.h1 ?? o.w1 ?? o.h ?? o.w ?? 0.08, rot: o.rot ?? 0, spin: o.spin ?? 0, ramp: ramp(o.ramp ?? 'light'), from: o.from ?? 5, to: o.to ?? 2, shape: SHAPE[o.shape ?? 'square'], add: o.add ?? 1, seed: this.rnd(), wait: o.wait ?? 0 });
@@ -78,6 +78,8 @@ export class Fx {
   cast(p: V, k = 1, r: Ramp = 'light') { this.flash(p, 1.9 * k, tones(r)[4]!, 0.6); this.many(18, [p[0], p[1] + 0.6 * k, p[2]], (i) => { const a = (i / 18) * 6.283, q = 0.85 * k; void q; return { v: [-Math.cos(a) * 1.7 * k, -Math.sin(a) * 1.7 * k, 0], box: [0, 0, 0], life: 0.42, wait: (i % 6) * 0.04, w: 0.08 * k, w1: 0.03 * k, ramp: r, from: 5, to: 3 }; }); this.specks.slice(-18).forEach((s, i) => { const a = (i / 18) * 6.283; s.p.x += Math.cos(a) * 0.8 * k; s.p.y += Math.sin(a) * 0.8 * k; }); this.add([p[0], p[1] + 0.05, p[2]], { shape: 'ring', w: 1.6 * k, h: 0.75 * k, w1: 0.5 * k, h1: 0.22 * k, life: 0.5, ramp: r, from: 4, to: 5 }); }
   fire(p: V, k = 1) { this.flash(p, 3 * k, '#ff9a4a', 0.9); this.many(26, p, () => ({ box: [0.7 * k, 0.1, 0.3 * k], shape: 'flame', v: [(Math.random() - 0.5) * 0.3, (0.7 + Math.random()) * k, 0], w: 0.34 * k, h: 0.62 * k, w1: 0.1 * k, h1: 0.3 * k, life: 0.4 + Math.random() * 0.3, wait: Math.random() * 0.4, ramp: 'fire', from: 4, to: 1, add: 0.35 })); this.smoke(p, 8, k); }
   smoke(p: V, n: number, k = 1, r: Ramp = 'slate') { this.many(n, [p[0], p[1] + 0.3 * k, p[2]], () => ({ box: [0.5 * k, 0.2, 0], shape: 'puff', add: 0.55, v: [(Math.random() - 0.5) * 0.5, (0.6 + Math.random() * 0.5) * k, 0], w: 0.2 * k, w1: 0.6 * k, life: 0.7 + Math.random() * 0.5, wait: 0.15 + Math.random() * 0.4, ramp: r, from: 2, to: 3 })); }
+  /** a breath of smoke from a chimney; it lives on its own and keeps nothing waiting */
+  wisp(p: V, dark = false) { this.many(dark ? 2 : 1, p, () => ({ box: [0.03, 0, 0], shape: 'puff', add: 0.8, v: [0.1 + Math.random() * 0.08, 0.26 + Math.random() * 0.1, 0], w: 0.09, w1: dark ? 0.42 : 0.3, life: 2.2 + Math.random() * 0.8, ramp: dark ? 'black' : 'cloth', from: dark ? 3 : 3, to: dark ? 2 : 4 })); }
   dust(p: V, dir: number, k = 1) { this.many(5, [p[0], p[1] + 0.06, p[2] + 0.05], () => ({ box: [0.2, 0.02, 0.1], shape: 'puff', add: 0.7, v: [dir * (0.4 + Math.random() * 0.9), 0.25 + Math.random() * 0.3, 0], drag: 2.5, w: 0.1 * k, w1: 0.3 * k, life: 0.35 + Math.random() * 0.2, ramp: 'dirt', from: 4, to: 4 })); }
   /** what a spell does where it lands; returns how long until it hurts */
   spell(p: V, id: string, k = 1): number {
@@ -116,7 +118,7 @@ export class Fx {
   over(c: CanvasRenderingContext2D, k: number, up = 1.15) {
     const s = this.stage;
     for (const d of this.digits) {
-      const z = s.zoom * (d.kind === 'crit' ? 2 : 1) + (up > 1.2 ? s.zoom : 0), [x, y] = s.screenAt(d.at[0], d.at[2], d.at[1] + up), col = { hurt: ['#ffffff', '#ffd9c2'], crit: ['#ffe066', '#ff9a3c'], heal: ['#d6ffd0', '#76e08a'], miss: ['#d3dcf5', '#9fb0da'] }[d.kind]!;
+      const z = s.zoom * (d.kind === 'crit' ? 2 : 1) + (up > 1.2 ? s.zoom * (d.kind === 'miss' ? 1 : 2) : 0), [x, y] = s.screenAt(d.at[0], d.at[2], d.at[1] + up), col = { hurt: ['#ffffff', '#ffd9c2'], crit: ['#ffe066', '#ff9a3c'], heal: ['#d6ffd0', '#76e08a'], miss: ['#d3dcf5', '#9fb0da'] }[d.kind]!;
       const w = width(d.text), X = Math.round((x * k) / s.zoom) * s.zoom - Math.round((w * z) / 2), Y = Math.round((y * k) / s.zoom) * s.zoom;
       let q = 0; [...d.text].forEach((ch, i) => { const g = GLYPH[ch] ?? GLYPH['?']!, t = Math.max(0, d.age - i * 0.045), hop = t < 0.34 ? Math.sin(Math.min(1, t / 0.34) * Math.PI) * 11 : t < 0.5 ? Math.sin(((t - 0.34) / 0.16) * Math.PI) * 3 : 0; if (t > 0 || i === 0) glyph(c, g, X + q * z, Y - Math.round(hop) * z, z, col, d.age > 0.8 ? 1 - (d.age - 0.8) / 0.15 : 1); q += g[0]!.length + 1; });
     }

@@ -89,10 +89,10 @@ class Duel implements Scene {
   tap() { this.fast = true; }
   back() { this.fast = true; return true; }
   mounts = 0; resize() { frame(this.s, this.mounts); }
-  over(c: CanvasRenderingContext2D, k: number) { this.fx.over(c, k, 1.55); }
+  over(c: CanvasRenderingContext2D, k: number) { this.fx.over(c, k, 1.95); }
 }
 /** how near the eye is, so that both fit on any screen */
-export function frame(s: Stage, mounts = 0) { const w = s.w, h = s.h, wide = w > h; s.ppt = Math.round(Math.max(56, Math.min(wide ? h / 4.6 : 104, w / (wide ? 6.5 : 4.35 + mounts * 0.72)))); s.pitch = 0.17; s.height = wide ? 0.95 : 0.75; s.cy = LINE * DZ * Math.sin(s.pitch); }
+export function frame(s: Stage, mounts = 0) { const w = s.w, h = s.h, wide = w > h; s.ppt = Math.round(Math.max(56, Math.min(wide ? h / 4.6 : 104, w / (wide ? 6.5 : 4.35 + mounts * 0.72)))); s.pitch = 0.17; s.height = wide ? 0.78 : 0.75; s.cy = LINE * DZ * Math.sin(s.pitch); }
 
 export async function duel(app: App, host: Host & Scene, q: Bout): Promise<void> {
   const s = app.stage, { a, d, f, odds } = q, c = q.ground[1], ground = host.def.ground ?? 'green';

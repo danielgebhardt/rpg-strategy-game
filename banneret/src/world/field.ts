@@ -68,6 +68,7 @@ export class Field {
           if (c === 'H') B.house(m, rnd, ...put(0.5, 0.56), this.smoke, k.snow ? 'slate' : undefined, k.snow);
           else if (c === 'T') B.fort(m, rnd, ...put(0.5, 0.5));
           else if (c === 'V') P.village(m, rnd, x - 1, up(x, y), (y - 1) * DZ, this.smoke, false);
+          else if (c === 'r') P.village(m, rnd, x - 1, up(x, y), (y - 1) * DZ, this.smoke, true);
           else if (c === 'a' || c === 'o') P.shop(m, ...put(0.5, 0.5), c, this.smoke);
           else if (c === '#') P.wall(m, g, x, y, up(x + 0.5, y + 0.5), S, rnd);
           else if (c === 'c') P.castle(m, g, x, y, up(x + 0.5, y + 0.5), S, false);
@@ -90,7 +91,7 @@ export class Field {
           for (let q = 0; q < (c === ':' ? 1 : k.snow ? 1 : 5); q++) {
             const dx = rnd(), dy = rnd(), px = x + dx, py = y + dy;
             if (land.path(px, py) > 0.36 || land.wet(px, py) > 0.33) continue;
-            if (noise2(px * 1.1, py * 1.1, 77) > (k.snow ? 0.66 : 0.5)) tuft(m, px, up(px, py), py * DZ, k.snow ? 'grassdry' : k.g.ground, 0.85 + rnd() * 0.5);
+            if (noise2(px * 1.1, py * 1.1, 77) > (k.snow ? (map.far ? 0.78 : 0.68) : 0.5)) tuft(m, px, up(px, py), py * DZ, k.snow ? 'grassdry' : k.g.ground, 0.85 + rnd() * 0.5);
           }
           if (c === '.' && !k.snow && noise2(x * 0.7, y * 0.7, 55) > 0.66) for (let q = 0; q < 4; q++) { const px = x + rnd(), py = y + rnd(); if (land.path(px, py) < 0.3 && land.wet(px, py) < 0.3) flower(m, px, up(px, py), py * DZ, rnd() > 0.5 ? 'white' : 'yellow'); }
           if (c === '.' && rnd() > 0.93 && !map.far) bush(m, rnd, ...put(0.2 + rnd() * 0.6, 0.15), 0.6, k.snow ? 'snow' : k.leaf[0]);

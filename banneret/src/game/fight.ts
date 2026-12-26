@@ -14,6 +14,7 @@ import type { Battle, Carried, Unit } from '../rules/types.ts';
 import { CAST } from '../story/cast.ts';
 import { settings } from './settings.ts';
 import { clearArenas, duel } from './duel.ts';
+import { DZ } from '../gfx/stage.ts';
 import { Fx } from './fx.ts';
 import { talk } from './talk.ts';
 import { gained, levelUp, notice } from '../ui/notes.ts';
@@ -42,7 +43,10 @@ export class Fight implements Scene {
     if (this.away) return;
     this.app.haste = this.hurry ? 3 : 1; this.view.haste = (this.hurry ? 3 : 1) * settings.speed; this.view.step(dt); this.fx.step(dt * this.view.haste);
     if (this.trail) this.view.follow(this.trail);
+    // chimneys smoke a little, one after the other
+    const S = this.view.field.smoke; this.puff -= dt; if (S.length && this.puff < 0) { this.puff = Math.max(0.12, 1.1 / S.length); const [x, y, z] = S[Math.floor(Math.random() * S.length)]!; this.fx.wisp([x, y + 0.06, z / DZ], this.view.field.g.at(Math.floor(x), Math.floor(z / DZ)) === 'r' || this.b.rows[Math.floor(z / DZ) + 1]?.[Math.floor(x)] === 'r'); }
   }
+  private puff = 0;
   private trail: string | null = null; private away = false;
   resize() { const wide = innerWidth > innerHeight * 1.05; this.view.pad = wide ? { top: 44, bottom: 12 } : { top: 54, bottom: 128 }; this.view.padRight = wide ? 300 : 0; this.view.settle(); }
   pinch(_n: number, x: number, y: number) { const [tx, ty] = this.app.stage.tileAt(x, y); this.view.look(tx - 0.5, ty - 0.5, true); }

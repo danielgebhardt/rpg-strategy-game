@@ -22,7 +22,7 @@ export async function gained(app: App, u: Unit, n: number, up?: LevelUp) {
   await until(app, veil, 0.4); hide(box); hide(veil); await app.wait(0.1);
 }
 export async function levelUp(app: App, u: Unit, up: LevelUp) {
-  const rows = STATS.map((s) => { const g = up.gains[s] ?? 0; return el('div', 'grow', el('span', {}, s === 'pow' ? powName(u) : STAT_NAME[s]), el('b', {}, u.stats[s] - g), g ? el('em', {}, `+${g}`) : null); }).filter((_, i) => STATS[i] !== 'con' || up.gains.con);
+  const rows = STATS.map((s) => { const g = up.gains[s] ?? 0; return el('div', 'grow', el('span', {}, s === 'pow' ? powName(u) : STAT_NAME[s]), el('b', {}, u.stats[s] - g), el('em', {}, g ? `+${g}` : '')); }).filter((_, i) => STATS[i] !== 'con' || up.gains.con);
   const veil = show(app.ui, el('div', 'veil dim')), lv = el('b', {}, up.level - 1), box = show(veil, el('div', 'levelup', el('div', 'top', el('div', 'mug big', faceOf(u)), el('div', {}, el('span', 'cap', 'Level up'), el('h2', {}, u.name), el('p', {}, cls(u).name, ' · Level ', lv))), el('div', 'grid', ...rows)));
   sfx('level'); await app.wait(0.45); lv.textContent = String(up.level); lv.classList.add('pop'); await app.wait(0.3);
   const gains = STATS.filter((s) => up.gains[s]); for (const s of gains) { const i = STATS.indexOf(s), r = rows[i]; if (!r) continue; r.classList.add('up'); r.querySelector('b')!.textContent = String(u.stats[s]); sfx('exp'); await app.wait(0.16); }
