@@ -13,7 +13,12 @@ export function shape(text: string, open = false): Shape {
   const p = text.trim().split(/\s+/).map((q) => { const [x, y] = q.replace('!', '').split(',').map(Number); return { x: x!, y: y!, hard: q.endsWith('!') }; });
   return curve(p.map((q) => [q.x, q.y] as Pt), p.map((q) => q.hard), open);
 }
-export function curve(p: Pt[], hard: boolean[] = [], open = false): Shape {
+/** bends everything that is drawn while it is set, so that a head of another build keeps its hair, hat and beard fitting */
+let bent: ((x: number, y: number) => Pt) | null = null;
+export const bend = (f: typeof bent) => { bent = f; };
+const B = (p: Pt[]) => (bent ? p.map(([x, y]) => bent!(x, y)) : p);
+export function curve(p0: Pt[], hard: boolean[] = [], open = false): Shape {
+  const p = B(p0);
   const s = new Path2D(), n = p.length, at = (i: number) => p[open ? Math.max(0, Math.min(n - 1, i)) : (i + n) % n]!, k = 1 / 6;
   s.moveTo(...p[0]!);
   for (let i = 0; i < (open ? n - 1 : n); i++) {
@@ -23,10 +28,10 @@ export function curve(p: Pt[], hard: boolean[] = [], open = false): Shape {
   }
   if (!open) s.closePath(); return s;
 }
-export const oval = (x: number, y: number, rx: number, ry: number, turn = 0) => { const s = new Path2D(); s.ellipse(x, y, rx, ry, turn, 0, 7); return s; };
+export const oval = (x0: number, y0: number, rx: number, ry: number, turn = 0) => { const s = new Path2D(), [[x, y]] = B([[x0, y0]]) as [Pt]; s.ellipse(x, y, rx, ry, turn, 0, 7); return s; };
 /** a line that swells and runs out: widths along the way, 0 to 1 */
-export function brush(p: Pt[], w: (t: number) => number): Shape {
-  const way: Pt[] = [], n = p.length, at = (i: number) => p[Math.max(0, Math.min(n - 1, i))]!, M = 9;
+export function brush(p0: Pt[], w: (t: number) => number): Shape {
+  const p = B(p0), way: Pt[] = [], n = p.length, at = (i: number) => p[Math.max(0, Math.min(n - 1, i))]!, M = 9;
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < M; j++) { const t = j / M, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], f = (k: 0 | 1) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); way.push([f(0), f(1)]); }
   way.push(p[n - 1]!);
   const L: Pt[] = [], R: Pt[] = [], m = way.length;

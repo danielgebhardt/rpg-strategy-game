@@ -31,13 +31,15 @@ import { DZ } from '../gfx/stage.ts';
 
 class TitleScene implements Scene {
   busy = false; t = 0; field: Field; private flag: Standard; private who: Figure;
-  constructor(private app: App) { const s = app.stage; s.fresh(0); this.field = arena(s, 'K', 'green', 'morning', 8, 4); s.mood = { ...MOODS.morning!, vignette: 0.4 }; s.dirty();
-    const up = (x: number, y: number) => this.field.land.height(x, y); this.flag = new Standard(s, MIDDLE - 0.55, up(MIDDLE - 0.55, 6.6), 6.6);
-    this.who = new Figure(s, lookOf(hero('tamsin')), false, 1.62); this.who.yaw = Math.PI + 0.5; this.who.wind.set(5, 0.4, 0); this.who.at.set(MIDDLE - 1.05, up(MIDDLE - 1.05, 6.75), 6.75 * DZ); this.who.pose = pose({ lh: [0.3, -0.55, 0.28] }); for (let i = 0; i < 40; i++) this.who.update(1 / 30);
+  constructor(private app: App) { const s = app.stage; s.fresh(0); this.field = arena(s, 'K', 'green', 'morning', 8, 4); s.mood = { ...MOODS.morning!, vignette: 0.2 }; s.dirty();
+    const up = (x: number, y: number) => this.field.land.height(x, y), x = MIDDLE - 0.98, y = 6.7;
+    // she stands with one hand on the pole and looks out over the country, and the wind blows from behind her
+    this.who = new Figure(s, lookOf(hero('tamsin')), false, 1.72); this.who.yaw = 0.62; this.who.wind.set(8.5, 0.6, 0); this.who.at.set(x, up(x, y), y * DZ); this.who.pose = pose({ rh: [0.62, 0.34, 0.5], lh: [-0.42, -0.62, 0.34], head: [0.16, -0.05, 0], rf: [-0.05, 0, 0.1], lf: [0.07, 0, -0.08], twist: -0.12 }); for (let i = 0; i < 40; i++) this.who.update(1 / 30);
+    const h = this.who.hand(); this.flag = new Standard(s, h.x, up(h.x, y) - 0.02, (h.z - 0.03) / DZ);
     app.scene = this; this.resize(); }
-  resize() { const s = this.app.stage; const wide = innerWidth > innerHeight; frame(s, 5.07); s.height += wide ? 0.95 : 0.5; this.aside = wide ? s.w / s.ppt / 2 - 2.1 : 0; s.cx = MIDDLE + this.aside; }
+  resize() { const s = this.app.stage; const wide = innerWidth > innerHeight; frame(s, wide ? 5.07 : 3.9); s.height += wide ? 1.05 : 0.62; this.aside = wide ? s.w / s.ppt / 2 - 1.9 : 0; s.cx = MIDDLE + this.aside; }
   private aside = 0;
-  step(dt: number) { this.t += dt; this.app.stage.cx = MIDDLE + this.aside + Math.sin(this.t * 0.07) * 0.5; this.field.step(this.app.stage.time); this.flag.step(dt); this.who.gait.breath = Math.sin(this.t * 1.8) * 0.5 + 0.5; this.who.wind.x = 5 + Math.sin(this.t * 1.3) * 2.2; this.who.update(dt); }
+  step(dt: number) { this.t += dt; this.app.stage.cx = MIDDLE + this.aside + Math.sin(this.t * 0.07) * 0.2; this.field.step(this.app.stage.time); this.flag.step(dt); this.who.gait.breath = Math.sin(this.t * 1.8) * 0.5 + 0.5; this.who.wind.x = 8.5 + Math.sin(this.t * 1.3) * 3 + Math.sin(this.t * 0.47) * 1.5; this.who.update(dt); }
   close() { const s = this.app.stage, was = s.leave(); s.fresh(0); Stage.discard(was); }
 }
 export class Campaign {
@@ -107,7 +109,7 @@ export class Campaign {
   }
   private battle(g: Game, resume: boolean, picked: string[] | null = null): Promise<'on' | 'title'> {
     this.tell(g); return new Promise((done) => {
-      const id = resume ? g.battle!.id : g.next!.id, who = resume ? g.picked ?? null : picked, b = resume ? g.battle! : start(id, g.co, who, (Math.random() * 2 ** 31) | 0);
+      const id = resume ? g.battle!.id : g.next!.id, who = resume ? g.picked ?? null : picked, b = resume ? g.battle! : start(id, g.co, who, (Math.random() * 2 ** 31) | 0, undefined, g.lost);
       g.picked = who; g.next = undefined;
       const over = async (o: Outcome) => {
         this.fight = null; g.battle = undefined;

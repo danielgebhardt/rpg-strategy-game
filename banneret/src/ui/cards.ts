@@ -34,7 +34,7 @@ export function weaponFacts(u: Unit | null, c: Carried): string {
   const r = i.range!; return `Might ${i.mt} · Hit ${i.hit}${i.crit ? ` · Crit ${i.crit}` : ''} · Weight ${i.wt} · Range ${r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`}${u && !canUse(u, i) ? ` · Needs rank ${i.rank}` : ''}`;
 }
 export function itemRow(c: Carried, o: { u?: Unit; on?: () => void; picked?: boolean; right?: Kid; off?: boolean; first?: boolean } = {}) {
-  const i = item(c), low = c.uses <= Math.max(1, i.uses * 0.15);
+  const i = item(c), low = i.uses > 1 && c.uses <= Math.max(1, i.uses * 0.15);
   const e = el('button', { class: `row item${o.picked ? ' picked' : ''}${o.off ? ' off' : ''}`, type: 'button' }, itemIcon(c.id), el('span', 'label', i.name, o.first && el('em', 'st', 'in hand')), o.right ?? el('span', `uses${low ? ' low' : ''}`, `${c.uses}`, el('small', {}, `/${i.uses}`)));
   if (o.on) e.addEventListener('click', (q) => { q.stopPropagation(); o.on!(); });
   return e;
@@ -61,6 +61,6 @@ export function unitPage(b: Battle | null, u: Unit, extra?: Kid) {
     el('div', 'stats', ...S),
     el('div', 'ranks', ...(Object.entries(u.wexp) as [Kind, number][]).filter(([k]) => c.kinds[k] !== undefined).map(([k, v]) => el('span', { class: 'rank', title: KIND_NAME[k] }, kindIcon(k), KIND_NAME[k], ' ', el('b', {}, rankOf(v) ?? '–')))),
     el('h3', {}, 'Carries'), el('div', 'list', ...(u.items.length ? u.items.map((i) => itemRow(i, { u, first: i === w })) : [el('p', 'dim', 'Nothing')])),
-    el('p', 'dim', CLASSES[u.cls]!.text), extra);
+    el('p', 'dim about', CLASSES[u.cls]!.text), extra);
 }
 export const act = (icon: string, label: string, on: () => void, o: { class?: string; off?: boolean } = {}) => el('button', { class: `act ${o.class ?? ''}${o.off ? ' off' : ''}`, type: 'button', on: (e) => { e.stopPropagation(); on(); } }, sign(icon), el('span', {}, label));

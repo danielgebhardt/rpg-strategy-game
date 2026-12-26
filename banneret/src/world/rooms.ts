@@ -3,7 +3,7 @@ import { hash2, noise2, type Rnd } from '../gfx/noise.ts';
 import { DZ, type Lamp } from '../gfx/stage.ts';
 import { Mesh, newId, type Paint, type V3 } from '../gfx/mesh.ts';
 import type { Ramp } from '../gfx/palette.ts';
-import { gable } from './houses.ts';
+import { gable, home as dwelling } from './houses.ts';
 import { banner, type Style } from './places.ts';
 
 const X0 = -5, X1 = 24;
@@ -77,7 +77,10 @@ export function rampart(m: Mesh, z: number, wall: Ramp, ban: Ramp, y: number) {
   for (const x of [9.5 - 3.4, 9.5 + 3.4, 9.5 - 8, 9.5 + 8]) { m.push(new (m.m.constructor as typeof import('three').Matrix4)().makeScale(2.4, 2.4, 1).setPosition(x, y + 1.9, z + 0.08), () => banner(m, 0, 0, 0, ban, newId())); for (const q of [-0.9, 0.9]) m.box(x + q, y + 1.35, z + 0.055, 0.1, 0.4, 0.03, { ramp: 'black', id }); }
 }
 /** a house as large as the people in front of it need */
-export function home(m: Mesh, x: number, y: number, z: number, k: number, roof: Ramp, burnt: boolean, rnd: Rnd, lamps: Lamp[]) {
+export function home(m: Mesh, x: number, y: number, z: number, k: number, roof: Ramp, burnt: boolean, rnd: Rnd, lamps: Lamp[], plan = 0) {
+  if (!burnt) { // the houses of the map, as big as people need them here
+    m.grain = 2.5; m.at(x, y, z - 0.35, 0, [2.75 * k, 3.05 * k, 1.7 * k], () => dwelling(m, 0, 0, 0, { ...([{ plan: 'ell', w: 0.94, d: 0.86, h: 0.42 }, { plan: 'gable', w: 0.68, d: 0.8, h: 0.44 }, { plan: 'hall', w: 1.02, d: 0.62, h: 0.42 }, { plan: 'ell', w: 0.98, d: 0.86, h: 0.42, flip: true }] as const)[((plan % 4) + 4) % 4]!, roof, thatch: roof === 'thatch' })); m.grain = 1; return;
+  }
   const id = newId(), w = 1.9 * k, d = 1.0 * k, h = 1.5 * k, rise = 0.6 * k, f = z + d / 2, pl: Paint = { ramp: burnt ? 'leather' : 'plaster', tone: burnt ? -0.8 : 0, id }, tb: Paint = { ramp: 'timber', pat: 'timber', id };
   m.box(x, y - 0.1, z, w + 0.1, 0.32, d + 0.1, { ramp: 'stone', pat: 'masonry', id }); m.box(x, y + 0.2, z, w, h, d, pl, { noTop: true });
   for (const s of [1, -1] as const) m.face(s > 0 ? [[x + w / 2, y + 0.2 + h, z + d / 2], [x + w / 2, y + 0.2 + h, z - d / 2], [x + w / 2, y + 0.2 + h + rise, z]] : [[x - w / 2, y + 0.2 + h, z - d / 2], [x - w / 2, y + 0.2 + h, z + d / 2], [x - w / 2, y + 0.2 + h + rise, z]], pl);
@@ -105,7 +108,7 @@ export function pavilion(m: Mesh, x: number, y: number, z: number, ramp: Ramp, k
 }
 /** a range of bare peaks behind everything, as a screen of facets: `y` = where it stands, `H` = its highest tips */
 export function crags(m: Mesh, ramp: Ramp, snow: boolean, seed: number, y: number, H: number) {
-  const id = newId(), N = 5, nx = (X1 - X0) * N, ny = 7, top = (x: number) => { let h = 0; for (let k = -1; k <= 13; k++) { const c = X0 + (k + 0.5 + (hash2(k, seed, 2) - 0.5) * 0.7) * 2.3, t = 0.45 + hash2(k, seed, 3) * 0.55; h = Math.max(h, t - (Math.abs(x - c) * (0.52 + hash2(k, seed, x > c ? 4 : 5) * 0.3)) / H); } return Math.max(0.1, h) * H + (noise2(x * 3.1, seed, 8) - 0.5) * 0.16; };
+  const id = newId(), N = 5, nx = (X1 - X0) * N, ny = 7, top = (x: number) => { let h = 0; for (let k = -1; k <= 13; k++) { const c = X0 + Math.round((k + 0.5 + (hash2(k, seed, 2) - 0.5) * 0.7) * 2.3 * N) / N, t = 0.45 + hash2(k, seed, 3) * 0.55; h = Math.max(h, t - (Math.abs(x - c) * (0.52 + hash2(k, seed, x > c ? 4 : 5) * 0.3)) / H); } return Math.max(0.1, h) * H + (noise2(x * 3.1, seed, 8) - 0.5) * 0.16; };
   const P = (i: number, j: number): V3 => { const x = X0 + i / N, t = j / ny, h = top(x), fold = Math.abs(((x * 1.35 + noise2(x, t * 2, 7) * 0.9) % 1) - 0.5) * 2; return [x + (hash2(i, j, 9) - 0.5) * 0.1, h * t - 0.05, (y - t * 0.75) * DZ + (1 - t) * fold * 0.62]; };
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1), hi = (a[1] + d[1]) / 2, w = snow && hi > 0.5 + hash2(i, j, 4) * 0.35, p: Paint = { ramp: w ? 'snow' : ramp, pat: w ? 'none' : 'crag', id, tone: -0.3 + hi * 0.25 }; if ((i + j) & 1) { m.face([a, b, c], p); m.face([a, c, d], p); } else { m.face([a, b, d], p); m.face([b, c, d], p); } }
 }

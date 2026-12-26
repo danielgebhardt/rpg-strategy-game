@@ -31,7 +31,7 @@ class Backdrop implements Scene {
 class Speaker {
   box: HTMLDivElement; c: HTMLCanvasElement; mood: Mood = 'plain'; talk = 0; blink = 0; next = 1 + Math.random() * 3; key = '';
   constructor(public id: string, public side: Side) { this.c = el('canvas', { width: 160, height: 160 }); this.box = el('div', `who ${side}`, this.c); this.size(); this.draw(); }
-  size() { const d = devicePixelRatio, wide = innerWidth > innerHeight, k = Math.max(1, Math.round((wide ? innerHeight * 0.62 : Math.min(innerWidth * 0.55, 300)) * d / 160)); this.c.style.width = this.c.style.height = `${(160 * k) / d}px`; }
+  size() { const d = devicePixelRatio, wide = innerWidth > innerHeight, k = Math.max(1, Math.round((wide ? innerHeight * 0.62 : Math.min(innerWidth * 0.7, 320)) * d / 160)); this.c.style.width = this.c.style.height = `${(160 * k) / d}px`; }
   draw() { const key = `${this.mood}${this.talk}${this.blink}`; if (key === this.key) return; this.key = key; const g = this.c.getContext('2d')!; g.clearRect(0, 0, 160, 160); g.drawImage(picture(this.id, this.mood, { talk: this.talk, blink: this.blink }), 0, 0); }
   step(dt: number, talking: boolean) {
     this.next -= dt; if (this.next < 0) { this.blink = this.blink ? 0 : 1; this.next = this.blink ? 0.12 : 1.6 + Math.random() * 3.4; }
@@ -71,7 +71,7 @@ export async function talk(app: App, what: string | Line[], over?: Scene): Promi
     if ((k === 'left' || k === 'right') && absent(r[0]!)) continue; const said = /^([\w:]+)(?:\(\w+\))?:$/.exec(k)?.[1]; if (said && absent(said)) continue;
     if (k === 'bg') {
       if (field) { await app.fade(1, 0.25); for (const p of [...here.values()]) leave(p); } else if (s.fade < 1) await app.fade(1, 0.25);
-      if (field) Stage.discard(s.leave()); s.fresh(1); field = arena(s, r[0]!, r[1] ?? 'green', r[2] ?? 'day', Number(r[3] ?? ([...(typeof what === 'string' ? what : 'talk')].reduce((n, q) => n * 5 + q.charCodeAt(0), 1) % 211))); s.mood = { ...(MOODS[r[2] ?? 'day'] ?? MOODS.day!), vignette: 0.35 }; s.dirty(); app.scene = new Backdrop(app, field); s.cx = MIDDLE; s.cy = LINE * DZ * Math.sin(s.pitch); await app.fade(0, 0.45);
+      if (field) Stage.discard(s.leave()); s.fresh(1); field = arena(s, r[0]!, r[1] ?? 'green', r[2] ?? 'day', Number(r[3] ?? ([...(typeof what === 'string' ? what : 'talk')].reduce((n, q) => n * 5 + q.charCodeAt(0), 1) % 211))); s.mood = { ...(MOODS[r[2] ?? 'day'] ?? MOODS.day!), vignette: 0.18 }; s.dirty(); app.scene = new Backdrop(app, field); s.cx = MIDDLE; s.cy = LINE * DZ * Math.sin(s.pitch); await app.fade(0, 0.45);
     } else if (k === 'left' || k === 'right') await enter(r[0]!, k, r[1] as Mood);
     else if (k === 'out') { for (const p of [...here.values()]) if (r[0] === 'all' || r.includes(p.id)) leave(p); await pause(0.2); }
     else if (k === 'song') play(r[0] === 'none' ? null : r[0]!); else if (k === 'sfx') sfx(r[0] as Sound); else if (k === 'wait') await pause(Number(r[0]));

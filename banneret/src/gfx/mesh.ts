@@ -54,12 +54,14 @@ export class Mesh {
     this.nm.getNormalMatrix(this.m);
   }
 
+  /** how fine the patterns on a thing are: a thing that is made bigger keeps its tiles and stones the size they were */
+  grain = 1;
   vert(p: V3, n: V3, uv: [number, number], pa: Paint, corner: [number, number] = [0, 0]): number {
     this.t.set(...p).applyMatrix4(this.m);
     this.pos.push(this.t.x, this.t.y, this.t.z);
     this.t.set(...n).applyMatrix3(this.nm).normalize();
     this.nor.push(this.t.x, this.t.y, this.t.z);
-    this.uv.push(...uv);
+    this.uv.push(uv[0] * this.grain, uv[1] * this.grain);
     this.mat.push(row(pa.ramp), pa.tone ?? 0, PAT[pa.pat ?? 'none'], pa.id ?? 0);
     this.ext.push(corner[0], corner[1], pa.sway ?? 0, pa.bone ?? 0);
     return this.count - 1;

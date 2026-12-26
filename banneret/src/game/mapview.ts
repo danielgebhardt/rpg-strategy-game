@@ -140,7 +140,7 @@ export class MapView {
   }
   /** enough country around the map that its end is never seen on this screen */
   private need(rows: string[]): [number, number] { const m = this.wide(rows); return this.def.inside && innerWidth > innerHeight ? [m[0] + 5, m[1]] : m; }
-  private wide(rows: string[]): [number, number] { const s = this.stage, k = (s.ppt * s.zoom) / devicePixelRatio, vw = innerWidth / k, vh = innerHeight / k; return [Math.min(12, Math.max(3, Math.ceil((vw - rows[0]!.length) / 2) + 2)) + (innerWidth > innerHeight ? Math.ceil(170 / k) : 0), Math.min(13, Math.max(6, Math.ceil((vh - rows.length) / 2) + 3))]; }
+  private wide(rows: string[]): [number, number] { const s = this.stage, k = (s.ppt * s.zoom) / devicePixelRatio, vw = innerWidth / k, vh = innerHeight / k; return [Math.min(12, Math.max(3, Math.ceil((vw - rows[0]!.length) / 2) + 2)) + (innerWidth > innerHeight ? Math.ceil(170 / k) : 0), Math.min(13, Math.max(this.def.id === 'world' ? Math.ceil(214 / k) + 1 : 6, Math.ceil((vh - rows.length) / 2) + 3))]; }
   /** bridges and floors lie a little above the ground */
   deck(x: number, y: number) { const f = (a: number, b: number) => { const c = this.field.g.at(a, b); return c === '|' || c === '=' ? 0.1 - this.field.land.height(a + 0.5, b + FEET) : 'iXxDpuS'.includes(c) ? 0.02 : 0; }; const x0 = Math.floor(x), y0 = Math.floor(y), u = x - x0, v = y - y0; return (f(x0, y0) * (1 - u) + f(Math.ceil(x), y0) * u) * (1 - v) + (f(x0, Math.ceil(y)) * (1 - u) + f(Math.ceil(x), Math.ceil(y)) * u) * v; }
   sync(units: Unit[]) {

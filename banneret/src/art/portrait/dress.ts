@@ -2,13 +2,13 @@
 import type { Look } from '../../figure/body.ts';
 import { brush, curve, oval, shape, type Pen, type Pt } from './pen.ts';
 
-export function dress(p: Pen, L: Look, female: boolean) {
+export function dress(p: Pen, L: Look, female: boolean, thick = 0) {
   const b = ((L.broad ?? 1) - 1) * 26 + (female ? -5 : 2) + (L.armor === 3 ? 4 : 0), A = L.armor ?? 0, met = L.metal ?? 'steel', sk = L.skin, l = -b, r = b * 0.7, robe = L.skirt === 'robe';
   const folds = (list: string[], ramp = L.main, t = 1) => list.forEach((q) => p.line(shape(q, true), ramp, t, 1));
   // a cape falls from the shoulders behind everything
   if (L.cape) p.form(shape(`${40 + l},112 ${20 + l},122 ${10 + l},142 ${4 + l},166 ${150 + r},166 ${142 + r},140 ${130 + r},120 110,110`), L.cape, { t: 2, sh: [4, 3], line: 1 });
   // neck
-  const nk = female ? 0 : 1; p.form(shape(`${64 - nk * 3},88 ${63 - nk * 3.5},104 ${58 - nk * 4},113 ${60},124 ${98},124 ${97 + nk * 3},112 ${91.5 + nk * 3},104 ${91 + nk * 2},92`), sk, { sh: [3, 0], line: 1 });
+  const nk = (female ? 0 : 1) + thick; p.form(shape(`${64 - nk * 3},88 ${63 - nk * 3.5},104 ${58 - nk * 4},113 ${60},124 ${98},124 ${97 + nk * 3},112 ${91.5 + nk * 3},104 ${91 + nk * 2},92`), sk, { sh: [3, 0], line: 1 });
   p.inside(shape('56,86 102,86 102,126 56,126'), () => p.fill(shape(`${62 - nk * 4},92 74,102 88,108 ${96 + nk * 3},100 ${95 + nk * 4},113 86,117 74,114 66,108`), sk, 2));
   // trunk and near arm
   const trunk = shape(`${61 - nk * 3},112 ${46 + l * 0.5},117 ${30 + l},124 ${22 + l},138 ${17 + l},166 ${138 + r},166 ${134 + r},140 ${127 + r},125 ${112 + r * 0.5},117 ${96 + nk * 3},111.6 88,121 78,125 69,121`);

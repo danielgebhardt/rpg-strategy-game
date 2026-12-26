@@ -33,12 +33,12 @@ export function places(d: Def): { fixed: Record<string, [number, number]>; free:
 }
 /** those who only come along in the course of this battle */
 export const joins = (d: Def) => new Set([...(d.waves ?? []).filter((w) => w.side === 'player').flatMap((w) => w.who.map((q) => q[0])), ...Object.values(d.houses ?? {}).map((h) => h.join), ...Object.values(d.foes).map((f) => f.hero)].filter((x): x is string => !!x));
-export function start(id: string, co: Company, picked: string[] | null, seed = 1, spots?: Record<string, [number, number]>): Battle {
+export function start(id: string, co: Company, picked: string[] | null, seed = 1, spots?: Record<string, [number, number]>, /** who has fallen for good and doesn't come back, whatever the plan says */ lost: string[] = []): Battle {
   const d = BATTLES[id]; if (!d) throw new Error(`no battle ${id}`);
   n = 0;
   const { fixed, free } = places(d), units: Unit[] = [];
   const put = (u: Unit, x: number, y: number) => { u.x = x; u.y = y; u.hp = u.stats.hp; u.done = false; u.spent = 0; u.status = undefined; u.carries = u.carriedBy = undefined; u.side = 'player'; u.ai = undefined; units.push(u); };
-  for (const [h, [x, y]] of Object.entries(fixed)) put(structuredClone(co.units.find((u) => u.id === h) ?? hero(h)), x, y);
+  for (const [h, [x, y]] of Object.entries(fixed)) if (!lost.includes(h)) put(structuredClone(co.units.find((u) => u.id === h) ?? hero(h)), x, y);
   const later = joins(d), rest = co.units.filter((u) => !fixed[u.id] && !later.has(u.id) && (!picked || picked.includes(u.id))).slice(0, Math.max(0, (d.slots ?? 99) - Object.keys(fixed).length));
   const open = [...free].filter((p) => !Object.values(spots ?? {}).some((q) => q[0] === p[0] && q[1] === p[1]));
   for (const u of rest) { const p = spots?.[u.id] ?? open.shift(); if (p) put(structuredClone(u), ...p); }

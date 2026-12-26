@@ -9,10 +9,15 @@ function lock(p: Pen, r: Ramp, pts: Pt[], w: number, o: { t?: number; gleam?: nu
   p.fill(s, r, t);
   p.inside(s, () => {
     const off = (d: number, pw: number, tone: number) => p.fill(brush(pts.map((q, i) => { const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (nx < 0 || (Math.abs(nx) < 0.05 && ny < 0)) { nx = -nx; ny = -ny; } return [q[0] + nx * d * w, q[1] + ny * d * w] as Pt; }), (k) => Math.max(0.05, prof(k) * pw)), r, tone);
-    off(0.72, 0.62, t - 1);
-    const g = o.gleam ?? 1; if (g > 0) { const a = pts[0]!, b = pts[1]!, c = pts[2] ?? b, at = (k: number): Pt => { const q = k * 2; return q < 1 ? [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q] : [b[0] + (c[0] - b[0]) * (q - 1), b[1] + (c[1] - b[1]) * (q - 1)]; }; p.fill(brush([at(0.3), at(0.5), at(0.76)].map(([x, y]) => [x - w * 0.24, y] as Pt), (k) => w * 0.36 * Math.sin(k * 3.14)), r, t + 1); if (g > 1) p.fill(brush([at(0.42), at(0.52), at(0.62)].map(([x, y]) => [x - w * 0.28, y] as Pt), (k) => w * 0.2 * Math.sin(k * 3.14)), r, Math.min(5, t + 2)); }
+    off(0.66, 0.7, t - 1);
+    // a strand or two, and one broad gleam where the head turns to the light: side by side they make a band over the whole head
+    p.line(curve(pts.map(([x, y]) => [x - w * 0.1, y] as Pt), [], true), r, t - 1, 0.6);
+    const g = o.gleam ?? 1; if (g > 0) { const a = pts[0]!, b = pts[1]!, c = pts[2] ?? b, at = (k: number): Pt => { const q = k * 2; return q < 1 ? [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q] : [b[0] + (c[0] - b[0]) * (q - 1), b[1] + (c[1] - b[1]) * (q - 1)]; };
+      const [k0, k1] = g > 1 ? [0.3, 0.62] : [0.36, 0.58], v = [c[0] - a[0], c[1] - a[1]] as Pt, l = Math.hypot(...v) || 1, nx = v[1] / l, ny = -v[0] / l;
+      const cut = (u: number, e: number, from: number, to: number, tn: number) => { const [p0, p1, p2] = [at(u), at(e), at(u + (e - u) * 0.55)], q = (o0: Pt, d: number): Pt => [o0[0] + nx * w * d, o0[1] + ny * w * d], m = (from + to) / 2, bow = (p0[1] - p2[1]) * 0.12; p.fill(curve([q(p0, from), [q(p0, m)[0], q(p0, m)[1] - bow], q(p0, to), q(p2, to), q(p1, m), q(p2, from)], [true, false, true, true, true, true]), r, tn); };
+      cut(k0, k1, nx < 0 ? -0.5 : -1.3, nx < 0 ? 1.3 : 0.5, Math.min(5, t + 1)); if (g > 1) cut(k0 + 0.05, k0 + 0.17, nx < 0 ? 0.1 : -0.8, nx < 0 ? 0.8 : -0.1, Math.min(5, t + 2)); }
   });
-  p.line(s, r, Math.max(0, t - 3), o.line ?? 0.75);
+  p.line(s, r, Math.max(0, t - 2), o.line ?? 0.7);
 }
 const CROWN = '51,72 46,62 44.6,49 48,35 58,24 74,18.6 90,20.4 102,29 107.6,42 108.4,56 105.6,63 103,54 96,46 84,42 70,44 60,52 56.4,64';
 function crown(p: Pen, r: Ramp, d = 0) {
@@ -35,9 +40,9 @@ export function back(p: Pen, st: HairStyle, r: Ramp) {
   if (st === 'bun') { p.form(oval(50, 28, 12, 11, -0.5), r, { sh: [3, 3], li: [3, 3] }); p.line(shape('42,24 50,22 58,28', true), r, 1, 0.9); p.line(shape('41,31 49,29 57,35', true), r, 1, 0.9); }
   if (st === 'messy' || st === 'spiky') { L([[52, 66], [44, 76], [38, 86]], 5, 2); L([[53, 74], [48, 84], [45, 94]], 4.4, 2); }
 }
-export function front(p: Pen, st: HairStyle, r: Ramp, female: boolean) {
+export function front(p: Pen, st: HairStyle, r: Ramp, female: boolean, sk: Ramp = 'skin') {
   const L = (pts: Pt[], w: number, o = {}) => lock(p, r, pts, w, { gleam: 2, ...o });
-  if (st === 'bald') { p.fill(oval(66, 36, 7, 4.4, -0.6), 'white', 4); return; }
+  if (st === 'bald') { p.fill(curve([[57, 45], [59, 36], [66, 29.6], [75, 26.4], [71, 31], [64, 37], [60, 46]]), sk, 4); p.fill(curve([[62, 35], [66, 31.4], [71, 29.4], [67, 33.4]]), sk, 5); return; }
   if (st === 'crop') { // short all over, the ear free
     p.form(shape('52.6,68 47.6,58 46.4,46 50,33 60,23.6 75,19.4 90,21 101,29 106.6,42 106.8,54 103.4,50 99,43.6 90,45.6 80,42.4 70,45.4 62,45 58.6,54 57.6,64'), r, { sh: [4, 3], line: 1 });
     for (const [a, b, c, w] of [[[60, 30], [60, 38], [65, 46], 4], [[70, 25], [70, 36], [76, 45], 4.4], [[80, 23], [83, 34], [88, 45.6], 4.4], [[90, 25], [95, 33], [99, 44], 4], [[52, 40], [49.6, 50], [54, 62], 3.4]] as [Pt, Pt, Pt, number][]) L([a, b, c], w, { gleam: 1 }); return;
@@ -59,7 +64,7 @@ export function front(p: Pen, st: HairStyle, r: Ramp, female: boolean) {
   }
 }
 export function beard(p: Pen, b: Beard, r: Ramp, talk: number) {
-  const L = (pts: Pt[], w: number, o = {}) => lock(p, r, pts, w, { gleam: 1, line: 0.6, ...o }), d = talk * 5;
+  const L = (pts: Pt[], w: number, o = {}) => lock(p, r, pts, w, { gleam: 0, line: 0.6, ...o }), d = talk * 5;
   if (b === 'full' || b === 'long') {
     const e = b === 'long' ? 26 : 0;
     p.form(shape(`53,70! 57,80 65,85.4 74,85.6 80,88 88,${96 + d} 96,87 101,83 104.6,76! 105,90 101,${104 + d + e * 0.5} 92,${115 + d + e} 82,${117 + d + e} 68,${111 + d + e * 0.7} 57,98 52.4,84`), r, { sh: [4, 4], line: 1 });
@@ -91,7 +96,12 @@ export function hat(p: Pen, h: Hat, r: Ramp, trim: Ramp, metal: Ramp) {
     case 'veil': { const q = new Path2D('M76 13 C54 14 42 34 41 62 C40 88 36 104 34 118 L56 112 C54 92 52 74 58 54 C66 42 82 38 95 43 C105 48 107 62 106 78 L112 104 C117 80 118 52 110 34 C102 18 90 13 76 13Z'); p.form(q, r, { sh: [4, 3], line: 1 }); p.inside(q, () => { for (const l of ['70,16 52,32 46,62 44,104', '84,17 102,30 110,56 112,90']) p.line(shape(l, true), r, 1, 1); }); p.line(shape('57,55 66,45 80,40.6 95,43.6 104,52', true), trim, 0, 3.4); p.line(shape('57,55 66,45 80,40.6 95,43.6 104,52', true), trim, 3, 2); break; }
     case 'band': p.form(shape('49,50 66,46 86,44 106,48 107,54 86,51 66,53 50,58'), r, { sh: [2, 1.6], line: 1 }); lock(p, r, [[50, 54], [38, 60], [30, 74]], 3.6, { gleam: 0 }); lock(p, r, [[50, 55], [42, 66], [40, 82]], 3.2, { gleam: 0 }); break;
     case 'bandana': p.form(shape('48,60 46,44 54,28 74,19 94,23 106,38 108.6,54! 96,48 80,46.6 62,51'), r, { sh: [5, 3], li: [6, 6], line: 1.1 }); for (const l of ['58,30 60,42 56,52', '76,22 76,34 72,46', '94,26 96,38 94,47']) p.line(shape(l, true), r, 1, 0.9); lock(p, r, [[49, 56], [36, 62], [28, 78]], 4.4, { gleam: 0 }); lock(p, r, [[49, 58], [42, 70], [42, 86]], 3.8, { gleam: 0 }); break;
-    case 'cap': p.form(shape('47,56 44,40 52,24 74,14 96,18 109,34 110,50! 96,45 78,44 60,49'), r, { sh: [5, 3], li: [7, 7], line: 1.1 }); p.form(shape('45,58 60,49 80,44.6 98,45.6 111,51 110,57 96,51.6 80,51 62,55.6 48,64'), r, { t: 2, sh: [2, 2], line: 1 }); lock(p, 'white', [[54, 40], [40, 24], [28, 22]], 3.8, { gleam: 0 }); break;
+    case 'cap': // felt, with a high soft crown, the brim turned up at the back and drawn to a point before the face
+      p.form(shape('50,50 47,36 54,20 70,10 86,11 97,20 103,34 106,48! 90,43 70,43 56,48'), r, { sh: [6, 3], li: [8, 7], line: 1.1 }); p.inside(shape('50,50 47,36 54,20 70,10 86,11 97,20 103,34 106,48 90,43 70,43 56,48'), () => { p.line(shape('70,12 78,20 92,24', true), r, 1, 1.2); p.line(shape('58,22 62,32 60,44', true), r, 2, 1); });
+      p.line(shape('49,47 62,42.6 80,41.4 96,43 107,48', true), trim, 0, 5); p.line(shape('49,47 62,42.6 80,41.4 96,43 107,48', true), trim, 2, 3.4);
+      p.form(shape('33,43! 40,51 52,51.6 68,46.4 86,45.4 104,48.6 131,57! 112,59.6 94,55 76,53.6 60,57 46,60.6 36,54'), r, { t: 3, sh: [2, 3], li: [3, 2], line: 1.1 });
+      p.fill(brush([[58, 46], [46, 30], [28, 16], [12, 14]], (k) => 4.6 * Math.sin(Math.min(1, k * 1.2 + 0.12) * 3.1) + 0.2), 'white', 1); p.fill(brush([[57, 45], [45, 29], [28, 15.4], [14, 13.6]], (k) => 3.5 * Math.sin(Math.min(1, k * 1.2 + 0.12) * 3.1) + 0.1), 'white', 3); p.line(shape('58,46 46,30 28,16 12,14', true), 'white', 1, 0.8);
+      break;
     case 'wizard': p.form(shape('50,46! 56,26 66,8 84,-3 100,2 92,8 98,24 105,44! 80,38'), r, { sh: [6, 3], li: [6, 5], line: 1.1 }); p.form(shape('26,60 44,48 66,40.6 90,39 114,45 128,55 110,55.6 86,52 62,55 42,62'), r, { sh: [2, 3], li: [3, 2], line: 1.1 }); p.line(shape('51,45 66,38.6 86,36.4 104,41', true), trim, 0, 5); p.line(shape('51,45 66,38.6 86,36.4 104,41', true), trim, 3, 3.2); break;
     case 'circlet': p.line(shape('51,52 66,47 84,45 104,49', true), trim, 0, 3); p.line(shape('51,52 66,47 84,45 104,49', true), trim, 4, 1.7); p.form(oval(88, 46, 2.4, 3), 'blue', { sh: [0.8, 0.8] }); break;
     case 'crown': p.form(shape('50,46! 45,24! 57,34! 62,14! 73,30! 83,10! 91,29! 104,15! 104,34! 114,26! 107,47! 84,40.6 66,41'), trim, { sh: [3, 3], li: [3, 3], line: 1.1 }); p.fill(oval(84, 34, 2.4, 3), 'crimson', 3); p.fill(oval(66, 36, 1.8, 2.4), 'blue', 3); break;

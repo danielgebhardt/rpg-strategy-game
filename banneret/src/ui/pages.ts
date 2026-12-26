@@ -20,7 +20,7 @@ export function itemsPage(app: App, b: Battle, u: Unit, on: { used: (say: { hp?:
   const list = el('div', 'list'), info = el('div', 'info'); let picked: Carried | null = null;
   const paint = () => {
     list.replaceChildren(...u.items.map((c) => itemRow(c, { u, picked: c === picked, first: isWeapon(item(c)) && canUse(u, item(c)) && u.items.find((q) => isWeapon(item(q)) && canUse(u, item(q))) === c, on: () => { sfx('tap'); picked = c === picked ? null : c; paint(); } })));
-    if (!picked) { info.replaceChildren(el('p', 'dim', 'Tap a thing to see what it does.')); return; }
+    if (!picked) { info.replaceChildren(el('p', 'dim', 'Tap an item to see what it does.')); return; }
     const c = picked, i = item(c), keys: HTMLElement[] = [];
     if (isWeapon(i) || i.kind === 'staff') keys.push(button('Take in hand', () => { u.items.splice(u.items.indexOf(c), 1); u.items.unshift(c); picked = null; paint(); }, { off: !canUse(u, i), class: 'main' }));
     else if (i.kind === 'use' && i.use !== 'sell' && i.use !== 'key' && i.use !== 'chest' && i.use !== 'door') keys.push(button('Use', () => {
@@ -31,7 +31,7 @@ export function itemsPage(app: App, b: Battle, u: Unit, on: { used: (say: { hp?:
     keys.push(button('Throw away', () => void ask(app, `Throw the ${i.name} away for good?`, 'Throw away', 'Keep it').then((ok) => { if (ok) { u.items.splice(u.items.indexOf(c), 1); picked = null; paint(); } }), {}));
     info.replaceChildren(el('p', {}, isWeapon(i) ? [el('b', {}, weaponFacts(u, c)), el('br'), i.text] : i.text), el('div', 'keys', ...keys));
   };
-  const page = sheet(app, `${u.name}'s things`, el('div', {}, list, info), on.back); paint();
+  const page = sheet(app, `${u.name}'s items`, el('div', {}, list, info), on.back); paint();
 }
 const why = (u: Unit, c: Carried) => { const i = item(c); return !canUse(u, i) ? `${u.name} can't use this.` : i.use === 'heal' ? `${u.name} is in full health.` : i.use === 'cure' ? `${u.name} isn't poisoned.` : i.use === 'promote' ? (u.lead ? 'Tamsin\'s time will come in another way.' : cls(u).tier === 2 ? `${u.name} has been promoted already.` : `${u.name} has to reach level 10 first.`) : 'Not now.'; };
 /** which way to go at a promotion */
@@ -43,7 +43,7 @@ export function tradePage(app: App, u: Unit, mates: Unit[], back: (did: boolean)
   let v = mates[0]!, did = false, held: [Unit, Carried | null] | null = null; const body = el('div', {});
   const paint = () => {
     const col = (w: Unit) => el('div', 'side', unitCard(w), el('div', 'list', ...w.items.map((c) => itemRow(c, { u: w, picked: held?.[1] === c, on: () => tap(w, c) })), w.items.length < 5 ? el('button', { class: `row empty${held && held[0] !== w ? ' open' : ''}`, type: 'button', on: () => tap(w, null) }, 'Empty') : null));
-    body.replaceChildren(mates.length > 1 ? el('div', 'chips', ...mates.map((m) => el('button', { class: `chip${m === v ? ' on' : ''}`, type: 'button', on: () => { v = m; held = null; paint(); } }, m.name))) : '', el('div', 'trade', col(u), col(v)), el('p', 'dim', held ? 'Now tap what to swap it for, or an empty place.' : 'Tap a thing, then tap a place on the other side.'));
+    body.replaceChildren(mates.length > 1 ? el('div', 'chips', ...mates.map((m) => el('button', { class: `chip${m === v ? ' on' : ''}`, type: 'button', on: () => { v = m; held = null; paint(); } }, m.name))) : '', el('div', 'trade', col(u), col(v)), el('p', 'dim', held ? 'Now tap what to swap it for, or an empty place.' : 'Tap an item, then tap a place on the other side.'));
   };
   const tap = (w: Unit, c: Carried | null) => {
     sfx('tap'); if (!held) { if (c) held = [w, c]; paint(); return; }

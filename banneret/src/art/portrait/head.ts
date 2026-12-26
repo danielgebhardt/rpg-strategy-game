@@ -7,7 +7,7 @@ export type Mood = 'plain' | 'glad' | 'sad' | 'angry' | 'shock' | 'shut';
 export type Face = {
   skin: Ramp; hair: Ramp; iris: Ramp; female: boolean;
   /** 0 a child, 1 grown, 2 past forty, 3 old */
-  age?: number; jaw?: number; chin?: number; eye?: number; slant?: number; brow?: number; stern?: number; nose?: number; lips?: number; blush?: number; gaunt?: number; smile?: number; lids?: number;
+  age?: number; jaw?: number; chin?: number; eye?: number; slant?: number; brow?: number; stern?: number; nose?: number; /** its kind */ beak?: 'straight' | 'hook' | 'snub' | 'broad' | 'broken'; /** how far apart the eyes are */ apart?: number; lips?: number; blush?: number; gaunt?: number; smile?: number; lids?: number;
   freckles?: boolean; scar?: 'cheek' | 'brow' | 'nose'; stubble?: boolean; patch?: boolean; tin?: boolean;
 };
 export type Life = { blink?: number; talk?: number };
@@ -25,12 +25,16 @@ export function ear(p: Pen, f: Face) {
 }
 const EYE = (f: Face): { near: Pt; far: Pt; w: number; h: number } => {
   const m = !f.female, k = 1 + (f.eye ?? 0) * 0.14, kid = (f.age ?? 1) < 0.8 ? 1.07 : 1, old = (f.age ?? 1) >= 2 ? 0.86 : 1;
-  return { near: [75.5, 69.6], far: [97.3, 69.4], w: 7.7 * k * kid * (m ? 0.95 : 1), h: (m ? 4.7 : 5.9) * k * kid * old };
+  const ap = (f.apart ?? 0) * 1.4; return { near: [75.5 - ap, 69.6], far: [97.3 + ap * 0.5, 69.4], w: 7.7 * k * kid * (m ? 0.95 : 1), h: (m ? 4.7 : 5.9) * k * kid * old };
 };
 export function face(p: Pen, f: Face, mood: Mood, life: Life) {
   const o = outline(f), sk = f.skin, age = f.age ?? 1, m = !f.female, hard = m || age >= 2;
-  p.form(o, sk, { sh: [2.6, 2.4], ink: 0, line: 1 });
+  p.form(o, sk, { sh: [3.4, 3.2], ink: 0, line: 1 });
   p.inside(o, () => {
+    // the planes of a face: the side of it under the cheekbone and along the jaw turns away from the light, more on a man and on the old
+    const lean = (f.gaunt ?? 0) * 1.6 + (m ? 1 : 0) + (age >= 2 ? 0.8 : 0); if (lean > 0.5) p.fill(shape(`54,74 ${58.5 + lean * 0.5},81 ${64 + lean * 1.4},${88.5 + lean * 0.4} ${69 + lean},${95} 78,102 70,103 58,95 52,84`), sk, 2);
+    if (m) p.fill(shape('98.6,72 100,80 97.4,88 95,96 101,94 106,82 106,70'), sk, 2);
+    p.fill(shape('60,46 72,43.6 86,43.6 95,46 92,52 80,51 68,52.6'), sk, 4);
     // the shade that hair and brow throw on the forehead, and the side of the head towards the ear
     p.fill(shape('48,24 108,24 107,55 98,57.5 84,56 70,58 60,63 57.5,74 59.5,88 48,92'), sk, 2);
     // light on the near cheek and the bridge of the nose
@@ -49,22 +53,26 @@ export function face(p: Pen, f: Face, mood: Mood, life: Life) {
   void hard;
 }
 function nose(p: Pen, f: Face) {
-  const n = f.nose ?? 0, y = 81.6 + (f.female ? 0 : 1.2) + n * 0.8, x = 94.2 + n * 1.2, sk = f.skin;
+  const n = f.nose ?? 0, kind = f.beak ?? 'straight', y = 81.6 + (f.female ? 0 : 1.2) + n * 0.9 + (kind === 'hook' ? 1.4 : kind === 'snub' ? -1.6 : 0), x = 94.2 + n * 1.3 + (kind === 'hook' ? 0.6 : kind === 'snub' ? 0.7 : 0), sk = f.skin, wide = kind === 'broad' ? 1.6 : 0;
   // the far side of the nose lies in shade; below it a small one
-  p.fill(shape(`91.8,67 94.6,74 ${x + 0.8},${y - 1} ${x - 0.6},${y + 0.8} 92.6,${y - 1.6} 92,74`), sk, 2);
-  p.fill(shape(`${x - 6},${y + 0.6} ${x - 1},${y + 0.2} ${x - 1.4},${y + 2.6} ${x - 3.8},${y + 2.2}`), sk, 2);
-  p.line(shape(`${x + 0.4},${y - 3.6} ${x + 1},${y - 1} ${x - 0.8},${y + 0.9}`, true), sk, 1, 0.9);
-  p.line(shape(`${x - 4.4},${y + 0.8} ${x - 3},${y + 1.3}`, true), sk, 1, 1);
-  if (!f.female || n > 0.4) p.line(shape(`${x - 6.2},${y - 2.2} ${x - 7},${y - 0.2} ${x - 5.4},${y + 1}`, true), sk, 1, 0.8);
+  const hump = kind === 'hook' ? 1.6 : kind === 'broken' ? 1.9 : kind === 'snub' ? -1 : 0, hy = kind === 'hook' ? 74 : 72.6;
+  p.fill(shape(`91.8,67 ${94.4 + hump},${hy} ${x + 0.8},${y - 1} ${x - 0.6},${y + 0.8} 92.6,${y - 1.6} ${91.8 + hump * 0.6},${hy}`), sk, 2);
+  p.fill(shape(`${x - 6 - wide},${y + 0.6} ${x - 1},${y + 0.2} ${x - 1.4},${y + 2.8} ${x - 3.8 - wide * 0.6},${y + 2.4}`), sk, 2);
+  if (kind === 'hook') { p.line(shape(`93.6,69 ${95.6 + n * 0.6},73.4 ${x + 1.2},${y - 1.6} ${x - 0.6},${y + 1.4}`, true), sk, 1, 1); p.fill(shape(`91,70 93.4,72.6 94.4,77 92.4,76`), sk, 4); }
+  else if (kind === 'broken') { p.line(shape(`92.8,66.6 95.8,71.6 93.4,75.4 ${x + 1},${y - 1} ${x - 0.8},${y + 0.9}`, true), sk, 1, 1); }
+  else if (kind === 'snub') { p.line(shape(`${x + 0.2},${y - 2.4} ${x + 1.4},${y - 0.8} ${x - 0.4},${y + 0.8}`, true), sk, 1, 0.9); p.fill(oval(x - 1.6, y - 1.6, 1.7, 1.4), sk, 4); }
+  else p.line(shape(`${x + 0.4 + wide * 0.4},${y - 3.6} ${x + 1 + wide * 0.6},${y - 1} ${x - 0.8},${y + 0.9}`, true), sk, 1, 0.9);
+  p.line(shape(`${x - 4.4 - wide * 0.8},${y + 0.8} ${x - 3},${y + 1.4}`, true), sk, kind === 'snub' ? 0 : 1, 1);
+  if (!f.female || n > 0.4 || wide) p.line(shape(`${x - 6.2 - wide},${y - 2.4} ${x - 7.2 - wide * 1.2},${y - 0.2} ${x - 5.4 - wide},${y + 1}`, true), sk, 1, 0.8);
   if (!f.female) p.line(shape('92.6,63.6 93.8,67.6', true), sk, 1, 0.8);
 }
 function eyes(p: Pen, f: Face, mood: Mood, life: Life) {
   const E = EYE(f), sl = (f.slant ?? 0) * 1.1, stern = (f.stern ?? 0), sk = f.skin, hr = f.hair === 'hairsilver' && (f.age ?? 1) < 2 ? f.hair : f.hair;
-  const open = mood === 'shut' ? 0 : (life.blink !== undefined ? 1 - life.blink : 1) * (mood === 'shock' ? 1.16 : mood === 'glad' ? 0.9 : mood === 'angry' ? 0.84 : mood === 'sad' ? 0.84 : 1) * (1 - (f.lids ?? 0) * 0.35);
+  const open = mood === 'shut' ? 0 : (life.blink !== undefined ? 1 - life.blink : 1) * (mood === 'shock' ? 1.24 : mood === 'glad' ? 0.88 : mood === 'angry' ? 0.8 : mood === 'sad' ? 0.74 : 1) * (1 - (f.lids ?? 0) * 0.35);
   for (const near of [true, false]) {
     if (f.patch && !near) continue;
     const [cx, cy] = near ? E.near : E.far, w = near ? E.w : E.w * 0.72, h = E.h, out = near ? -1 : 1, X = (k: number) => cx + k * w * -out; // k: -1 the outer corner, 1 the inner one
-    const top = cy - h * open, low = cy + h * 0.72, yo = cy - 0.6 - sl, yi = cy + 1.2 + sl * 0.3;
+    const top = cy - h * open, low = cy + h * (mood === 'glad' ? 0.42 : mood === 'angry' ? 0.6 : 0.72), yo = cy - 0.6 - sl, yi = cy + 1.2 + sl * 0.3;
     if (open < 0.3) {
       // closed: one bow of lashes, bent down, or up when it is a happy one
       const up = mood === 'glad', yy = cy + (up ? 0.6 : 2.2);
@@ -90,8 +98,8 @@ function eyes(p: Pen, f: Face, mood: Mood, life: Life) {
       if ((f.age ?? 1) >= 0.8) p.line(curve([[X(-0.9), top - 0.9], [X(-0.1), top - 2.7], [X(0.7), top - 1.2]], [], true), sk, 1, 0.75);
     }
     // brows: they say most of what a mood says
-    const by = cy - h - (f.female ? 5.4 : 4.6) - (mood === 'shock' ? 2.4 : 0), th = (f.female ? 0.85 : 1.55) * (1 + (f.brow ?? 0) * 0.45);
-    const inn = stern * 1 + (mood === 'angry' ? 3.4 : mood === 'sad' ? -2.7 : mood === 'shock' ? -0.8 : mood === 'glad' ? -0.5 : 0.3), ou = (mood === 'angry' ? -1.4 : mood === 'sad' ? 1.8 : 0) - sl * 0.5;
+    const by = cy - h - (f.female ? 5.4 : 4.6) - (mood === 'shock' ? 3.6 : mood === 'glad' ? 1.2 : mood === 'angry' ? -1 : 0), th = (f.female ? 0.85 : 1.55) * (1 + (f.brow ?? 0) * 0.45);
+    const inn = stern * 1 + (mood === 'angry' ? 4.4 : mood === 'sad' ? -3.6 : mood === 'shock' ? -1.4 : mood === 'glad' ? -0.9 : 0.3), ou = (mood === 'angry' ? -2 : mood === 'sad' ? 2.4 : mood === 'shock' ? -0.6 : 0) - sl * 0.5;
     const pts: Pt[] = [[X(-1.14), by + 2.2 + ou], [X(-0.62), by - 0.1 + ou * 0.6], [X(0.2), by + 0.3 + inn * 0.55], [X(0.98), by + 1.4 + inn]];
     p.fill(brush(pts, (t) => th * (0.22 + 0.95 * Math.min(1, t * 1.7) - (t > 0.85 ? (t - 0.85) * 2.2 : 0))), hr, hr === 'hairsilver' ? 1 : hr === 'hairblond' ? 1 : hr === 'hairblack' ? 0 : 1);
   }
@@ -99,8 +107,8 @@ function eyes(p: Pen, f: Face, mood: Mood, life: Life) {
   if (f.patch) { p.form(shape('91,63 104.8,62 105,73 99,78.4 92,75'), 'black', { sh: [1.4, 1.4], t: 2 }); p.line(shape('92,63 78,54 58,47', true), 'black', 0, 1.8); }
 }
 function mouth(p: Pen, f: Face, mood: Mood, life: Life) {
-  const y = 91.4 + (f.female ? 0 : 2.2) + (f.chin ?? 0) * 0.5, x = 88.6, w = f.female ? 5 : 5.8, sk = f.skin, s = (f.smile ?? 0.2) + (mood === 'glad' ? 1.1 : mood === 'sad' ? -1.1 : mood === 'angry' ? -0.8 : 0), talk = life.talk ?? 0;
-  const L: Pt = [x - w, y - s * 1.1], R: Pt = [x + w * 0.78, y - 0.2 - s * 0.95], wide = Math.max(talk, mood === 'shock' ? 0.55 : mood === 'glad' && talk === 0 ? 0.42 : 0);
+  const y = 91.4 + (f.female ? 0 : 2.2) + (f.chin ?? 0) * 0.5, x = 88.6, w = f.female ? 5 : 5.8, sk = f.skin, s = (f.smile ?? 0.2) + (mood === 'glad' ? 1.5 : mood === 'sad' ? -1.7 : mood === 'angry' ? -1.5 : 0), talk = life.talk ?? 0;
+  const L: Pt = [x - w, y - s * 1.1], R: Pt = [x + w * 0.78, y - 0.2 - s * 0.95], wide = Math.max(talk, mood === 'shock' ? 0.7 : mood === 'glad' && talk === 0 ? 0.5 : mood === 'angry' && talk === 0 ? 0.16 : 0);
   if (wide > 0.05) {
     const d = 1.2 + wide * 5.6, ow = mood === 'shock' ? 0.62 : 1, o = curve([[x - w * ow, L[1]], [x - 1, y - 0.7 + s * 0.2], [x + w * 0.78 * ow, R[1]], [x + w * 0.5 * ow, y + d * 0.72], [x - 0.6, y + d], [x - w * 0.62 * ow, y + d * 0.7]], [true, false, true]);
     p.fill(o, 'crimson', 1); p.inside(o, () => { p.fill(oval(x - 0.4, y + d + 0.6, w * 0.6, d * 0.42), 'red', 3); if (mood !== 'shock') p.fill(shape(`${x - w},${y - 3} ${x + w},${y - 3} ${x + w * 0.8},${y + 0.7} ${x - w * 0.8},${y + 0.7}`), 'white', 3); });
@@ -111,5 +119,5 @@ function mouth(p: Pen, f: Face, mood: Mood, life: Life) {
   }
   const d = wide > 0.05 ? 1.2 + wide * 5.6 : 0;
   if ((f.lips ?? 0) > 0.2) { p.g.save(); p.g.globalAlpha = 0.55; p.fill(curve([[x - w * 0.6, y + d + 0.4], [x, y + d + 0.5], [x + w * 0.5, y + d + 0.2], [x + 0.6, y + d + 2.4], [x - w * 0.3, y + d + 2]]), 'red', 3); p.g.restore(); }
-  p.line(curve([[x - 2.8, y + d + 3.4], [x + 0.2, y + d + 4], [x + 2.6, y + d + 3.4]], [], true), sk, 2, 1);
+  p.fill(curve([[x - 3.6, y + d + 3], [x, y + d + 2.6], [x + 3, y + d + 3], [x + 0.6, y + d + 4.8], [x - 1.8, y + d + 4.6]]), sk, 2);
 }

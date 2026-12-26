@@ -46,7 +46,7 @@ function wagonPage(app: App, g: Game, u: Unit, back: () => void) {
   const body = el('div', {}), paint = () => {
     const w = [...g.co.convoy].sort((a, b) => a.id.localeCompare(b.id) || b.uses - a.uses);
     body.replaceChildren(el('h3', {}, `${u.name} carries`), el('div', 'list', ...(u.items.length ? u.items.map((c) => itemRow(c, { u, on: () => { u.items.splice(u.items.indexOf(c), 1); g.co.convoy.push(c); sfx('pick'); paint(); } })) : [el('p', 'dim', 'Nothing')])),
-      el('h3', {}, 'In the wagon'), el('div', 'list tall', ...(w.length ? w.map((c) => itemRow(c, { u, off: u.items.length >= 5, on: () => { if (u.items.length >= 5) { sfx('warn'); return; } g.co.convoy.splice(g.co.convoy.indexOf(c), 1); u.items.push(c); sfx('pick'); paint(); } })) : [el('p', 'dim', 'The wagon is empty.')])), el('p', 'dim', 'Tap a thing to move it to the other side.'));
+      el('h3', {}, 'In the wagon'), el('div', 'list tall', ...(w.length ? w.map((c) => itemRow(c, { u, off: u.items.length >= 5, on: () => { if (u.items.length >= 5) { sfx('warn'); return; } g.co.convoy.splice(g.co.convoy.indexOf(c), 1); u.items.push(c); sfx('pick'); paint(); } })) : [el('p', 'dim', 'The wagon is empty.')])), el('p', 'dim', 'Tap an item to move it to the other side.'));
   };
   sheet(app, 'Wagon', body, back); paint();
 }
@@ -54,13 +54,13 @@ export function companyPage(app: App, g: Game, back: () => void) {
   const body = el('div', {}), paint = () => { body.replaceChildren(el('div', 'list cards', ...g.co.units.map((u) => { const c = unitCard(u); c.addEventListener('click', () => { sfx('open'); one(u); }); return c; }))); };
   const page = sheet(app, 'Company', body, () => { keep(g); back(); }); paint(); void page;
   const one = (u: Unit) => {
-    const v = show(app.ui, el('div', 'veil')), end = () => { hide(v); keep(g); paint(); }, again = () => { hide(v, true); one(u); }, e = unitPage(asBattle(g), u, el('div', 'keys', button('Things', () => itemsPage(app, asBattle(g), u, { used: (s) => { keep(g); void (s.text ? notice(app, s.text) : Promise.resolve()).then(again); }, back: again }), { id: 'things' }), button('Trade', () => { const m = g.co.units.filter((q) => q !== u); if (m.length) tradePage(app, u, m, again); }, { id: 'trade' }), button('Wagon', () => wagonPage(app, g, u, again), { id: 'wagon' })));
+    const v = show(app.ui, el('div', 'veil')), end = () => { hide(v); keep(g); paint(); }, again = () => { hide(v, true); one(u); }, e = unitPage(asBattle(g), u, el('div', 'keys', button('Items', () => itemsPage(app, asBattle(g), u, { used: (s) => { keep(g); void (s.text ? notice(app, s.text) : Promise.resolve()).then(again); }, back: again }), { id: 'things' }), button('Trade', () => { const m = g.co.units.filter((q) => q !== u); if (m.length) tradePage(app, u, m, again); }, { id: 'trade' }), button('Wagon', () => wagonPage(app, g, u, again), { id: 'wagon' })));
     v.append(e); e.append(button(sign('close'), end, { class: 'x', sound: 'back', id: 'close' })); v.addEventListener('click', (q) => { if (q.target === v) end(); });
   };
 }
 /** who goes into a battle */
 export function prepare(app: App, g: Game, d: Def, go: (picked: string[] | null) => void, back: () => void) {
-  const later = joins(d), all = g.co.units.filter((u) => !later.has(u.id)), must = new Set(Object.values(d.start)), slots = d.slots ?? 99, few = all.length > slots;
+  const later = joins(d), all = g.co.units.filter((u) => !later.has(u.id)), fixed = Object.values(d.start), mine = new Set(all.map((u) => u.id)), must = new Set(fixed.filter((id) => mine.has(id))), slots = (d.slots ?? 99) - (fixed.length - must.size), few = all.length > slots;
   const free = slots - [...must].length, on = new Set(all.filter((u) => must.has(u.id)).map((u) => u.id)); for (const u of all) if (!on.has(u.id) && on.size < slots && [...on].filter((x) => !must.has(x)).length < free) on.add(u.id);
   const body = el('div', 'prep'), paint = () => {
     body.replaceChildren(el('div', 'goalbox', el('b', {}, d.goalText), el('span', {}, quotes(d.how ?? 'Lost if Tamsin falls.'))),

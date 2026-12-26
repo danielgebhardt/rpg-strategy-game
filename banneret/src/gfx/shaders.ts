@@ -240,8 +240,8 @@ vec3 heaven(vec3 p){
   if (skyClouds > 0.) {
     // the clouds of the picture, small ones low and far off, bigger ones above
     for (int i = 0; i < 3; i++) {
-      float fi = float(i), w = i == 0 ? 118. : i == 1 ? 215. : 236., x = q.x + floor(time * ppt * (.02 + fi * .012)) + fi * 91., cell = floor(x / w), r = h11(cell * 3.7 + fi * 19.); if (r > .3 + skyClouds * .5) continue;
-      vec2 d = vec2(x - cell * w - floor(h11(cell * 2.3 + fi) * (w - (i == 0 ? 90. : 178.))), q.y - floor((i == 0 ? .95 : i == 1 ? 1.75 : 3.5) * ppt + (h11(cell + 40. + fi) - .5) * ppt * (i == 0 ? .5 : .9))); if (i == 0) d *= 2.;
+      float fi = float(i), w = i == 0 ? 126. : i == 1 ? 290. : 410., x = q.x + floor(time * ppt * (.02 + fi * .012)) + fi * 137., cell = floor(x / w), r = h11(cell * 3.7 + fi * 19.); if (r > .3 + skyClouds * .5) continue;
+      vec2 d = vec2(x - cell * w - floor(h11(cell * 2.3 + fi) * (w - (i == 0 ? 90. : 178.))), q.y - floor((i == 0 ? .95 : i == 1 ? 1.75 : 3.5) * ppt + (h11(cell + 40. + fi) - .5) * ppt * (i == 0 ? .5 : i == 1 ? .8 : 1.6))); if (i == 0) d *= 2.; else if (h11(cell * 5.3 + fi) > .5) d.x = 175. - d.x;
       if (d.x < 0. || d.y < 0. || d.x >= 176. || d.y >= 72.) continue; float k = texelFetch(heaps, ivec2(int(d.x), int(d.y) + 72 * int(h11(cell * 7.1 + fi * 3.) * 7.99)), 0).r * 6.375; if (k < .5) continue;
       s = mix(s, k > 5.5 ? mix(skyCloud, vec3(1.), .45) : mix(mix(skyMid, skyCloud, .42), skyCloud, (k - 1.) / 4.), i == 0 ? .72 : .94);
     }
