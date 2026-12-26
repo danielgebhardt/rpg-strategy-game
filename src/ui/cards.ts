@@ -1,4 +1,5 @@
 /** The pages that open and close a chapter. */
+import { lostSoFar } from '../game/hire';
 import { BATTLES } from '../story/battles';
 import { clock, type Game } from '../game/save';
 import { sfx } from '../audio';
@@ -32,7 +33,7 @@ export async function chapterEnd(_root: HTMLElement, g: Game, n: number) {
     row('Battles won', `${done.length} of ${bs.length}`),
     row('Deeds', `${deeds} of ${bs.length * 3}`),
     row('Lines struck out so far', String(g.strikes)),
-    g.lasting ? row('Wounded for good', String(g.party.filter((p) => p.lost).length)) : null,
+    g.lasting ? row('Wounded for good', String(lostSoFar(g))) : null,
     row('Time', clock(g.played)),
     h('div', 'row full', button('btn main', () => w.close(), 'Go on')),
   );

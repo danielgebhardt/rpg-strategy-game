@@ -13,6 +13,9 @@ import type { Scene } from '../view/scene';
 import { button, h, set } from '../ui/dom';
 import { openCompany, waiting } from '../ui/company';
 import { openShop } from '../ui/shop';
+import { openHire } from '../ui/hire';
+import { goHome, NUMBER, room } from './hire';
+import { standing } from './standing';
 import { openHelp, openSettings } from '../ui/pages';
 import { ask, Win } from '../ui/window';
 import { openSaves } from '../ui/saves';
@@ -54,6 +57,7 @@ export class Camp implements Board {
   }
   async run(): Promise<CampEnd> {
     const { g, s, app } = this;
+    goHome(g);
     const p = PLACES[this.o.at];
     const f = fieldOf(p.map);
     s.load(f, p.light, [], p.map.view ?? 0);
@@ -61,12 +65,7 @@ export class Camp implements Board {
     const [fx, fy] = f.marks.f?.[0] ?? [f.w >> 1, f.h >> 1];
     s.look(fx + 0.5, fy + 0.2, true);
     this.fire(fx, fy);
-    g.party.forEach((x, i) => {
-      const [a, b] = f.marks[String(i + 1)]?.[0] ?? [1 + i, f.h - 2];
-      const dir = (Math.abs(fx - a) > Math.abs(fy - b) ? (fx > a ? 1 : 3) : fy > b ? 2 : 0) as Dir;
-      const act = s.add(extra(x.id, unarmed(lookOf(x)), a, b, dir));
-      act.ring.visible = false;
-    });
+    this.gather();
     const m = f.marks.m?.[0];
     if (m) s.add(extra('merchant', 'merchant', m[0], m[1], 2)).ring.visible = false;
     app.ui.append(this.el);
@@ -85,6 +84,19 @@ export class Camp implements Board {
   /** a camp in the dark has a song of its own */
   private get song() {
     return LIGHTS[PLACES[this.o.at].light].night ? 'night' : 'camp';
+  }
+  /** Everyone takes their place round the fire, also somebody who has only just been hired. */
+  private gather() {
+    const { s } = this;
+    const f = s.field;
+    const [fx, fy] = f.marks.f?.[0] ?? [f.w >> 1, f.h >> 1];
+    const at = standing(f, this.g.party.length);
+    this.g.party.forEach((x, i) => {
+      if (s.actors.has(x.id) || !at[i]) return;
+      const [a, b] = at[i];
+      const dir = (Math.abs(fx - a) > Math.abs(fy - b) ? (fx > a ? 1 : 3) : fy > b ? 2 : 0) as Dir;
+      s.add(extra(x.id, unarmed(lookOf(x)), a, b, dir)).ring.visible = false;
+    });
   }
   /** A campfire that burns without spreading or being a rule. */
   private fire(x: number, y: number) {
@@ -106,6 +118,7 @@ export class Camp implements Board {
         nav('Company', 'C', () => this.company(), wait ? 'Someone has a choice to make' : 'Gear, skills, promotions', wait),
         nav('Talk', 'T', () => void this.talk(), talks.length ? talks[0].title : 'Nobody has news', talks.length),
         nav('Merchant', 'M', () => this.shop(), 'Supplies, weapons, armor'),
+        room(g) > 0 && nav('Hire', 'H', () => this.hire(), `Room for ${NUMBER[room(g)]} more`, room(g)),
         nav('Save', 'V', () => void this.saves(), 'The game also autosaves'),
         button('btn main setout', () => void this.out(), 'Set out', h('kbd', '', 'Enter')),
       ),
@@ -127,6 +140,7 @@ export class Camp implements Board {
   }
   private changed = () => {
     write('auto', this.g);
+    this.gather();
     for (const x of this.g.party) this.s.actors.get(x.id)?.setLook(unarmed(lookOf(x)));
     this.draw();
   };
@@ -137,6 +151,11 @@ export class Camp implements Board {
   private shop() {
     sfx('page');
     openShop(this.g, this.o.tier, this.changed);
+  }
+  private hire() {
+    if (!room(this.g)) return;
+    sfx('page');
+    openHire(this.g, this.o.tier, this.changed);
   }
   private async saves() {
     const r = await openSaves(this.g);
@@ -215,6 +234,7 @@ export class Camp implements Board {
     if (k === 'c') return this.company(), true;
     if (k === 't') return void this.talk(), true;
     if (k === 'm') return this.shop(), true;
+    if (k === 'h') return this.hire(), true;
     if (k === 'v') return void this.saves(), true;
     if (k === 'enter') return void this.out(), true;
     return false;

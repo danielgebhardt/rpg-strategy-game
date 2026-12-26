@@ -46,7 +46,7 @@
 - Installable, and plays offline: `scripts/lib/webapp.ts` (a Vite plugin) writes the manifest, the icons (`icon.ts`) and `sw.js` into every build. The web origin is shared with the owner's other games: only caches named `ninthbridge-*` are ours. Checked by `npx tsx e2e/offline.ts`.
 
 ## Rules to keep
-- Permanent losses are chosen at New Game and locked. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
+- Permanent losses are chosen at New Game and locked. With them on, and fewer than five left, the camp has a Hire page (`src/game/hire.ts`, `src/ui/hire.ts`; people with `hire` in `cast.ts`): never more than the story has brought together, no scene or battle may count on them, and they go home when they are lost. Checked by `tests/camp.test.ts`, `npx tsx e2e/hire.ts [--phone]`. A strike in the Ledger always counts (`strikes` in the save): the story needs the total later.
 - Bosses: little health, different mechanics each, a hint before the battle and none during it, a visible sign when something about them changes. Charms change a rule and never just add a number.
 - The ground has to matter: `npx tsx tools/ground.ts` counts the ledges and the water on each map. Height is worth 8% a step (up to four), being pushed down two steps or more is a fall (`LEDGE`, `fallOf` in `battle.ts`). A deed that asks for a fall needs a map with ledges.
 - Saves: a battle in the middle goes through `mendBattle` (`save.ts`) wherever it is read, so a new field of `Battle` or `Unit` needs a default there. A save that can't be read is copied to `ninthbridge.damaged.<slot>.v1` before it is written over; an error in a battle ends in `Fight.fail`, never in a picture that stands still.

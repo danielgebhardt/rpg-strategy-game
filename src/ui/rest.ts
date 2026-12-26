@@ -1,10 +1,12 @@
 /** A stop on the way to a chapter's first battle, which comes before the first camp: gear, the merchant and the saves. It says nothing about where the company is, because the story hasn't yet. */
 import type { App, Board } from '../game/app';
 import { fade } from '../game/stage';
+import { goHome, NUMBER, room } from '../game/hire';
 import { write, type Game } from '../game/save';
 import { playMusic, sfx } from '../audio';
 import { openCompany, waiting } from './company';
 import { button, h, set } from './dom';
+import { openHire } from './hire';
 import { openHelp, openSettings } from './pages';
 import { openSaid } from './said';
 import { openSaves } from './saves';
@@ -30,6 +32,7 @@ export class Rest implements Board {
 
   async run(): Promise<RestEnd> {
     const { app } = this;
+    goHome(this.g);
     this.draw();
     app.ui.append(this.el);
     app.fight = this;
@@ -59,6 +62,7 @@ export class Rest implements Board {
         h('div', 'navs',
           nav('Company', 'C', () => this.company(), wait ? 'Someone has a choice to make' : 'Gear, skills, promotions', wait),
           nav('Merchant', 'M', () => this.shop(), 'Supplies, weapons, armor'),
+          room(g) > 0 && nav('Hire', 'H', () => this.hire(), `Room for ${NUMBER[room(g)]} more`, room(g)),
           nav('Save', 'V', () => void this.saves(), 'The game also autosaves'),
           button('nav', () => void this.menu(), h('b', '', 'Menu'), h('kbd', '', 'Esc'), h('small', '', 'Settings, help, title')),
           button('btn main setout', () => this.go(), 'Go on', h('kbd', '', 'Enter')),
@@ -82,6 +86,11 @@ export class Rest implements Board {
     sfx('page');
     openShop(this.g, this.o.tier, this.changed);
   }
+  private hire() {
+    if (!room(this.g)) return;
+    sfx('page');
+    openHire(this.g, this.o.tier, this.changed);
+  }
   private async saves() {
     if ((await openSaves(this.g)) === 'load') this.done('load');
   }
@@ -95,6 +104,7 @@ export class Rest implements Board {
     const k = e.key.toLowerCase();
     if (k === 'c') return this.company(), true;
     if (k === 'm') return this.shop(), true;
+    if (k === 'h') return this.hire(), true;
     if (k === 'v') return void this.saves(), true;
     if (k === 'enter') return this.go(), true;
     return false;

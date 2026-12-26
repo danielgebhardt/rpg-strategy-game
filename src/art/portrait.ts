@@ -38,6 +38,17 @@ const SITTERS: Record<string, Sitter> = {
   osric: { cut: 'crop', beard: 'bush', age: 3, eyes: 0x5a7a8a, lids: 0.26, nose: 1, hook: 0.6, jaw: 2, brow: 1.7, stern: -0.4, smile: 0.4, quiet: true, dy: 2 },
   ingram: { cut: 'swept', beard: 'moustache', age: 2.4, jaw: 2, chin: 1.4, gaunt: 0.8, stern: 0.7, nose: 0.6, hook: 0.5, brow: 1.4, lids: 0.12, scar: 'cheek', quiet: true },
 
+  greta: { cut: 'bun', age: 1.7, jaw: 2.4, chin: 0.6, brow: 1.3, nose: 0.4, smile: 0.7, blush: 0.5, lips: 0.4, stern: -0.2, size: 1.02, dy: 2 },
+  lucan: { cut: 'neat', age: 1.1, gaunt: 0.7, jaw: -0.2, eye: 1.06, stern: -0.8, slant: -0.5, smile: 0.9, brow: 1.1, nose: 0.4, dy: 2 },
+  fallow: { cut: 'tousled', beard: 'moustache', age: 1.6, gaunt: 0.8, jaw: 0.4, lids: 0.2, nose: 0.8, hook: 0.5, brow: 1.2, smile: 0.3, quiet: true },
+  wilmot: { cut: 'swept', beard: 'goatee', age: 2.1, gaunt: 1, slant: -0.7, stern: -1, eye: 1.06, nose: 0.6, hook: 0.7, brow: 1.4, smile: 0.4 },
+  hurley: { cut: 'swept', beard: 'moustache', age: 1.8, jaw: 2.4, chin: 2, brow: 1.3, stern: 0.2, nose: 0.4, smile: 0.9, lids: 0.12, scar: 'cheek' },
+  edda: { cut: 'tail', age: 1.4, slant: 0.4, stern: -0.3, jaw: 0.2, lips: 0.8, brow: 1.1, smile: 0.5, blush: 0.1, nose: 0.2 },
+  marlow: { cut: 'spiky', age: 0.8, eye: 1.1, freckles: true, jaw: -0.8, chin: 0.4, smile: 1, brow: 1.1, nose: -0.2, slant: 0.5, size: 0.96, dy: 3 },
+  aldous: { cut: 'bald', beard: 'bush', age: 2, jaw: 3, nose: 1, brow: 1.6, lids: 0.2, stern: 0.3, eye: 0.9, smile: 0.1, quiet: true, size: 1.03 },
+  clemence: { cut: 'bun', age: 2.7, jaw: 0.6, chin: 0.6, stern: 1, lids: 0.12, nose: 0.4, brow: 1.2, smile: 0.1, blush: 0.25, lips: 0.3, quiet: true },
+  barrow: { cut: 'crop', beard: 'walrus', age: 2.6, jaw: 3.4, chin: 0.2, nose: 1.1, brow: 1.7, stern: -0.5, lids: 0.18, eye: 0.88, smile: 0.4, size: 1.02 },
+
   harl: { cut: 'swept', beard: 'full', age: 1.8, eyes: 0x4a3a2a, jaw: 2.6, stern: 1.2, brow: 1.6, nose: 0.8, scar: 'brow', smile: -0.4 },
   corvin: { cut: 'swept', jaw: 0.4, chin: 1.8, gaunt: 0.7, slant: 0.9, lids: 0.26, stern: 0.7, brow: 0.95, nose: 0.3, hook: 0.5, smile: 0.5, age: 1.4 },
   prior: { cut: 'mane', beard: 'long', age: 3, eyes: 0x6a6a8a, gaunt: 1.6, lids: 0.12, stern: 1, nose: 0.8, hook: 1, brow: 1.4, jaw: -0.4, quiet: true, eye: 1.04 },

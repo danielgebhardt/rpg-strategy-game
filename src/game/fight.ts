@@ -414,7 +414,7 @@ export class Fight {
       this.s.look(this.open.reduce((a, t) => a + t[0], 0) / this.open.length + 0.5, this.open.reduce((a, t) => a + t[1], 0) / this.open.length + 0.5);
     }
     this.marks('place');
-    const able = this.o.party.filter((p) => !this.def.without?.includes(p.id));
+    const able = this.o.party.filter((p) => !this.def.without?.includes(p.id) && !p.lost);
     const need = (id: string) => this.def.must?.includes(id);
     hud.bar.classList.add('on');
     set(

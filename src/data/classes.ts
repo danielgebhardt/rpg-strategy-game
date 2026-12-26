@@ -48,7 +48,7 @@ const BASE: Klass[] = [
     skills: [[1, 'bash'], [1, 'goad'], [3, 'rampart'], [6, 'quake'], [17, 'mountain']], perks: ['cover'], reaction: 'brace', talents: [[4, 'stout', 'rested'], [11, 'secondwind', 'laststand'], [15, 'shover', 'hearth']], into: ['bulwark', 'breaker'],
   }),
   base({
-    id: 'hunter', name: 'Hunter', desc: 'A bow and a bad attitude. High ground makes her much worse to deal with.', weapon: 'bow',
+    id: 'hunter', name: 'Hunter', desc: 'A bow and a bad attitude. Much worse to deal with from high ground.', weapon: 'bow',
     hp: [29, 3.3], mp: [12, 0.9], atk: [11, 1.05], mag: [5, 0.4], def: [6, 0.6], res: [6, 0.6], spd: [10.5, 0.12], move: 4, jump: 3, eva: 12,
     skills: [[1, 'pin'], [1, 'snare'], [3, 'firearrow'], [6, 'volley'], [17, 'longgoodbye']], perks: [], talents: [[4, 'highground', 'firstblood'], [11, 'bloodrush', 'finisher'], [15, 'evenkeel', 'duelist']], into: ['deadeye', 'trapper'],
   }),
@@ -102,8 +102,8 @@ const up = (from: string, k: Pick<Klass, 'id' | 'name' | 'desc' | 'skills' | 'pe
 const PROMOTED: Klass[] = [
   up('tollwarden', { id: 'marshal', name: 'Marshal', desc: 'Leads from the middle. The whole line moves faster and hits harder.', skills: [[8, 'allhands'], [10, 'onmymark'], [13, 'doubletime']], perks: ['bulwark'], bonus: { hp: 6, mp: 5, def: 2, res: 2, mag: 1 } }),
   up('tollwarden', { id: 'reckoner', name: 'Reckoner', desc: 'Remembers what everyone owes. Deadly against anyone already in trouble.', skills: [[8, 'settle'], [10, 'collect'], [13, 'finalnotice']], perks: ['crueltide'], bonus: { hp: 4, mp: 3, atk: 3, spd: 0.6, eva: 5 } }),
-  up('shieldman', { id: 'bulwark', name: 'Bulwark', desc: 'Nothing gets past, and those beside him hardly feel a thing.', skills: [[8, 'bastion'], [10, 'anvil'], [13, 'barricade']], perks: ['rooted'], bonus: { hp: 9, def: 3, res: 3 } }),
-  up('shieldman', { id: 'breaker', name: 'Breaker', desc: 'Has stopped waiting for them to come to him.', skills: [[8, 'sunder'], [10, 'ram'], [13, 'landslide']], perks: ['pierce'], bonus: { hp: 6, atk: 3, spd: 0.6, move: 1 } }),
+  up('shieldman', { id: 'bulwark', name: 'Bulwark', desc: 'Nothing gets past, and whoever stands close by hardly feels a thing.', skills: [[8, 'bastion'], [10, 'anvil'], [13, 'barricade']], perks: ['rooted'], bonus: { hp: 9, def: 3, res: 3 } }),
+  up('shieldman', { id: 'breaker', name: 'Breaker', desc: 'Has stopped waiting for them to come closer.', skills: [[8, 'sunder'], [10, 'ram'], [13, 'landslide']], perks: ['pierce'], bonus: { hp: 6, atk: 3, spd: 0.6, move: 1 } }),
   up('hunter', { id: 'deadeye', name: 'Deadeye', desc: 'Shoots a tile farther than any other bow, and needs fewer arrows.', skills: [[8, 'trueshot'], [10, 'pinhail'], [13, 'twoarrows']], perks: ['longshot'], reaction: 'returnfire', bonus: { hp: 4, mp: 3, atk: 3, eva: 3 } }),
   up('hunter', { id: 'trapper', name: 'Trapper', desc: 'Decides where the fight happens, and then who gets to leave.', skills: [[8, 'bramblesnare'], [10, 'venomshot'], [13, 'weightednet']], perks: ['crueltide'], reaction: 'slip', bonus: { hp: 6, mp: 4, atk: 2, def: 2, move: 1 } }),
   up('hedgewitch', { id: 'stormcaller', name: 'Stormcaller', desc: 'Bigger spells, over more ground.', skills: [[8, 'gale'], [10, 'thunderhead'], [13, 'skybreak']], perks: [], bonus: { hp: 3, mp: 7, mag: 3, res: 2 } }),

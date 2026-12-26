@@ -20,6 +20,10 @@ const g = saveAt(ROUTE.findIndex((q) => q.k === 'chapter' && q.n === 3));
 // kept by an older version, half a day ago
 delete (g as { said?: unknown }).said;
 g.saved = Date.now() - 12 * 3600_000;
+// with lasting losses, and three left
+g.lasting = true;
+g.gold = 5000;
+g.party.forEach((x, i) => (x.lost = i > 2));
 const s = await open({ w, h, touch: phone, storage: { 'ninthbridge.save.auto.v1': JSON.stringify(g), 'ninthbridge.settings.v1': JSON.stringify({ text: 0, speed: 4 }) } });
 const p = s.page;
 let k = 0;
@@ -58,6 +62,13 @@ try {
   await press('.nav:has-text("Merchant")');
   await until('.win.shop');
   await p.keyboard.press('Escape');
+  await press('.nav:has-text("Hire")');
+  await until('.win.hire');
+  await press('.hire .btn.main');
+  await press('.hire .btn.main');
+  await p.keyboard.press('Escape');
+  await s.run(300);
+  must((await p.evaluate(() => (window as any).__nb.story.g.party.filter((x: { lost?: boolean }) => !x.lost).length)) === 5 && !(await p.isVisible('.nav:has-text("Hire")')), 'two people can be hired here, and then the company is full');
   await press('.nav:has-text("Save")');
   await until('.win.saves');
   await press('text=Save here >> nth=0');
