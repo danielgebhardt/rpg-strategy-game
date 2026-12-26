@@ -52,7 +52,7 @@ async function asset(req) {
   return hit || fetch(req);
 }
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(HOME)) return;
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(HOME) || e.request.url.startsWith(HOME + 'banneret/')) return; // another game, with a worker of its own
   e.respondWith(e.request.mode === 'navigate' ? page(e.request) : asset(e.request));
 });
 `;

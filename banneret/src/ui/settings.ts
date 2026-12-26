@@ -3,6 +3,7 @@ import { el } from './dom.ts';
 import { keepSettings, settings } from '../game/settings.ts';
 import { again } from './teach.ts';
 import { sfx } from '../audio/sfx.ts';
+import { canFull, full, isFull } from './phone.ts';
 import { volume } from '../audio/music.ts';
 export function settingsList(): HTMLElement {
   const box = el('div', 'settings');
@@ -14,6 +15,7 @@ export function settingsList(): HTMLElement {
     row('Lessons', 'Short tips the first time something matters.', [['On', true], ['Off', false]], () => settings.lessons, (v) => { settings.lessons = v; if (v) again(); }),
     row('Text', 'How fast people talk.', [['Slow', 0.6], ['Normal', 1], ['At once', 9]], () => settings.text, (v) => { settings.text = v; }),
     row('Music', '', [['Off', 0], ['Quiet', 0.3], ['Normal', 0.6], ['Loud', 1]], () => settings.music, (v) => { settings.music = v; }),
-    row('Sounds', '', [['Off', 0], ['Quiet', 0.4], ['Normal', 0.8]], () => settings.sound, (v) => { settings.sound = v; }));
+    row('Sounds', '', [['Off', 0], ['Quiet', 0.4], ['Normal', 0.8]], () => settings.sound, (v) => { settings.sound = v; }),
+    canFull() ? row('Full screen', '', [['On', true], ['Off', false]], isFull, (v) => { void full(v).then(paint); }) : '');
   paint(); return box;
 }

@@ -19,3 +19,21 @@ jobs:
       - run: npx tsx e2e/phone.ts 1
       - run: npx tsx e2e/phonestory.ts
       - run: npx tsx e2e/offline.ts
+  banneret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: banneret
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: banneret/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx tsx e2e/phone.ts

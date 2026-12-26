@@ -186,10 +186,13 @@ export class Stage {
     (this.mLight.uniforms.sun!.value as THREE.Vector3).copy(d);
   }
   dirty() { this.stillDirty = true; }
+  /** nothing painted before now is left on the graphics card */
+  private stale = [false, false];
+  lost() { this.stale = [true, true]; this.stale[this.slot] = false; this.stillDirty = true; this.stillKey = ''; }
   /** the place as it is now */
   leave(): Scenery { return { world: this.world, folk: this.folk, over: this.over, cx: this.cx, cy: this.cy, height: this.height, ppt: this.ppt, pitch: this.pitch, mood: this.mood, lamps: this.lamps, size: [this.mapSize.x, this.mapSize.y], bounds: this.bounds, water: { ...this.water }, marks: this.marks, grid: this.grid, splat: this.u.splat.value, flow: this.u.flow.value, sky: this.sky, slot: this.slot }; }
   /** and back to it; its standing shadows are still there unless another place of the same slot was shown */
-  enter(s: Scenery) { const { size, splat, flow, ...rest } = s; this.dusk = 0; Object.assign(this, rest, { water: { ...s.water } }); this.mapSize.set(...size); this.u.splat.value = splat; this.u.flow.value = flow; this.stillKey = ''; }
+  enter(s: Scenery) { const { size, splat, flow, ...rest } = s; this.dusk = 0; Object.assign(this, rest, { water: { ...s.water } }); this.mapSize.set(...size); this.u.splat.value = splat; this.u.flow.value = flow; this.stillKey = ''; if (this.stale[this.slot]) { this.stale[this.slot] = false; this.stillDirty = true; } }
   /** an empty place */
   fresh(slot: number) { this.world = new THREE.Scene(); this.folk = new THREE.Scene(); this.over = new THREE.Scene(); this.lamps = []; this.marks = null; this.grid = 0; this.sky = null; this.height = 0; this.water = { on: false, y: -0.16 }; this.slot = slot; this.stillDirty = true; this.stillKey = ''; }
   /** throws away what a place has put on the graphics card */

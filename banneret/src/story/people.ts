@@ -16,9 +16,9 @@ export const PEOPLE: Record<string, { name: string; look: Look; face: Sitter }> 
 /** a townsperson, always the same one for the same key */
 export function villager(key: string): { look: Look; face: Sitter } {
   let h = 11; for (const c of key) h = (h * 33 + c.charCodeAt(0)) >>> 0; const n = (k: number) => { h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0; return h % k; }, pick = <T,>(a: readonly T[]) => a[n(a.length)]!;
-  const female = n(2) === 0, age = [1, 2, 3, 0.6][n(4)]!;
-  return { look: { skin: pick(['skin', 'skintan', 'skindark', 'skin'] as Ramp[]), hair: age >= 3 ? 'hairsilver' : pick(['hairbrown', 'hairblack', 'hairred', 'hairblond'] as Ramp[]), style: female ? pick(['bun', 'braids', 'bob', 'pony'] as const) : pick(['short', 'crop', 'messy', 'curly'] as const), female, main: pick(['olive', 'brick', 'teal', 'leather', 'roofgreen'] as Ramp[]), second: 'linen', trim: 'leather', skirt: 'tunic', beard: female || age < 1 ? 'none' : pick(['none', 'full', 'mustache', 'stubble'] as const), scarf: n(5) === 0 ? 'orange' : undefined, broad: female ? 1 : 1.08 },
-    face: { iris: pick(['bark', 'green', 'blue', 'teal'] as Ramp[]), age, stern: -0.4, smile: 0.3, jaw: n(3) / 3, nose: n(3) / 3, freckles: n(4) === 0, size: age < 1 ? 0.92 : 1, dy: age < 1 ? 5 : 0 } };
+  const female = n(2) === 0, age = [1, 2, 3, 0.6][n(4)]!, skin = pick(['skin', 'skintan', 'skindark', 'skin'] as Ramp[]), fair = skin === 'skin';
+  return { look: { skin, hair: age >= 3 ? 'hairsilver' : pick((fair ? ['hairbrown', 'hairblack', 'hairred', 'hairblond'] : ['hairblack', 'hairbrown']) as Ramp[]), style: female ? pick(['bun', 'braids', 'bob', 'pony'] as const) : pick(['short', 'crop', 'messy', 'curly'] as const), female, main: pick(['olive', 'brick', 'teal', 'leather', 'roofgreen'] as Ramp[]), second: 'linen', trim: 'leather', skirt: 'tunic', beard: female || age < 1 ? 'none' : pick(['none', 'full', 'mustache', 'stubble'] as const), scarf: n(5) === 0 ? 'orange' : undefined, broad: female ? 1 : 1.08 },
+    face: { iris: pick((fair ? ['bark', 'green', 'blue', 'teal'] : ['bark', 'bark', 'green']) as Ramp[]), age, stern: -0.4, smile: 0.3, jaw: n(3) / 3, nose: n(3) / 3, freckles: n(4) === 0, size: age < 1 ? 0.92 : 1, dy: age < 1 ? 5 : 0 } };
 }
 const bosses = new Map<string, string>();
 export function nameOf(id: string): string {

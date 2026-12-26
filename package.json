@@ -10,7 +10,7 @@
     "check": "tsc --noEmit -p .",
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --dir tests",
     "e2e": "npm run build && tsx e2e/play.ts"
   },
   "dependencies": {

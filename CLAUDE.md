@@ -6,6 +6,8 @@
 - TypeScript, Three.js, Vite, Vitest, Playwright; npm with exact versions. No image or audio files: all of it is drawn or played by code.
 - Changes reach `main` through pull requests; a push to `main` deploys to GitHub Pages.
 
+- `banneret/` is another game (its own `package.json`, tests and `CLAUDE.md`), published at `/rpg-strategy-game/banneret/` until it has a repository of its own. Nothing is shared between the two.
+
 ## Code map
 - `src/rules/`: the battle, pure (no drawing): `types.ts` (a `Battle` is plain JSON), `grid.ts` (walking, ranges, shapes), `battle.ts` (`advance` the clock, `move`, `act`, `end`; each returns events `Ev`),
   `forecast` (what an order would do), `order` (the turn strip), `ai.ts` (`think`), `play.ts` (`autoTurn`), `shown.ts` (goal text, tiles to mark and foes' reach as they stand), `setup.ts` (`BattleDef` → `Battle`, story `beats`), `party.ts` (heroes, levels, gear).

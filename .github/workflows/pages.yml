@@ -24,9 +24,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            banneret/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the second game in this repository, at /rpg-strategy-game/banneret/ until it has a repository of its own
+      - run: npm ci && npm test && npm run build -- --outDir ../dist/banneret --emptyOutDir
+        working-directory: banneret
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

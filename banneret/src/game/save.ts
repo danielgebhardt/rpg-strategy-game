@@ -21,6 +21,7 @@ export function repair(q: unknown, slot: number): Game | null {
   out.co.convoy = out.co.convoy.filter((i) => ITEMS[i.id]); out.done = out.done.filter((d) => BATTLES[d]); if (!PLACES.some((p) => p.id === out.at)) out.at = 'larkmoor';
   if (!out.co.units.some((u) => u.lead)) return null;
   if (out.battle && (!BATTLES[out.battle.id] || !out.battle.units.some((u) => u.lead) || out.battle.units.some((u) => !CLASSES[u.cls]))) out.battle = undefined;
+  if (out.battle) for (const u of out.battle.units) u.items = (u.items ?? []).filter((i) => ITEMS[i.id]);
   if (out.next && !BATTLES[out.next.id]) out.next = undefined; return out;
 }
 export function load(slot: number): Game | null { try { const t = localStorage.getItem(key(slot)); return t ? repair(JSON.parse(t), slot) : null; } catch { return null; } }
