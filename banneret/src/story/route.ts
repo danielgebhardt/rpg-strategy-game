@@ -35,12 +35,12 @@ export const LAND = [
   '^^^^ff.....f.....ff.',
   '^^^^^fff..ff..ffffff',
 ];
-export type Place = { id: string; name: string; at: [number, number]; battle?: string; /** opens once these are won */ needs: string[]; side?: boolean; /** sold here once the place is safe */ goods?: string[]; text: string; /** come along from here on */ joins?: string[]; /** no longer along afterwards */ leaves?: string[] };
+export type Place = { id: string; name: string; at: [number, number]; battle?: string; /** opens once these are won */ needs: string[]; side?: boolean; /** sold here once the place is safe */ goods?: string[]; text: string; /** come along from here on */ joins?: string[]; /** come along afterwards, if they aren't there already */ then?: string[]; /** no longer along afterwards */ leaves?: string[] };
 export const PLACES: Place[] = [
   { id: 'larkmoor', name: 'Larkmoor', at: [15, 31], battle: 'p0', needs: [], text: 'Tamsin\'s home, at the southern end of the Marches.' },
   { id: 'dunmere', name: 'Dunmere', at: [6, 28], battle: 'c1', needs: ['p0'], joins: ['hob'], goods: ['ironsword', 'ironlance', 'ironaxe', 'ironbow', 'slimsword', 'javelin', 'handaxe', 'heal', 'vulnerary', 'antitoxin'], text: 'A garrison town on the river road.' },
   { id: 'thorley', name: 'Thorley Mill', at: [4, 25], battle: 's1', needs: ['c1'], side: true, text: 'Somebody has moved into the mill, and the miller wants it back.' },
-  { id: 'ashwater', name: 'Ashwater', at: [10, 22], battle: 'c2', needs: ['c1'], goods: ['steelsword', 'steellance', 'steelaxe', 'steelbow', 'javelin', 'handaxe', 'horsesword', 'armorsword', 'heal', 'ember', 'vulnerary', 'antitoxin', 'doorkey', 'chestkey'], text: 'The only bridge over the Ash for thirty miles.' },
+  { id: 'ashwater', name: 'Ashwater', at: [10, 22], battle: 'c2', needs: ['c1'], then: ['magnus'], goods: ['steelsword', 'steellance', 'steelaxe', 'steelbow', 'javelin', 'handaxe', 'horsesword', 'armorsword', 'heal', 'ember', 'vulnerary', 'antitoxin', 'doorkey', 'chestkey'], text: 'The only bridge over the Ash for thirty miles.' },
   { id: 'pomfret', name: 'Pomfret\'s Keep', at: [14, 16], battle: 'c3', needs: ['c2'], text: 'The baron who lives here is known for his wine and for his cellars.' },
   { id: 'ashby', name: 'Ashby', at: [15, 24], battle: 's2', needs: ['c3'], side: true, text: 'A tourney with blunted weapons, a real purse and a lot of pie.' },
   { id: 'watch', name: 'The Old Watch', at: [10, 11], battle: 'c4', needs: ['c3'], leaves: ['garrick'], text: 'An empty fort on the north road, older than the road.' },

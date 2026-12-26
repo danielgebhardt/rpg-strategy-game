@@ -16,6 +16,8 @@ import { play } from '../audio/music.ts';
 import { sfx, type Sound } from '../audio/sfx.ts';
 import { settings } from './settings.ts';
 import { DZ, Stage } from '../gfx/stage.ts';
+/** who is with the company and who is gone for good: lines of the gone are left out, `if hob` looks here */
+export const company = { here: new Set<string>(), gone: new Set<string>() };
 export type Line = [who: string, text: string, mood?: Mood];
 type Side = 'left' | 'right';
 const MOOD_WORDS = new Set<Mood>(['plain', 'glad', 'sad', 'angry', 'shock', 'shut']);
@@ -42,6 +44,7 @@ export async function talk(app: App, what: string | Line[], over?: Scene): Promi
   if (!list.length) return;
   const s = app.stage, box = show(app.ui, el('div', `stage${list.some((l) => l.startsWith('bg ')) ? '' : ' over'}`)), cast = el('div', 'cast'), here = new Map<string, Speaker>(); box.append(cast); app.ui.classList.add('telling');
   const map = list.some((l) => l.startsWith('bg ')) ? s.leave() : null, before = app.scene; let skip = false, saying: Speaker | null = null, tapped: (() => void) | null = null;
+  let blind = 0; const absent = (id: string) => company.gone.has(id);
   const go = () => { const t = tapped; tapped = null; t?.(); }, tap = () => new Promise<void>((r) => { if (skip) r(); else tapped = r; });
   box.addEventListener('click', go);
   const long = list.filter((l) => /^(>|[\w:]+(\(\w+\))?:)/.test(l)).length > 3; if (long) box.append(button('Skip', () => { skip = true; go(); }, { class: 'skip', id: 'skip' }));
@@ -62,8 +65,10 @@ export async function talk(app: App, what: string | Line[], over?: Scene): Promi
   };
   let field: Field | null = null;
   for (const l of list) {
-    if (skip && !/^(song|black)/.test(l)) continue;
-    const [k, ...r] = l.split(' ') as [string, ...string[]];
+    const [k, ...r] = l.split(' ') as [string, ...string[]]; if (skip && !/^(song|black|if|else|fi)$/.test(k)) continue;
+    if (k === 'if') { if (blind || !company.here.has(r[0]!)) blind++; continue; } if (k === 'else') { if (blind < 2) blind = blind ? 0 : 1; continue; } if (k === 'fi') { if (blind) blind--; continue; }
+    if (blind) continue;
+    if ((k === 'left' || k === 'right') && absent(r[0]!)) continue; const said = /^([\w:]+)(?:\(\w+\))?:$/.exec(k)?.[1]; if (said && absent(said)) continue;
     if (k === 'bg') {
       if (field) { await app.fade(1, 0.25); for (const p of [...here.values()]) leave(p); } else if (s.fade < 1) await app.fade(1, 0.25);
       if (field) Stage.discard(s.leave()); s.fresh(1); field = arena(s, r[0]!, r[1] ?? 'green', r[2] ?? 'day', Number(r[3] ?? 3)); s.mood = { ...(MOODS[r[2] ?? 'day'] ?? MOODS.day!), vignette: 0.35 }; s.dirty(); app.scene = new Backdrop(app, field); s.cx = MIDDLE; s.cy = LINE * DZ * Math.sin(s.pitch); await app.fade(0, 0.45);

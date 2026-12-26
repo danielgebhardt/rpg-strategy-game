@@ -4,7 +4,7 @@ import { Atlas } from './atlas.ts';
 import { Fight, type Outcome } from './fight.ts';
 import { frame } from './duel.ts';
 import { MOODS } from './moods.ts';
-import { talk } from './talk.ts';
+import { company, talk } from './talk.ts';
 import { erase, fresh, homecoming, keep, load, newest, SLOTS, type Game } from './save.ts';
 import { hero, start } from '../rules/setup.ts';
 import { BATTLES } from '../story/battles.ts';
@@ -66,11 +66,13 @@ export class Campaign {
   }
 
   // ------------------------------------------------------------------ from battle to battle
+  /** tells the scenes who is there and who is gone */
+  private tell(g: Game) { company.here = new Set([...g.co.units.map((u) => u.id), ...g.lost.filter((id) => CAST[id]?.plot), ...Object.keys(CAST).filter((id) => !g.lost.includes(id) && !g.co.units.some((u) => u.id === id)).map((id) => `new:${id}`)]); company.gone = new Set(g.lost.filter((id) => !CAST[id]?.plot)); }
   private async play(g: Game) {
     for (;;) {
       if (g.battle) { if ((await this.battle(g, true)) === 'title') return; continue; }
       if (g.next) {
-        const { id, part, picked } = g.next, d = BATTLES[id]!, p = byBattle(id);
+        this.tell(g); const { id, part, picked } = g.next, d = BATTLES[id]!, p = byBattle(id);
         if (part === 'before') { for (const h of p.joins ?? []) if (!g.co.units.some((u) => u.id === h) && !g.lost.includes(h)) g.co.units.push(hero(h)); if (d.before) await talk(this.app, d.before); if ((await this.battle(g, false, picked)) === 'title') return; continue; }
         if (d.after) await talk(this.app, d.after); await this.settle(g, id); continue;
       }
@@ -81,21 +83,23 @@ export class Campaign {
   }
   /** the end of a chapter: who leaves, what was earned */
   private async settle(g: Game, id: string) {
-    const p = byBattle(id), names = (l: string[]) => l.map(nameOf).join(l.length > 2 ? ', ' : ' and ');
+    const p = byBattle(id);
+    for (const h of p.then ?? []) if (!g.co.units.some((u) => u.id === h) && !g.lost.includes(h)) { g.co.units.push(hero(h)); this.came = h; }
     for (const h of p.leaves ?? []) { const i = g.co.units.findIndex((u) => u.id === h); if (i >= 0) { g.co.convoy.push(...g.co.units[i]!.items); g.co.units.splice(i, 1); } }
-    if (!g.done.includes(id)) g.done.push(id); g.next = undefined; if (p.at) g.at = p.id; keep(g); void names;
+    if (!g.done.includes(id)) g.done.push(id); g.next = undefined; if (p.at) g.at = p.id; keep(g);
     this.told = id;
   }
-  private told: string | null = null;
+  private told: string | null = null; private came: string | null = null;
   private async news(g: Game) {
     const id = this.told; this.told = null; if (!id) return; await this.app.wait(0.8); const d = BATTLES[id]!, p = byBattle(id);
     if (d.gold) await notice(this.app, `The company earned ${d.gold.toLocaleString('en-US')} gold.`);
+    if (this.came) { await notice(this.app, `${nameOf(this.came)} is with the company now.`); this.came = null; }
     const gone = (p.leaves ?? []).filter((h) => CAST[h]); for (const h of gone) await notice(this.app, `${nameOf(h)} is no longer with the company. The things they carried are in the wagon.`);
     if (p.goods) await notice(this.app, `The shops of ${place(p.id).name} are open to you now.`);
     if (!nextOf(g.done)) await notice(this.app, 'This is as far as the road goes for now. The story continues in the next part.');
   }
   private battle(g: Game, resume: boolean, picked: string[] | null = null): Promise<'on' | 'title'> {
-    return new Promise((done) => {
+    this.tell(g); return new Promise((done) => {
       const id = resume ? g.battle!.id : g.next!.id, who = resume ? g.picked ?? null : picked, b = resume ? g.battle! : start(id, g.co, who, (Math.random() * 2 ** 31) | 0);
       g.picked = who; g.next = undefined;
       const over = async (o: Outcome) => {

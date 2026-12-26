@@ -142,7 +142,7 @@ export class Fight implements Scene {
   /** everybody who isn't led by the player, one after the other */
   private async others() {
     const b = this.b, side = b.phase; if (side === 'player') return;
-    if (side === 'enemy' && this.def.foeSong) play(this.def.foeSong);
+    if (side === 'enemy') play(this.def.foeSong ?? (this.def.friendly ? this.def.song : 'foe'));
     const tip = show(this.app.ui, el('div', 'hurry', 'Hold a finger down to speed this up'));
     for (const u of [...b.units]) {
       if (u.side !== side || u.hp <= 0 || u.done || u.carriedBy) continue;
@@ -175,7 +175,7 @@ export class Fight implements Scene {
 
   // ------------------------------------------------------------------ fighting
   private async strike(a: Unit, w: Carried, d: Unit) {
-    const b = this.b, q = this.def.quotes ?? {}; this.view.unpoint(); this.light(new Map());
+    const b = this.b, q = this.def.quotes ?? {}, great = [a, d].some((u) => u.boss); if (great) play('boss'); this.view.unpoint(); this.light(new Map());
     for (const u of [a, d]) if (u.boss && q[u.id]?.fight && !this.quoted.has(u.id)) { this.quoted.add(u.id); await talk(this.app, [[u.id, q[u.id]!.fight!]], this); }
     const A = structuredClone(a), D = structuredClone(d), odds = R.forecast(b, a, w, d), pa = this.view.pieces.get(a.id)!, pd = this.view.pieces.get(d.id)!;
     pa.turnTo(d.x, d.y); if (!pd.rides) pd.turnTo(a.x, a.y);
@@ -190,12 +190,13 @@ export class Fight implements Scene {
     for (const e of f.exp) { const u = R.byId(b, e.id)!; await gained(this.app, u, e.n, f.ups.find((x) => x.id === e.id)); const up = f.ups.find((x) => x.id === e.id); if (up) await levelUp(this.app, u, up); }
     for (const r of f.ranks) if (R.byId(b, r.id)!.side === 'player') await notice(this.app, `${R.byId(b, r.id)!.name} reached rank ${r.rank} with ${{ sword: 'swords', lance: 'lances', axe: 'axes', bow: 'bows', anima: 'the elements', light: 'light', dark: 'the dark', staff: 'staves' }[r.kind]}.`);
     for (const x of f.blows) if (x.broke) { const u = x.by === 'a' ? a : d; if (u.side === 'player') await notice(this.app, `${u.name}'s ${x.broke} broke.`); }
+    if (great && !R.verdict(b)) play(b.phase === 'enemy' && !this.def.friendly ? this.def.foeSong ?? 'foe' : this.def.song);
     if (f.drop) await notice(this.app, [itemIcon(f.drop.item), `${R.byId(b, f.drop.to)!.name} got ${an(R.item(f.drop.item).name)}.`]);
   }
   /** last words, and gone */
   private async last(u: Unit) {
-    const q = this.def.quotes?.[u.id]?.dies, own = u.side === 'player' ? CAST[u.id]?.dies : undefined;
-    if (q) await talk(this.app, [[u.id, q]], this); else if (own) await talk(this.app, [[u.id, this.b.casual || u.lead ? CAST[u.id]!.hurts ?? own : own, 'sad']], this);
+    const q = this.def.quotes?.[u.id]?.dies, own = u.side === 'player' ? (this.b.casual || this.def.friendly ? CAST[u.id]?.hurts : CAST[u.id]?.dies ?? CAST[u.id]?.hurts) : undefined;
+    if (q) await talk(this.app, [[u.id, q]], this); else if (own) await talk(this.app, [[u.id, own ?? '', 'sad']], this);
     await this.vanish(u);
   }
   private async vanish(u: Unit) { const p = this.view.pieces.get(u.id); if (!p) return; sfx('fall'); p.fade = 0.7; await this.app.tween(0.6, (k) => { p.fade = 0.7 * (1 - k) + 0.01; }); p.hidden = true; p.fade = 0; this.view.sync(this.b.units.filter((v) => v !== u || v.hp > 0)); }
