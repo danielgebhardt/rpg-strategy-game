@@ -73,14 +73,14 @@ void ground(vec3 p, vec3 n, inout float ramp, inout float tone){
     if (pr > .93 && pd.y == 0. && pd.x >= 0. && pd.x < 3.) tone -= .8;
   } else if (sand > .5) {
     ramp = SAND; float e = sand - .5;
-    if (e < .04) tone -= .6; else { float w = sin((px.y + sin(px.x / 9.) * 2.5 + vn(px / 11.) * 9.) * .9); if (w > .86 && mid > .45) tone -= .7; }
+    if (e < .04) tone -= .6; else { float w = sin((px.y + sin(px.x / 9.) * 2.5 + vn(px / 11.) * 9.) * .9); if (w > .86 && mid > .56 && vn(px / vec2(13., 5.) + 60.) > .42) tone -= .5; tone += fbm(px / 23. + 9.) > .58 ? .4 : 0.; vec2 pc = floor(px / 6.); vec2 pd = px - pc * 6. - floor(h22(pc + 11.) * 4.); float pr = h21(pc + 5.); if (pr < .1) { if (pd == vec2(0.) || pd == vec2(1., 0.)) tone += .6; else if (pd == vec2(0., 1.)) tone -= .8; } }
   } else {
     ramp = GRASS;
-    float patchy = big + (h21(px + 9.) - .5) * .03;
+    float patchy = big + (h21(px + 9.) - .5) * .05 + (vn(px / 3.) - .5) * .05;
     tone += patchy > .60 ? .55 : patchy < .36 ? -.35 : 0.;
     if (tuft > 0.) tone += patchy > .60 ? -.8 : (mid > .55 ? .8 : -.8);
     if (road > .42) tone += .5;
-    if (dark > .02) { float d = dark + rag * .5; if (d > .62) { ramp = FLOORLEAF; tone -= .9; if (h21(px + 21.) > .9) tone += 1.; } else if (d > .34) tone -= .8; }
+    if (dark > .02) { float d = dark + rag * .5; if (d > .62) { tone -= 1.7; if (h21(px + 21.) > .93) { ramp = FLOORLEAF; tone += 1.6; } } else if (d > .34) tone -= .8; }
   }
   if (bank > .40 && road < .5) {            // the wet edge of the water
     float w = bank + rag * .35;
@@ -96,14 +96,14 @@ bool pattern(float kind, vec2 uv, vec3 p, vec3 n, float seed, inout float ramp, 
     float r = length(c) + (h21(q + s) - .5) * 3.1;
     if (r > 4.6) return false;
     float leaf = h21(floor((q + vec2(floor(q.y * .5), 0.)) / vec2(3., 2.)) + s);
-    tone += leaf > .66 ? .55 : leaf < .22 ? -.55 : 0.;
+    tone += leaf > .74 ? .4 : leaf < .16 ? -.4 : 0.;
     return true;
   }
   if (k == 10) {                            // pine twigs, hanging
     vec2 q = floor((uv * .5 + .5) * vec2(12., 8.)); float s = seed * 53.;
     float edge = 1.5 + abs(q.x - 5.5) * .42 + h11(q.x + s) * 2.4;
     if (q.y < edge - .8 || q.y > 7. - abs(q.x - 5.5) * .35) return false;
-    tone += h11(q.x + s * 1.7) > .6 ? .5 : 0.; if (q.y < edge + .6) tone -= .5;
+    tone += h11(q.x + s * 1.7) > .74 ? .3 : 0.; if (q.y < edge + .6) tone -= .45;
     return true;
   }
   if (k == 3) {                             // blades of grass
@@ -147,8 +147,8 @@ bool pattern(float kind, vec2 uv, vec3 p, vec3 n, float seed, inout float ramp, 
     return true;
   }
   if (k == 7) {                             // roof tiles
-    float rw = floor(u.y / 6.); float x = u.x + mod(rw, 2.) * 3.5; vec2 f = floor(vec2(mod(x, 7.), mod(u.y, 6.))); vec2 c = vec2(floor(x / 7.), rw);
-    if (f.y < 1.) tone -= 1.; else if (f.x < 1. && f.y < 4.) tone -= .7; else { float r = h21(c); tone += r > .78 ? .5 : r < .16 ? -.5 : 0.; if (f.y > 3.5 && f.x > 1.) tone += .35; }
+    float rw = floor(u.y / 5.); float x = u.x + mod(rw, 2.) * 2.5; vec2 f = floor(vec2(mod(x, 5.), mod(u.y, 5.))); vec2 c = vec2(floor(x / 5.), rw);
+    if (f.y < 1.) tone -= .85; else if (f.x < 1. && f.y < 3.) tone -= .5; else { float r = h21(c); tone += r > .84 ? .4 : r < .12 ? -.4 : 0.; if (f.y > 3.) tone += .3; }
     return true;
   }
   if (k == 8) {                             // thatch
@@ -295,7 +295,7 @@ void main(){
   t = clamp(t, kind == 3. ? .6 : kind == 2. ? .55 : 1., 5.);
   // lamps and fires
   vec3 glow = vec3(0.);
-  for (int i = 0; i < lightN; i++) { vec3 l = lightPos[i].xyz - p; float q = 1. - length(l) / lightPos[i].w; if (q > 0.) { float w = floor(q * (.55 + .45 * max(dot(n, normalize(l)), 0.)) * 6.) / 6.; glow += lightCol[i] * w; } }
+  for (int i = 0; i < lightN; i++) { vec3 l = lightPos[i].xyz - p; float q = 1. - length(l) / lightPos[i].w; if (q > 0.) { vec2 lp = floor(vec2(p.x, p.z / DZ - p.y * .7) * 32. + .01); float w = floor(q * q * (.5 + .7 * max(dot(n, normalize(l)), 0.)) * 6. + (vn(lp / 4.) - .5) * .9 + (h21(lp) - .5) * .5 + .3) / 6.; glow += lightCol[i] * max(w, 0.); } }
   vec3 col = pick(r, t);
   { vec3 k = lit > 0. ? sunTint : shadeTint; col *= kind == 3. ? mix(vec3(1.), k, .5) : k; } // people keep their own colors at night, or nobody could be told apart
   if (kind == 4.) col = pick(r, t);
@@ -303,7 +303,7 @@ void main(){
   if (white) col = mix(col, vec3(1., .96, .9), .82);
   if (clouds > 0. && kind != 4.) {
     vec2 w = floor(vec2(p.x, p.z / DZ - p.y) * 16.) / 16.; float k = fbm(w * .16 + vec2(time * .035, time * .012));
-    float s = smoothstep(.52, .6, k); s = floor(s * 3. + .5) / 3.; col *= mix(vec3(1.), vec3(.80, .86, .97), s * clouds);
+    float s = smoothstep(.52, .6, k); s = floor(s * 3. + .5) / 3.; col *= mix(vec3(1.), vec3(.84, .89, .97), s * clouds);
   }
   if (kind != 3. && dusk > 0.) { vec3 lit2 = col * min(glow, vec3(1.1)) * .85; col = dim(col) + lit2 * dusk; }
   if (kind != 4.) col += col * min(glow, vec3(1.1)) * .85 + glow * .035 * step(.12, max(col.r, max(col.g, col.b)));
@@ -313,8 +313,9 @@ void main(){
     if (m.a > 0. && tile.x >= 0. && tile.y >= 0. && tile.x < mapSize.x && tile.y < mapSize.y) {
       vec2 f = fract(q); vec2 e = min(f, 1. - f); float edge = min(e.x, e.y) * 32.;
       float sheen = smoothstep(.0, 1., 1. - abs(fract((q.x + q.y) * .16 - time * .32) - .5) * 5.);
-      float al = edge < 1. ? .20 : edge < 2. ? .85 : .50 + .16 * sheen;
-      col = mix(col, m.rgb * (edge >= 1. && edge < 2. ? 1.25 : 1.) * (.82 + .18 * dot(col, vec3(.33)) * 2.), al * m.a);
+      float al = edge < 1. ? .12 : edge < 2. ? .92 : edge < 3. ? .66 : .54 + .07 * sheen;
+      float lum = dot(col, vec3(.3, .55, .15)); col = mix(col, vec3(lum) * 1.12, (edge < 1. ? .25 : .72) * m.a); // the ground loses its own color first, or red on green turns to mud
+      col = mix(col, m.rgb * (edge >= 1. && edge < 2. ? 1.25 : 1.) * (.72 + .85 * lum), al * m.a);
     }
   }
   if (gridOn > 0. && kind == 0.) { vec2 f = fract(vec2(p.x, p.z / DZ)) * 32.; if (f.x < 1. || f.y < 1.) col *= 1. - .13 * gridOn; }
@@ -373,9 +374,16 @@ void main(){
     if (h21(ce + 5.) < (calm - .28) * 1.5 && f.y == y0 && abs(f.x - cs.x * .5) < len * .5 && k > .14) r = mix(r, wGlint, l == 0 ? .75 : .38);
     if (h21(ce + 9.) < .5 && f.y == mod(y0 + 2., cs.y) && abs(f.x - cs.x * .4) < len * .6 && k > .34) r = mix(r, wDeep, .30);
   }
-  // foam that comes and goes along the bank
-  float edge = deep + (vn(px / vec2(5., 4.) + T * .25) - .5) * .05; float swell = sin(T * 1.5 + vn(px / 22.) * 7.) * .5 + .5;
-  if (edge < .028 + swell * .02) r = mix(r, wFoam, .92); else if (edge > .075 + swell * .045 && edge < .095 + swell * .05 && vn(px / 7. + 3.) > .42) r = mix(r, wFoam, .5);
+  // foam that comes and goes along the bank, never one unbroken line
+  float swell = sin(T * 1.5 + vn(px / 22.) * 7.) * .5 + .5, torn = vn(px / vec2(7., 5.) + vec2(T * .35, 0.));
+  float edge = deep + (vn(px / vec2(5., 4.) + T * .25) - .5) * .05, wide = .012 + swell * .03 * smoothstep(.36, .7, torn);
+  if (torn > .4 && edge < wide) r = mix(r, wFoam, torn > .52 ? .9 : .45); else if (edge > .075 + swell * .045 && edge < .09 + swell * .05 && vn(px / 6. + 3.) > .55) r = mix(r, wFoam, .4);
+  // the near bank hides its own shallows, and stones have none: there the foam goes by what the water touches on the screen
+  for (int i = 1; i < 3; i++) {
+    float touch = 0.;
+    for (int j = 0; j < 3; j++) { ivec2 e = c + (j == 0 ? ivec2(0, -i) : j == 1 ? ivec2(i, 0) : ivec2(-i, 0)); if (e.x < 0 || e.y < 0 || e.x >= int(res.x) || texelFetch(g0, e, 0).a < .5) continue; float ey = where((vec2(e) + .5) / res, texelFetch(gd, e, 0).r).y; if (ey >= waterY - .004 && ey < waterY + .16) touch = 1.; }
+    if (touch > 0.) { if (i == 1 ? torn > .46 : torn > .6 && swell > .5) r = mix(r, wFoam, i == 1 ? .8 : .45); else if (i == 1) r = mix(r, wShallow, .5); break; }
+  }
   o = vec4(r * mix(vec3(1.), sunTint, .6) * (1. - dusk * .7), 1.);
 }`;
 

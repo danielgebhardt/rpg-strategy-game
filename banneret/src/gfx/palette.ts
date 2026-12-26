@@ -17,7 +17,7 @@ const R = {
   sand: '#4d3a44 #7a5f5a #a98a70 #d6b98d #ebd6a8 #f8edcb',
   mud: '#221d28 #3a3036 #54463f #735f4d #927c60 #b39f7c',
   rock: '#23222f #3c3b4c #5a586a #827f8a #aaa7a8 #d6d3ca',
-  rockwarm: '#2b2433 #4a3f52 #6f6070 #a08b86 #cbb6a0 #eddfc4',
+  rockwarm: '#2a2536 #453e55 #696074 #958993 #bfb1aa #e8dcca',
   stone: '#262534 #434458 #66687c #9193a0 #bbbdc0 #e6e5dc',
   stonewarm: '#2c2430 #4c3f4a #73615f #a18d7c #c9b699 #ebdcbc',
   brick: '#2c1a26 #4f2a33 #7b4040 #a75f51 #c98468 #e6b08c',

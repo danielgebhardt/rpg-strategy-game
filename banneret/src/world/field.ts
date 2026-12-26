@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { DZ, type Ground, type Lamp, type Stage } from '../gfx/stage.ts';
 import { Mesh } from '../gfx/mesh.ts';
 import type { Ramp } from '../gfx/palette.ts';
-import { noise2, rng } from '../gfx/noise.ts';
+import { hash2, noise2, rng } from '../gfx/noise.ts';
 import { grid, Land, type Grid } from './land.ts';
 import { bush, flower, pine, reeds, tree, tuft } from './plants.ts';
 import * as B from './houses.ts';
@@ -59,7 +59,7 @@ export class Field {
         }
         if (c === 'f' || (!on && ((c === '.' && noise2(x * 0.5, y * 0.5, 3) > 0.62) || 'ek'.includes(c)))) {
           const pines = noise2(x * 0.23 + 9, y * 0.23, 21) + (rnd() - 0.5) * 0.22 > 0.56;
-          for (const [dx, dy, s] of [[0.3 + rnd() * 0.08, 0.34, 0.86], [0.76, 0.52 + rnd() * 0.08, 0.76], [0.36 + rnd() * 0.1, 0.86, 0.68]] as const) wood(...put(dx, dy), s * (0.92 + rnd() * 0.16), pines);
+          for (const [dx, dy, s] of [[0.3, 0.34, 0.86], [0.76, 0.54, 0.76], [0.38, 0.86, 0.68]] as const) if (on || rnd() > 0.12) wood(...put(dx + (rnd() - 0.5) * (on ? 0.12 : 0.36), dy + (rnd() - 0.5) * (on ? 0.1 : 0.3)), s * (on ? 0.92 + rnd() * 0.18 : 0.78 + rnd() * 0.5), pines);
         } else if (c === 'F') {
           for (const [dx, dy, s] of [[0.18, 0.22, 0.85], [0.7, 0.3, 0.95], [0.3, 0.66, 0.9], [0.84, 0.76, 0.85]] as const) wood(...put(dx + rnd() * 0.06, dy + rnd() * 0.06), s * (0.92 + rnd() * 0.16), rnd() > 0.5);
         } else if (c === '=' || c === '|') B.bridge(m, x, y, c === '=', g);
@@ -79,12 +79,13 @@ export class Field {
           else if (c === 'p') P.pillar(m, ...put(0.5, 0.45), S);
           else if (c === 'u') P.stairs(m, ...put(0.5, 0.5), S);
           else if (c === 'e') P.fence(m, g, x, y, up(x + 0.5, y + 0.5));
-          else if (c === 'k') P.crops(m, rnd, up, x, y);
+          else if (c === 'k') P.crops(m, rnd, up, x, y, g);
           else if (c === 'g') P.graves(m, rnd, ...put(0.5, 0.5));
           else if (c === 'L') P.tent(m, ...put(0.5, 0.45), 'crimson');
           else if (c === 'M') { const [a, b, z] = put(0.5, 0.45); P.mill(m, a, b, z, this.smoke); const q = new Mesh(); P.sails(q); const s = new Spinner(this.stage, q.build()); s.at.set(a, b + 1.14, z + 0.54); this.hubs.push(s.root); }
           // paved ground, and a carpet that runs from the throne to the door
           if ('iXxDpuSL'.includes(c) && !S.cave) { P.floor(m, x, y, up(x + 0.5, y + 0.5) + 0.012, S); if (inside && 'iu'.includes(c)) { let q = y - 1; while (q >= 0 && 'iD'.includes(g.at(x, q))) q--; if (g.at(x, q) === 'S') P.carpet(m, x, y, up(x + 0.5, y + 0.5) + 0.03); } }
+          if (inside && !S.cave && !map.far && 'iX'.includes(c) && g.at(x, y - 1) === '#' && ((x * 5 + (y - 1) * 3) % 4 + 4) % 4 !== 1) { const q = Math.floor(hash2(x, y, 23) * 6.5); if (q < 4 && !(c === 'X' && q !== 2)) P.dressing(m, x, y, up(x + 0.5, y + 0.5), q, S, rnd); }
           if (inside && !map.far && c === '#' && 'iXxS'.includes(g.at(x, y + 1)) && y + 1 < g.h && (x * 5 + y * 3) % 4 === 1) P.torch(m, x + 0.5, up(x + 0.5, y + 0.5) + 0.42, (y + 1) * DZ + 0.02, this.lamps, S.cave ? '#ffa25a' : '#ff9a4a');
         }
         if ('.:fhkg'.includes(c) && !k.bare) {

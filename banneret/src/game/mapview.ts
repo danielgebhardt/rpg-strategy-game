@@ -17,7 +17,7 @@ import { MOODS } from './moods.ts';
 import { sfx } from '../audio/sfx.ts';
 
 export type Tint = 'move' | 'hit' | 'help' | 'danger' | 'place' | 'goal';
-const TINTS: Record<Tint, [number, number, number]> = { move: [70, 140, 255], hit: [245, 74, 70], help: [84, 214, 130], danger: [206, 60, 150], place: [120, 200, 255], goal: [255, 205, 90] };
+const TINTS: Record<Tint, [number, number, number]> = { move: [70, 140, 255], hit: [245, 74, 70], help: [84, 214, 130], danger: [226, 52, 150], place: [120, 200, 255], goal: [255, 205, 90] };
 const SIDE: Record<string, Ramp> = { player: 'blue', enemy: 'red', ally: 'green' };
 export const HEIGHT = 1.34;
 const FEET = 0.7;
@@ -65,8 +65,8 @@ export class Piece {
     f.at.set(gx + this.nudge.x + (this.hurt ? Math.sin(this.hurt * 70) * 0.05 : 0), h + air + this.nudge.y, gy * DZ + this.nudge.z);
     f.yaw = this.yaw; f.visible = !this.hidden && !(this.fade > 0 && Math.floor(this.fade * 22) % 2 === 1);
     f.wind.set(1.6, 0, 0); f.update(dt);
-    const deep = !this.flies && this.inside(this.x, this.y), L = deep ? 1 : 0; f.lift = L; this.brush(gx, h, gy, deep && 'fF'.includes(this.view.field.g.at(Math.round(this.x), Math.round(this.y))));
-    this.ring.mesh.visible = !this.hidden; this.ring.mesh.position.set(gx + this.nudge.x, h + 0.03 + L * 0.7, gy * DZ + 0.03 + this.nudge.z + L * 0.7); this.ring.move();
+    const deep = this.inside(this.x, this.y), L = deep ? 1 : 0; f.lift = L; this.brush(gx, h, gy, deep && 'fF'.includes(this.view.field.g.at(Math.round(this.x), Math.round(this.y))));
+    this.ring.mesh.visible = !this.hidden; this.ring.mesh.position.set(gx + this.nudge.x, this.bed(gx, gy) + 0.03 + L * 0.7, gy * DZ + 0.03 + this.nudge.z + L * 0.7); this.ring.move();
   }
   /** in a gate or a fort people stand at its door, not inside its walls */
   private foot = NaN;
@@ -75,7 +75,9 @@ export class Piece {
     this.foot = Number.isNaN(this.foot) ? to : this.foot + Math.max(-dt * 1.6, Math.min(dt * 1.6, to - this.foot)); return this.foot;
   }
   /** a wood or a throne would hide whoever is in it: they are drawn in front of it, with some green about their feet */
-  private inside(x: number, y: number) { return 'fFkS'.includes(this.view.field.g.at(Math.round(x), Math.round(y))); }
+  private inside(x: number, y: number) { const c = this.view.field.g.at(Math.round(x), Math.round(y)); return this.flies ? 'C'.includes(c) : 'fFkSC'.includes(c); }
+  /** the ring lies on the highest ground under it, so that no slope cuts into it */
+  private bed(x: number, y: number) { const l = this.view.field.land, r = 0.36; return Math.max(l.height(x, y), l.height(x - r, y), l.height(x + r, y), l.height(x, y - r * 0.7), l.height(x, y + r * 0.7)) + this.view.deck(this.x, this.y); }
   private leaves: Prop | null = null;
   private brush(gx: number, h: number, gy: number, on: boolean) {
     if (!this.leaves) { if (!on) return; this.leaves = new Prop(this.view.stage, underbrush(this.view.def.ground === 'snow' ? 'snow' : 'leaf'), 2); }
@@ -106,7 +108,7 @@ export class Flat {
   }
   ring(r: Ramp, R: number, double = false) {
     const t: [number, number][] = [], c: [Ramp, number][] = [], n = 20, band = (a: number, b: number, k: number) => { for (let i = 0; i < n; i++) { const p = (i / n) * 6.283, q = ((i + 1) / n) * 6.283, at = (s: number, d: number): [number, number] => [Math.sin(d) * s, Math.cos(d) * s * 0.78]; t.push(at(a, p), at(b, p), at(b, q), at(a, p), at(b, q), at(a, q)); c.push([r, k], [r, k]); } };
-    band(0, R * 0.8, -2.6); band(R * 0.8, R, -0.6); if (double) band(R * 1.12, R * 1.22, 0.4); this.set(t, c);
+    band(0, R * 0.8, -2.6); band(R * 0.8, R, 0.1); if (double) band(R * 1.12, R * 1.22, 0.4); this.set(t, c);
   }
   /** four corners around a tile */
   corners(r: Ramp, s = 0.5, w = 0.07, l = 0.2) { const t: [number, number][] = [], c: [Ramp, number][] = []; for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) { const q = (x0: number, y0: number, x1: number, y1: number, k: number) => { const P = (x: number, y: number): [number, number] => [i * x, j * y]; t.push(P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y0), P(x1, y1), P(x0, y1)); c.push([r, k], [r, k]); }; q(s - l - 0.03, s - w - 0.03, s + 0.03, s + 0.03, -3.4); q(s - w - 0.03, s - l - 0.03, s + 0.03, s + 0.03, -3.4); q(s - l, s - w, s, s, 0.6); q(s - w, s - l, s, s, 0.6); } this.set(t, c); }
@@ -147,7 +149,7 @@ export class MapView {
     for (const [id, p] of this.pieces) if (!live.has(id)) { p.remove(); this.pieces.delete(id); }
   }
   /** lights tiles: a map from tile number to its colour, and those that are only a hint */
-  light(tiles: Map<number, Tint>, soft?: Set<number>, softTint: Tint = 'danger') { this.md.fill(0); if (soft) for (const k of soft) this.md.set([...TINTS[softTint], 150], k * 4); for (const [k, t] of tiles) this.md.set([...TINTS[t], 255], k * 4); this.marks.needsUpdate = true; }
+  light(tiles: Map<number, Tint>, soft?: Set<number>, softTint: Tint = 'danger') { this.md.fill(0); if (soft) for (const k of soft) this.md.set([...TINTS[softTint], 205], k * 4); for (const [k, t] of tiles) this.md.set([...TINTS[t], 255], k * 4); this.marks.needsUpdate = true; }
   dark() { this.light(new Map()); }
   point(x: number, y: number) { this.cursor.mesh.visible = true; this.cursor.mesh.position.set(x + 0.5, this.field.land.height(x + 0.5, y + 0.5) + this.deck(x, y), (y + 0.5) * DZ); }
   unpoint() { this.cursor.mesh.visible = false; }

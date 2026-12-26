@@ -20,7 +20,7 @@ export type Mood = {
   water: { deep: string; mid: string; shallow: string; foam: string; glint: string }; lift: string; gain: string; sat: number; wind: number;
 };
 export const DAY: Mood = {
-  sun: [-0.62, 0.74, 0.3], sunTint: '#fffdf2', shadeTint: '#dfe4ff', haze: '#1a2233', clouds: 1, bloom: 0.5, vignette: 0.25,
+  sun: [-0.62, 0.74, 0.3], sunTint: '#fffdf2', shadeTint: '#dfe4ff', haze: '#1a2233', clouds: 0.9, bloom: 0.5, vignette: 0.16,
   water: { deep: '#1f5f9e', mid: '#2f86bd', shallow: '#5fb9c9', foam: '#f2fbf6', glint: '#c5f0ef' }, lift: '#020208', gain: '#ffffff', sat: 1.04, wind: 1,
 };
 /** what is behind everything where nothing stands: from the top down, and how much cloud */

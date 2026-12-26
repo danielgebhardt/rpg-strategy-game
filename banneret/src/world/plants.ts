@@ -7,6 +7,8 @@ type Clump = { p: V3; r: number };
 
 /** a round head of leaves made of several clumps */
 function crown(m: Mesh, rnd: Rnd, clumps: Clump[], ramp: Ramp, id: number, leaf: number, density: number, mid: V3) {
+  // the whole crown in three values: light on its upper left, its own green, and dark under the lowest boughs
+  const ys = clumps.map((c) => c.p[1]), lo = Math.min(...ys) - 0.12, hi = Math.max(...ys) + 0.14, own = (rnd() - 0.5) * 0.35;
   for (const c of clumps) m.ball(...c.p, c.r * 0.8, c.r * 0.74, c.r * 0.8, { ramp, tone: -1.1, id }, 8, 5);
   for (const c of clumps) {
     const n = Math.round(density * c.r * c.r);
@@ -21,7 +23,7 @@ function crown(m: Mesh, rnd: Rnd, clumps: Clump[], ramp: Ramp, id: number, leaf:
       const w = norm([p[0] - mid[0], (p[1] - mid[1]) * 1.1, p[2] - mid[2]]);
       const nn = norm([d[0] * 0.62 + w[0] * 0.55, d[1] * 0.62 + w[1] * 0.55 + 0.12, d[2] * 0.62 + w[2] * 0.55]);
       const s = leaf * (0.85 + rnd() * 0.4);
-      m.card(p, nn, s, s, { ramp, pat: 'leaf', id, sway: 0.35 + p[1] * 0.5, tone: d[1] < -0.2 ? -0.7 : 0 });
+      m.card(p, nn, s, s, { ramp, pat: 'leaf', id, sway: 0.35 + p[1] * 0.5, tone: own + (d[1] < -0.2 ? -0.75 : 0) + Math.min(0.35, ((p[1] - lo) / (hi - lo) - 0.62) * 1.5) });
     }
   }
 }
@@ -42,7 +44,7 @@ export function tree(m: Mesh, rnd: Rnd, x: number, y: number, z: number, size: n
 
 export function pine(m: Mesh, rnd: Rnd, x: number, y: number, z: number, size: number, ramp: Ramp = 'pine', snow = false) {
   // boughs hang in skirts that overlap, each narrower than the one below, so that it is a ragged cone from the side as well as from above
-  const id = newId(), H = size * (1.6 + rnd() * 0.35), layers = 7, lean = (rnd() - 0.5) * 0.06 * size;
+  const id = newId(), H = size * (1.55 + rnd() * 0.5), own = (rnd() - 0.5) * 0.4, layers = 7, lean = (rnd() - 0.5) * 0.06 * size;
   m.tube([[x, y - 0.05, z], [x, y + H * 0.3, z]], [size * 0.075, size * 0.05], { ramp: 'bark', pat: 'bark', id }, { seg: 6 });
   m.lathe(x, y + H * 0.14, z, [[size * 0.3, 0], [0.01, H * 0.82]], { ramp, tone: -1.3, id }, { seg: 8 });
   for (let l = 0; l < layers; l++) {
@@ -52,7 +54,7 @@ export function pine(m: Mesh, rnd: Rnd, x: number, y: number, z: number, size: n
       for (const [k, dy] of [[1, -0.12], [0.66, 0.42], [0.36, 0.95]] as const) {
         if (k < 0.5 && i % 2) continue;
         const d: V3 = [Math.cos(a), 0.36 + (1 - k) * 0.5, Math.sin(a)], q = r * k * long, w = 0.17 + 0.13 * (1 - t);
-        m.card([x + lean * t + Math.cos(a) * q, h + up * dy - (long - 0.98) * 0.1 * size, z + Math.sin(a) * q], norm(d), w, w * 0.82, { ramp: snow && (k < 1 || i % 3 === 0) ? 'snow' : ramp, pat: 'needle', id, sway: 0.25 + t * 0.6, tone: (1 - k) * 0.55 - (k === 1 ? 0.15 : 0) });
+        m.card([x + lean * t + Math.cos(a) * q, h + up * dy - (long - 0.98) * 0.1 * size, z + Math.sin(a) * q], norm(d), w, w * 0.82, { ramp: snow && (k < 1 || i % 3 === 0) ? 'snow' : ramp, pat: 'needle', id, sway: 0.25 + t * 0.6, tone: own + (1 - k) * 0.5 - (k === 1 ? 0.1 : 0) + (snow ? 0 : (t - 0.55) * 1.3 - (Math.cos(a) > 0.35 ? 0.4 : 0)) });
       }
     }
   }
