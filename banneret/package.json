@@ -1,0 +1,24 @@
+{
+  "name": "banneret",
+  "version": "0.1.0",
+  "description": "Banneret: a tactics RPG for the phone",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "vite --port 5210 --strictPort",
+    "check": "tsc --noEmit -p .",
+    "build": "tsc --noEmit -p . && vite build",
+    "test": "vitest run"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "playwright": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

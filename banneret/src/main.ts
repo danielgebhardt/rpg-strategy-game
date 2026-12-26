@@ -1,0 +1,13 @@
+import { Stage } from './gfx/stage.ts';
+import { Field } from './world/field.ts';
+const c = document.querySelector('canvas')!;
+const s = new Stage(c);
+const fit = () => { const d = devicePixelRatio; s.zoom = Math.max(1, Math.round(d)); s.resize(Math.round(innerWidth * d), Math.round(innerHeight * d)); };
+fit();
+const map = ['fffF.....:..ff', 'ff.......:...f', 'f..H.....:....', '.........:..ff', '..::::::::....', '..:...f...~~..', '..:..ff..~~~~.', '~~|~~...~~~.~~', '~~|~~~~~~~....', '..:..~~~~.....', '..:.....f..^^.', '..::::T....^^^', '.....:..h...^.', '.f...:..hh....', 'ff...:......ss', 'FFf..:H....sss', 'FFf..:....sss~', 'fff..:...ss~~~', '..f..:..ss~~~~', '.....:..s~~~~~'];
+new Field(s, { rows: map });
+s.cx = 7; s.cy = 10;
+(window as any).__s = s;
+let t0 = performance.now();
+const loop = (t: number) => { if (!(window as any).__hold) { s.time += (t - t0) / 1000; s.render(); } t0 = t; requestAnimationFrame(loop); };
+s.render(); requestAnimationFrame(loop);
