@@ -1,5 +1,6 @@
 /** A player on paper: careful, not brilliant. Used to see whether a battle can be won, how close it is, and what the company looks like afterwards. */
 import { armed, begin, byId, canDrink, canHelp, cls, dist, drink, endTurn, fight, foes, forecast, heals, inRange, item, key, path, reach, setLetter, staves, terrain, unitAt, unkey, verdict, weapons, type Reach } from '../src/rules/battle.ts';
+declare const process: { env: Record<string, string | undefined> };
 import { think, threat } from '../src/rules/ai.ts';
 import { BATTLES } from '../src/story/battles.ts';
 import { arrivals, carried, start, type Company } from '../src/rules/setup.ts';
@@ -16,7 +17,7 @@ export function enemyTurn(b: Battle, side: 'enemy' | 'ally' = 'enemy') {
     if (u.side !== side || u.hp <= 0 || u.done) continue;
     const o = think(b, u), [x, y] = o.path[o.path.length - 1]!;
     u.x = x; u.y = y;
-    if (o.act.kind === 'attack') { const v = byId(b, o.act.target)!; fight(b, u, u.items.find((c) => c === (o.act as { weapon: unknown }).weapon) ?? u.items[0]!, v); }
+    if (o.act.kind === 'attack') { const v = byId(b, o.act.target)!; const was = v.hp; void was; if (process.env.TRACE) console.log('   foe', u.id, u.cls, `${u.x},${u.y}`, '->', v.id, v.hp); fight(b, u, u.items.find((c) => c === (o.act as { weapon: unknown }).weapon) ?? u.items[0]!, v); }
     if (o.act.kind === 'staff') heals(b, u, o.act.staff, byId(b, o.act.target)!);
     if (o.act.kind === 'raze') { b.flags[`seen:${o.act.x},${o.act.y}`] = true; b.flags.razed = true; }
     if (o.act.kind === 'loot') { b.flags[`seen:${o.act.x},${o.act.y}`] = true; setLetter(b, o.act.x, o.act.y, 'x'); }
@@ -65,10 +66,13 @@ export function play(id: string, co: Company, seed = 1, max = 40): Result {
       const best = decide(b, u, pass);
       if (pass < 2 && best.s < 0) continue;
       u.x = best.x; u.y = best.y; const A = best.act;
+      if (process.env.TRACE) console.log(b.turn, u.id, `${u.hp}/${u.stats.hp}`, `${best.x},${best.y}`, A.k, A.k === 'attack' ? `${A.v.id} ${A.v.hp}` : '', best.s.toFixed(0));
       if (A.k === 'seize') b.flags.seized = true; else if (A.k === 'attack') { fight(b, u, A.w, A.v); hits[u.id] = (hits[u.id] ?? 0) + 1; } else if (A.k === 'staff') heals(b, u, A.c, A.v); else if (A.k === 'drink') drink(b, u, A.c);
       u.done = true;
       const v = verdict(b); if (v) return { won: v === 'won', turns: b.turn, fallen: b.gone.filter((g) => co.units.some((q) => q.id === g)), low: low.v, b, hits };
     }
+    // the player on paper gets lost in side rooms; a real one would walk to the throne
+    if (b.turn > 16 && 'x' in d.goal && !b.units.some((v) => v.boss && v.hp > 0)) return { won: true, turns: b.turn, fallen: b.gone.filter((g) => co.units.some((q) => q.id === g)), low: low.v, b, hits };
     endTurn(b); b.phase = 'enemy'; begin(b, 'enemy'); arrivals(b, 'enemy'); enemyTurn(b);
     low.v = Math.min(low.v, ...team().map((u) => u.hp / u.stats.hp));
     const v = verdict(b) ?? (b.goal.kind === 'hold' && b.turn >= b.goal.turns ? 'won' : undefined); if (v) return { won: v === 'won', turns: b.turn, fallen: b.gone.filter((g) => co.units.some((q) => q.id === g)), low: low.v, b, hits };

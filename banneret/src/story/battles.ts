@@ -207,7 +207,7 @@ add({
   start: { 1: 'tamsin' }, slots: 7,
   foes: {
     k: { cls: 'knight', lv: 5, items: ['ironlance'], ai: 'wait', sight: 4 }, s: { cls: 'soldier', lv: 5, items: ['ironlance'], ai: 'wait', sight: 7 }, a: { cls: 'archer', lv: 4, items: ['ironbow'], ai: 'wait', sight: 7 }, m: { cls: 'mage', lv: 4, items: ['ember', '!doorkey'], ai: 'wait', sight: 5 }, c: { cls: 'cleric', lv: 4, items: ['heal'], ai: 'heal' },
-    N: { cls: 'duelist', lv: 5, items: ['keensword', 'ironsword'], ai: 'wait', sight: 4, name: 'Nadira', id: 'nadira', hero: 'nadira' }, t: { cls: 'thief', lv: 4, items: ['ironsword', '!doorkey', 'lockpick'], ai: 'loot' },
+    N: { cls: 'duelist', lv: 5, items: ['keensword', 'ironsword'], ai: 'hold', name: 'Nadira', id: 'nadira', hero: 'nadira' }, t: { cls: 'thief', lv: 4, items: ['ironsword', '!doorkey', 'lockpick'], ai: 'loot' },
     B: { cls: 'knight', lv: 8, items: ['horselance', 'javelin', '!crest'], ai: 'hold', name: 'Pomfret', id: 'pomfret', boss: true, face: 'pomfret', plus: { hp: 4, skl: 3, res: 2 } },
   },
   waves: [{ turn: 3, who: [['t', 1, 9]], note: 'A thief slips in from the west wing.' }],
@@ -255,8 +255,8 @@ add({
     '               '],
   start: { 1: 'tamsin', 2: 'garrick' }, slots: 9,
   foes: {
-    c: { cls: 'cavalier', lv: 5, items: ['ironlance', 'ironsword'] }, s: { cls: 'soldier', lv: 6, items: ['ironlance'] }, a: { cls: 'archer', lv: 5, items: ['ironbow'] }, b: { cls: 'fighter', lv: 5, items: ['ironaxe'] },
-    m: { cls: 'mercenary', lv: 5, items: ['ironsword'] }, h: { cls: 'hexer', lv: 5, items: ['gloom'] }, w: { cls: 'wyvern', lv: 5, items: ['ironlance'] }, k: { cls: 'knight', lv: 6, items: ['ironlance'] },
+    c: { cls: 'cavalier', lv: 4, items: ['ironlance', 'ironsword'] }, s: { cls: 'soldier', lv: 5, items: ['ironlance'] }, a: { cls: 'archer', lv: 4, items: ['ironbow'] }, b: { cls: 'fighter', lv: 4, items: ['ironaxe'] },
+    m: { cls: 'mercenary', lv: 4, items: ['ironsword'] }, h: { cls: 'hexer', lv: 4, items: ['gloom'] }, w: { cls: 'wyvern', lv: 4, items: ['ironlance'] }, k: { cls: 'knight', lv: 5, items: ['ironlance'] },
     B: { cls: 'cavalier', lv: 9, items: ['keenlance', '!silverlance'], name: 'Vole', id: 'vole', boss: true, face: 'vole', plus: { hp: 5, skl: 3, def: 2, spd: 1 } },
   },
   waves: [
@@ -312,7 +312,7 @@ add({
     '             '],
   start: { 1: 'tamsin', E: 'emeric' }, slots: 9,
   foes: {
-    z: { cls: 'soldier', lv: 7, items: ['ironlance'], ai: 'wait', sight: 6, sworn: true }, a: { cls: 'archer', lv: 6, items: ['ironbow'], ai: 'wait', sight: 7, sworn: true }, w: { cls: 'wyvern', lv: 6, items: ['ironlance'], ai: 'wait', sight: 8 }, b: { cls: 'fighter', lv: 7, items: ['handaxe'], ai: 'charge' }, m: { cls: 'mercenary', lv: 7, items: ['ironsword'], sworn: true },
+    z: { cls: 'soldier', lv: 6, items: ['ironlance'], ai: 'wait', sight: 6, sworn: true }, a: { cls: 'archer', lv: 5, items: ['ironbow'], ai: 'wait', sight: 7, sworn: true }, w: { cls: 'wyvern', lv: 5, items: ['ironlance'], ai: 'wait', sight: 8 }, b: { cls: 'fighter', lv: 6, items: ['handaxe'], ai: 'charge' }, m: { cls: 'mercenary', lv: 6, items: ['ironsword'], sworn: true },
     B: { cls: 'wyvern', lv: 11, items: ['javelin', '!keenlance'], ai: 'hold', name: 'Joram', id: 'joram', boss: true, face: 'joram', plus: { hp: 5, skl: 4, res: 3 } },
   },
   waves: [{ turn: 5, who: [['m', 5, 0], ['m', 6, 2]], note: 'More of them march down from the gate.' }, { turn: 7, who: [['w', 0, 12], ['w', 12, 13]], note: 'Wyverns circle back over the ridge.' }],
@@ -367,8 +367,8 @@ add({
     '                '],
   start: { 1: 'tamsin' }, slots: 11,
   foes: {
-    z: { cls: 'mercenary', lv: 8, items: ['ironsword'], ai: 'wait', sight: 6, sworn: true }, k: { cls: 'knight', lv: 8, items: ['ironlance'], ai: 'wait', sight: 3, sworn: true }, a: { cls: 'archer', lv: 8, items: ['ironbow'], ai: 'wait', sight: 7, sworn: true }, c: { cls: 'cavalier', lv: 8, items: ['ironlance', 'ironsword'], ai: 'wait', sight: 7 },
-    h: { cls: 'hexer', lv: 9, items: ['gloom'], ai: 'wait', sight: 5 }, p: { cls: 'cleric', lv: 9, items: ['mend'], ai: 'heal' }, w: { cls: 'wyvern', lv: 7, items: ['ironlance'] },
+    z: { cls: 'mercenary', lv: 7, items: ['ironsword'], ai: 'wait', sight: 6, sworn: true }, k: { cls: 'knight', lv: 7, items: ['ironlance'], ai: 'wait', sight: 3, sworn: true }, a: { cls: 'archer', lv: 7, items: ['ironbow'], ai: 'wait', sight: 7, sworn: true }, c: { cls: 'cavalier', lv: 7, items: ['ironlance', 'ironsword'], ai: 'wait', sight: 7 },
+    h: { cls: 'hexer', lv: 8, items: ['gloom'], ai: 'wait', sight: 5 }, p: { cls: 'cleric', lv: 8, items: ['mend'], ai: 'heal' }, w: { cls: 'wyvern', lv: 6, items: ['ironlance'] },
     B: { cls: 'warden', lv: 2, items: ['silverlance', '!swiftband', 'handaxe'], ai: 'hold', name: 'Lord Ferrers', id: 'ferrers', boss: true, face: 'ferrers', sworn: true, plus: { hp: 6, skl: 2, res: 2 } },
   },
   waves: [{ turn: 4, who: [['w', 0, 11], ['w', 15, 11]], note: 'Wyverns come over the hills.' }, { turn: 6, who: [['c', 0, 13], ['c', 15, 13]], note: 'Riders close in from the fields.' }],

@@ -189,10 +189,10 @@ export function fell(b: Battle, u: Unit) {
 const tierUp = (u: Unit) => (cls(u).tier === 2 ? 20 : 0);
 export function expFor(u: Unit, v: Unit, hurt: boolean, killed: boolean): number {
   if (!hurt && !killed) return 1;
-  const p = cls(u).power, base = Math.max(1, Math.floor((36 + (v.level + tierUp(v)) - (u.level + tierUp(u))) / p));
+  const p = cls(u).power, base = Math.max(1, Math.floor((44 + (v.level + tierUp(v)) - (u.level + tierUp(u))) / p));
   if (!killed) return Math.min(100, base);
   const q = cls(v).power, score = v.level * q + (cls(v).tier === 2 ? 60 : 0) - (u.level * p + (cls(u).tier === 2 ? 60 : 0));
-  return Math.min(100, Math.max(1, base + Math.max(0, score + 34) + (v.boss ? 40 : 0) + (cls(v).steal ? 20 : 0)));
+  return Math.min(100, Math.max(1, base + Math.max(0, score + 40) + (v.boss ? 40 : 0) + (cls(v).steal ? 20 : 0)));
 }
 /** adds experience; a level gained says what grew */
 export function gain(b: Battle, u: Unit, n: number): LevelUp | undefined {
