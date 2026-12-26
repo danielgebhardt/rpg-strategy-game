@@ -75,6 +75,9 @@ try {
   await p.keyboard.press('Enter');
   need(await p.isVisible('.win.worldmap'), 'the map opens');
   await p.click('text=Go there');
+  // somebody in camp still has something to say before this battle
+  need(await p.isVisible('.win.ask'), 'a talk that would be missed is mentioned');
+  await p.click('.win.ask >> .btn:has-text("Set out")');
   await until((q) => q?.mode === 'deploy', 'the second battle');
   need(true, 'setting out leads to the second battle');
   need(!s.errors.length, 'no errors in the page');

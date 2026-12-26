@@ -112,7 +112,7 @@ export const BATTLES1: BattleDef[] = [
     },
     foes: [
       { foe: 'deserter', at: 'b' }, { foe: 'deserter', at: 'b' }, { foe: 'bruiser', at: 'b', lv: -1 }, { foe: 'deserter', at: 'b' }, { foe: 'deserter', at: 'b', dir: 3 },
-      { foe: 'deserterbow', at: 'a' }, { foe: 'torcher', at: 't' },
+      { foe: 'torcher', at: 't' },
     ],
     flee: 'e',
     goals: [{ kind: 'rout' }], goalText: 'Drive the deserters off.', losses: [{ kind: 'dead', id: 'miller' }], lossText: 'Miller Agnes must not fall. People from the mill run for the east road by themselves.',
