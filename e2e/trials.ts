@@ -23,7 +23,7 @@ try {
     q = await state();
     if (!(await p.isVisible('.win')) || !q?.over) throw new Error(`${t.def.name} never ended: ${JSON.stringify(q)}`);
     await s.run(600);
-    await p.click(q.over === 'won' ? 'text=Back to the title' : 'text=Go back');
+    await p.click(q.over === 'won' ? 'text=Back to the title' : 'text=Go to the title');
     for (let k = 0; k < 40 && !(await p.isVisible('.tmenu')); k++) await s.run(200);
     const saves = await p.evaluate(() => Object.keys(localStorage).filter((x) => x.includes('.save.')));
     if (saves.length) throw new Error(`saves were written: ${saves}`);

@@ -4,7 +4,7 @@ import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
 import { autoTurn } from '../rules/play';
-import { placesOf, threat, wordsOf, type Place } from '../rules/shown';
+import { missedOf, named, placesOf, threat, wordsOf, type Place } from '../rules/shown';
 import type { Hero } from '../rules/party';
 import { STEP, type Battle, type Dir, type Ev, type Skill, type Unit } from '../rules/types';
 import { THINGS } from '../data/items';
@@ -27,6 +27,7 @@ import { phone, said, touch } from '../ui/touch';
 import { playMusic, sfx } from '../audio';
 import { saveSettings, settings } from './settings';
 import { writeDown } from './log';
+import type { Lesson } from '../story/lessons';
 import { mendBattle } from './save';
 import { openSettings, openHelp } from '../ui/pages';
 
@@ -50,10 +51,19 @@ export interface FightOpts {
   keep?: (b: Battle, book: Entry[]) => void;
   /** strikes used up in this battle, whenever one is */
   struck?: () => void;
-  lessons?: { at: number; title: string; text: string; finger?: string }[];
+  lessons?: Lesson[];
+  /** has a lesson been given? / it has now */
+  taught?: (id: string) => boolean;
+  learn?: (id: string) => void;
+  /** opens the company's page while people are being placed, and resolves when it is closed */
+  company?: () => Promise<void>;
+  /** where leaving the battle leads: 'Back to camp' */
+  exit: string;
+  /** the battle is kept, and can be left in the middle */
+  kept?: boolean;
 }
 /** `broken`: something went wrong, and the battle can't go on from here */
-export type FightEnd = { how: 'won' | 'again' | 'leave' | 'broken'; b: Battle };
+export type FightEnd = { how: 'won' | 'again' | 'leave' | 'broken' | 'title'; b: Battle };
 
 interface Aim {
   skill: string;
@@ -72,7 +82,7 @@ export class Fight {
   private mode: Mode = 'watch';
   private busy = false;
   private auto = false;
-  private danger = false;
+  private danger = settings.danger;
   private skill: string | null = null;
   private lock: Aim | null = null;
   private over: [number, number] | null = null;
@@ -96,6 +106,11 @@ export class Fight {
   private painted = 0;
   /** what the foes could hit as things stand, worked out once */
   private threats: [number, number][] | null = null;
+  /** where whoever has the turn can walk, or where people can be placed */
+  private open: [number, number][] = [];
+  /** the deeds as they stood before anything happened */
+  private missed: ((b: Battle) => boolean[]) | null = null;
+  private goalText = '';
 
   constructor(private s: Scene, root: HTMLElement, private talk: Talk, private o: FightOpts) {
     this.def = o.def;
@@ -125,6 +140,8 @@ export class Fight {
     const small = phone();
     this.s.closest = small ? 2.6 : 1.75;
     this.s.panels = small ? { side: 16, foot: 62, top: 56 } : { side: 40, foot: 88, top: 100 };
+    this.s.placing = small ? { side: 10, foot: 106, top: 58 } : { side: 40, foot: 150, top: 104 };
+    this.s.reachable = [];
     this.s.load(this.b.field, this.def.mood, this.b.units, this.def.map.view ?? 0);
     this.pb = this.playback();
     this.s.warm();
@@ -134,8 +151,8 @@ export class Fight {
   private playback() {
     return new Playback(this.s, {
       float: (id, t, c) => this.hud.float(id, t, c, settings.speed),
-      banner: async (t, c, ms = 1100) => {
-        this.hud.banner(t, c);
+      banner: async (t, c, ms = 1100, under = '') => {
+        this.hud.banner(t, c, under);
         await this.s.anim.wait(ms);
         this.hud.unbanner();
       },
@@ -174,15 +191,15 @@ export class Fight {
     if (!this.o.resume) await this.deploy();
     if (this.dead) return;
     this.aims();
-    this.hud.banner(this.def.name, 'title');
+    this.hud.banner(this.def.name, 'title', phone() ? this.goalText : '');
     sfx('come');
-    await this.s.anim.wait(1300);
+    await this.s.anim.wait(phone() ? 2200 : 1300);
     this.hud.unbanner();
     for (;;) {
       if (this.dead) return;
       const { b } = this;
       this.names.clear();
-      for (const u of b.units) this.names.set(u.id, u.name);
+      for (const u of b.units) this.names.set(u.id, named(b, u));
       if (b.over === 'won') {
         await this.s.anim.wait(500);
         return this.end('won');
@@ -226,10 +243,15 @@ export class Fight {
   private aims() {
     const { b, def } = this;
     const w = wordsOf(b, def);
-    this.hud.goals(b, def, w.goal, w.loss);
+    this.missed ??= missedOf(def);
+    this.hud.goals(b, def, w.goal, w.loss, this.missed(b));
+    // on a phone the goal is behind a tap, so a new one is called out
+    const fresh = !!this.goalText && this.goalText !== w.goal && !b.over;
+    this.goalText = w.goal;
     this.places = placesOf(b, def);
     for (const k of ['go', 'keep', 'deed'] as const) this.s.over.show(k, this.places.filter((p) => p.kind === k).flatMap((p) => p.tiles));
     if (!b.over) playMusic(w.music);
+    return fresh;
   }
   private end(how: FightEnd['how']) {
     this.leaveModes();
@@ -239,6 +261,8 @@ export class Fight {
   dispose() {
     this.dead = true;
     this.s.battle = false;
+    this.s.whole(null);
+    this.s.reachable = [];
     this.hud.clearTags();
     this.hud.dispose();
     this.lessonEl.remove();
@@ -261,16 +285,21 @@ export class Fight {
     this.dangerShow();
     const { b } = this;
     await this.pb.play(b, evs);
+    if (this.dead || this.b !== b) return void (this.busy = false);
+    if (this.aims() && phone()) {
+      this.hud.banner(`New goal: ${this.goalText}`);
+      await this.s.anim.wait(1800 * settings.speed);
+      this.hud.unbanner();
+    }
     this.busy = false;
     if (this.dead || this.b !== b) return;
-    this.aims();
     this.dangerShow();
   }
 
   // ------------------------------------------------------------------ the ledger
 
   private page(u: Unit): Entry {
-    const e: Entry = { who: u.id, name: u.name, side: u.side, round: this.b.round, lines: [] };
+    const e: Entry = { who: u.id, name: named(this.b, u), side: u.side, round: this.b.round, lines: [] };
     this.book.push(e);
     return e;
   }
@@ -293,6 +322,8 @@ export class Fight {
     // earlier turns remember the strike too
     for (const q of this.book) if (q.snap) q.snap = q.snap.replace(/"strikes":\d+/, `"strikes":${left}`);
     this.o.struck?.();
+    // or Auto would play the same turn the same way
+    if (this.auto) (this.auto = false), this.toolbar();
     this.leaveModes();
     this.hud.clearTags();
     this.s.swap(this.b.field, this.b.units);
@@ -308,17 +339,31 @@ export class Fight {
     return new Promise((r) => {
       const w = new Win('The Ledger', 'ledger');
       let struck = false;
+      /** the turn whose button has been pressed once */
+      let marked = -1;
+      const cross = (i: number) =>
+        [...list.children].forEach((c, k) => {
+          c.classList.toggle('gone', i >= 0 && k >= i);
+          const q = c.querySelector('.strikeb');
+          if (q) (q.textContent = k === marked ? 'Strike these out' : 'Strike out from here'), q.classList.toggle('sure', k === marked);
+        });
       const list = h('div', 'lines');
       const left = this.b.strikes;
       this.book.forEach((e, i) => {
         const can = !!e.snap && left > 0 && i < this.book.length - (this.b.over ? 0 : this.b.moved || this.b.acted ? 0 : 1);
         const row = h('div', `entry ${e.side}`, h('div', 'eh', h('b', '', e.name), h('small', '', `Round ${e.round}`), can && button('strikeb', () => {
+          if (marked !== i) {
+            // the first press only shows what would go
+            marked = i;
+            sfx('tick');
+            return cross(i);
+          }
           struck = this.strike(i);
           w.close();
         }, 'Strike out from here')), e.lines.map((l) => h('p', '', l)));
         const b = row.querySelector('.strikeb');
-        b?.addEventListener('pointerenter', () => [...list.children].forEach((c, k) => c.classList.toggle('gone', k >= i)));
-        b?.addEventListener('pointerleave', () => [...list.children].forEach((c) => c.classList.remove('gone')));
+        b?.addEventListener('pointerenter', (ev) => (ev as PointerEvent).pointerType !== 'touch' && cross(i));
+        b?.addEventListener('pointerleave', (ev) => (ev as PointerEvent).pointerType !== 'touch' && cross(marked));
         list.append(row);
       });
       set(w.body, h('p', 'lead', left > 0 ? `Everything that happens is written here. Joss can strike out ${left === 1 ? 'one more line' : `${left} more lines`} in this battle, and what the line says did not happen.` : 'Everything that happens is written here. There are no strikes left in this battle.'), list, h('div', 'drops', Array.from({ length: 3 }, (_, k) => h('i', k < left ? 'ink' : ''))));
@@ -332,7 +377,7 @@ export class Fight {
     await this.s.anim.wait(700);
     for (;;) {
       const can = this.b.strikes > 0 && this.book.some((e) => e.snap);
-      const n = await ask('The battle is lost', can ? 'The ledger is still open. Joss can strike out a line, and it will not have happened.' : 'There are no strikes left in the ledger for this one.', can ? ['Open the ledger', 'Start the battle again', 'Go back'] : ['Start the battle again', 'Go back'], true);
+      const n = await ask('The battle is lost', can ? 'The ledger is still open. Joss can strike out a line, and it will not have happened.' : 'There are no strikes left in the ledger for this one.', can ? ['Open the ledger', 'Start the battle again', this.o.exit] : ['Start the battle again', this.o.exit], true);
       const k = can ? n : n + 1;
       if (k === 0) {
         if (await this.ledger()) return 'struck';
@@ -349,13 +394,23 @@ export class Fight {
     // the company; the camera sees to it that as much of the field as fits is there too
     const ts = startTiles(this.def);
     const mid = (k: 0 | 1) => ts.reduce((a, t) => a + t[k], 0) / ts.length + 0.5;
+    this.hud.goal.classList.add('brief');
+    this.overview();
     this.s.look(mid(0), mid(1), true);
     playMusic(this.def.music);
     return new Promise((r) => (this.begun = r));
   }
   private deployShow() {
     const { hud } = this;
-    this.s.over.show('place', startTiles(this.def));
+    this.open = startTiles(this.def);
+    // with a finger the tiles have to be near enough to hit
+    if (phone() && !!this.picked === this.wide) {
+      this.wide = !this.picked;
+      if (this.wide) this.overview();
+      else this.s.whole(this.open);
+      this.s.look(this.open.reduce((a, t) => a + t[0], 0) / this.open.length + 0.5, this.open.reduce((a, t) => a + t[1], 0) / this.open.length + 0.5);
+    }
+    this.marks('place');
     const able = this.o.party.filter((p) => !this.def.without?.includes(p.id));
     const need = (id: string) => this.def.must?.includes(id);
     hud.bar.classList.add('on');
@@ -365,9 +420,25 @@ export class Fight {
         const in_ = this.going.has(p.id);
         return tip(button(`rc${in_ ? ' in' : ''}${this.picked === p.id ? ' on' : ''}${p.lost ? ' off' : ''}`, () => this.pickHero(p.id), img(faceUrl(lookOf(p))), h('b', '', CAST[p.id].name), h('small', '', p.lost ? 'Wounded for good' : `${CLASSES[p.klass].name} ${p.level}`)), `${CAST[p.id].full}\n${CAST[p.id].about}${need(p.id) ? '\n· Has to be in this battle' : ''}`);
       })),
-      button('btn main go', () => this.beginNow(), 'Begin the battle', h('kbd', '', 'Enter')),
+      h('div', 'gos',
+        button('btn main go', () => this.beginNow(), 'Begin the battle', h('kbd', '', 'Enter')),
+        this.o.company && tip(button('btn small go', () => void this.company(), 'Company'), 'Company\nChange what someone wears before the battle begins.'),
+      ),
     );
-    hud.say(this.picked ? `Pick a blue tile for ${CAST[this.picked].name}${need(this.picked) || !this.going.has(this.picked) ? '.' : said(', or click them again to leave them out.', ', or tap them again to leave them out.')}` : `${this.going.size} of ${Math.min(this.def.max, startTiles(this.def).length)} going. ${said('Click someone and then a blue tile to move them, or look over the foes first.', 'Tap someone and then a blue tile to move them. Hold a finger on anything to read about it.')}`);
+    hud.say(this.picked ? `Pick a blue tile for ${CAST[this.picked].name}${need(this.picked) || !this.going.has(this.picked) ? '.' : said(', or click them again to leave them out.', ', or tap them again to leave them out.')}` : `${this.going.size} of ${Math.min(this.def.max, startTiles(this.def).length)} going. ${said('Click someone and then a blue tile to move them, or look over the foes first.', 'Tap someone, then a blue tile, to move them.')}`);
+  }
+  private wide = true;
+  /** Everybody there is, and where to go, in one picture: that is what the company is placed by. */
+  private overview() {
+    this.s.whole([...startTiles(this.def), ...this.b.units.filter(alive).map((u): [number, number] => [u.x, u.y]), ...this.places.filter((p) => p.kind !== 'deed').flatMap((p) => p.tiles)]);
+  }
+  /** Gear can still be changed while people are being placed. */
+  private async company() {
+    if (this.mode !== 'deploy' || !this.o.company) return;
+    await this.o.company();
+    if (this.dead || this.mode !== 'deploy') return;
+    this.redeploy();
+    this.deployShow();
   }
   private pickHero(id: string) {
     if (this.o.party.find((p) => p.id === id)?.lost) return sfx('no');
@@ -411,6 +482,8 @@ export class Fight {
     if (this.mode !== 'deploy') return;
     this.mode = 'watch';
     sfx('ok');
+    this.s.whole(null);
+    this.hud.goal.classList.remove('brief');
     this.s.over.clear();
     this.hud.commands(null);
     this.hud.say('');
@@ -424,11 +497,12 @@ export class Fight {
     return this.b.active ? (byId(this.b, this.b.active) ?? null) : null;
   }
   private heroTurn(u: Unit): Promise<void> {
+    this.s.reachable = phone() ? [...reach(this.b, u).values()].map((q) => [q.x, q.y]) : [];
     this.s.lookAt(u.id);
     sfx('turn');
     this.heroTurns++;
-    this.lesson();
     this.idle();
+    this.lesson();
     return new Promise((r) => (this.doneTurn = r));
   }
   private leaveModes() {
@@ -457,7 +531,7 @@ export class Fight {
     const { over } = this.s;
     over.clear();
     over.path([]);
-    if (!b.moved) over.show('move', [...reach(b, u).values()].filter((q) => q.x !== u.x || q.y !== u.y).map((q) => [q.x, q.y]));
+    this.open = b.moved ? [] : [...reach(b, u).values()].filter((q) => q.x !== u.x || q.y !== u.y).map((q) => [q.x, q.y]);
     if (!b.acted) over.show('reach', this.strikable(u, 'attack').map((t) => [t.x, t.y]));
     this.dangerShow();
     this.cards();
@@ -505,7 +579,7 @@ export class Fight {
     const list = ['attack', ...u.skills];
     list.forEach((id, i) => {
       const s = skillOf(id);
-      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${mpOf(u, s)} MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
+      cs.push({ key: String(i + 1), label: s.name, sub: s.mp ? `${mpOf(u, s)}\u00a0MP` : 'free', no: b.acted ? 'Already acted' : usable(b, u, s), on: this.skill === id, tip: skillTip(s, u), run: () => this.choose(id) });
     });
     const things = Object.values(b.bag).reduce((a, c) => a + c, 0);
     cs.push({ key: 'I', label: 'Items', sub: things ? `${things} in the bag` : 'none', no: b.acted ? 'Already acted' : things ? null : 'The bag is empty', on: this.mode === 'bag', tip: 'Items\nUse something from the bag instead of an attack.', run: () => this.bag() });
@@ -571,7 +645,8 @@ export class Fight {
     if (!a || !u) {
       over.path([]);
       this.strip();
-      hud.card(hud.other, null);
+      if (u && touch() && this.mode === 'aim' && this.skill) hud.about(skillOf(this.skill), u);
+      else hud.card(hud.other, null);
       return;
     }
     const s = skillOf(a.skill);
@@ -596,7 +671,7 @@ export class Fight {
     if (s.wait) extra.push(h('p', 'slow', 'Slow: it lands where it is aimed when its turn comes along the top.'));
     extra.push(h('div', 'exec', locked ? button('btn main', () => void this.go(), `${s.id === 'attack' ? 'Attack' : s.name}`, h('kbd', '', 'Enter')) : h('small', '', settings.confirm ? 'Click to choose' : 'Click to go ahead')));
     const next = hits[0] && (hits[0].amount || hits[0].also) ? hits[0] : null;
-    hud.card(hud.other, first ?? u, { hit: hits[0], next: next && first ? leftOf(first, next) : undefined, extra });
+    hud.card(hud.other, first ?? u, { b, hit: hits[0], next: next && first ? leftOf(first, next) : undefined, extra });
     // the turn order as it would be
     hud.turns(after, order(after, 14, this.spend(b.moved || walks, true)), true);
   }
@@ -678,6 +753,14 @@ export class Fight {
     const a = this.u && this.s.actors.get(this.u.id);
     if (a && a.dir !== d) (a.dir = d), sfx('tick');
   }
+  /** The tiles around whoever is choosing which way to face: their own, and the one they face now, end the turn. */
+  private facesOn(t: [number, number], u: Unit) {
+    const [dx, dy] = STEP[this.s.actors.get(u.id)!.dir];
+    return (t[0] === u.x && t[1] === u.y) || (t[0] === u.x + dx && t[1] === u.y + dy);
+  }
+  private faceNow() {
+    if (this.u) void this.endTurn(this.s.actors.get(this.u.id)!.dir);
+  }
   private async endTurn(d: Dir) {
     const { b, u } = this;
     if (!u || this.busy) return;
@@ -696,23 +779,38 @@ export class Fight {
   }
   private cards() {
     const u = this.u ?? null;
-    this.hud.card(this.hud.mine, u && u.side !== 'foe' ? u : (u ?? null));
+    this.hud.card(this.hud.mine, u, { b: this.b });
   }
   private showOther(u: Unit) {
-    this.hud.card(this.hud.other, u.id === this.b.active ? null : u);
-    if (this.mode !== 'aim' && u.side === 'foe' && !u.thing) this.s.over.show('danger', threat(this.b, u));
+    this.hud.card(this.hud.other, u.id === this.b.active ? null : u, { b: this.b });
+    if (this.mode !== 'aim' && u.side === 'foe' && !u.thing) this.marks(this.mode === 'deploy' ? 'place' : 'move', threat(this.b, u));
   }
   private dangerShow() {
     const { over } = this.s;
-    over.clear('danger');
-    if (this.busy) this.threats = null;
-    if (!this.danger || this.busy) return;
+    if (this.busy) {
+      this.threats = null;
+      return over.clear('danger', 'risk');
+    }
+    this.marks(this.mode === 'deploy' ? 'place' : 'move', this.danger ? this.allThreats() : null);
+  }
+  /** The tiles one may go to, and those foes can hit; where both are true, a mark of its own, so that the safe ones can be told at a glance. */
+  private marks(kind: 'move' | 'place', hit: [number, number][] | null = this.danger ? this.allThreats() : null) {
+    const { over } = this.s;
+    const w = this.b.field.w;
+    const bad = new Set(hit?.map(([x, y]) => y * w + x));
+    const shown = this.mode === 'idle' || this.mode === 'deploy' ? this.open : [];
+    const own = new Set(shown.map(([x, y]) => y * w + x));
+    if (this.mode === 'idle' || this.mode === 'deploy') over.show(kind, shown.filter(([x, y]) => !bad.has(y * w + x)));
+    over.show('risk', shown.filter(([x, y]) => bad.has(y * w + x)));
+    over.show('danger', (hit ?? []).filter(([x, y]) => !own.has(y * w + x)));
+  }
+  private allThreats() {
     if (!this.threats) {
       const all = new Map<number, [number, number]>();
       for (const u of this.b.units) if (u.side === 'foe' && alive(u) && !u.thing) for (const [x, y] of threat(this.b, u)) all.set(at(this.b.field, x, y), [x, y]);
       this.threats = [...all.values()];
     }
-    over.show('danger', this.threats);
+    return this.threats;
   }
   private ground(t: [number, number] | null) {
     if (!t) return this.hud.tile('', [], null);
@@ -741,8 +839,7 @@ export class Fight {
     this.ground(t);
     const who = t ? (unitAt(this.b, ...t) ?? null) : null;
     this.hud.light(who?.id ?? null);
-    if (!this.danger) over.clear('danger');
-    else this.dangerShow();
+    this.dangerShow();
     const { u, b } = this;
     if (this.mode === 'deploy') {
       if (who) this.showOther(who);
@@ -784,7 +881,8 @@ export class Fight {
     if (this.mode === 'face') {
       // a finger turns them first; a tap the way they already face ends the turn
       if (this.turned) return void (this.turned = false);
-      return void this.endTurn(this.s.actors.get(u.id)!.dir);
+      if (t && this.facesOn(t, u)) return void this.endTurn(this.s.actors.get(u.id)!.dir);
+      return this.hud.say(said('Click the bright tile they face, or press Enter, to end the turn.', 'Tap the tile they face, or “Face this way”, to end the turn.'));
     }
     if (!t) return;
     if (this.lock) {
@@ -884,11 +982,36 @@ export class Fight {
     this.hover(t);
   }
   tap(px: number, py: number) {
-    const t = this.s.pick(px, py);
+    const t = this.meant(px, py);
     const was = this.u && this.s.actors.get(this.u.id)?.dir;
     if (t?.[0] !== this.over?.[0] || t?.[1] !== this.over?.[1]) this.hover(t);
     this.turned = touch() && this.mode === 'face' && !!this.u && this.s.actors.get(this.u.id)?.dir !== was;
     this.click(t);
+  }
+  /** The tile a finger was after: tiles are small on a phone, so a tap on nothing useful counts for the nearest one it could have been. */
+  private meant(px: number, py: number): [number, number] | null {
+    const t = this.s.pick(px, py);
+    const { b, u } = this;
+    if (!touch() || this.busy || this.mode === 'watch') return t;
+    const fits = (x: number, y: number) => {
+      const who = unitAt(b, x, y);
+      if (this.mode === 'deploy') return !!who || this.open.some(([a, c]) => a === x && c === y);
+      if (!u) return false;
+      if (this.mode === 'face') return dist(x, y, u.x, u.y) <= 1;
+      if (this.mode === 'aim') return (this.lock && this.lock.x === x && this.lock.y === y) || !!this.standFor(u, skillOf(this.skill!), x, y);
+      return !!who || this.open.some(([a, c]) => a === x && c === y);
+    };
+    if (t && fits(...t)) return t;
+    let near = 20;
+    let best = t;
+    const f = b.field;
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        const q = this.s.spotOf(x, y);
+        const d = q ? Math.hypot(q.x - px, q.y - py) : 99;
+        if (d < near && fits(x, y)) [near, best] = [d, [x, y]];
+      }
+    return best;
   }
   /** this tap has turned them, so it doesn't end the turn as well */
   private turned = false;
@@ -921,11 +1044,11 @@ export class Fight {
     if (this.mode === 'watch') return false;
     if (k === 'enter') {
       if (this.lock) void this.go();
-      else if (this.mode === 'face') this.click(null);
+      else if (this.mode === 'face') this.faceNow();
       else if (this.cursor) this.click(this.cursor);
       return true;
     }
-    if (k === ' ') return this.mode === 'face' ? this.click(null) : this.face(), true;
+    if (k === ' ') return this.mode === 'face' ? this.faceNow() : this.face(), true;
     if (k === 'backspace' || k === 'z') return this.back() || sfx('no'), true;
     if (k === 'i') return this.mode === 'bag' ? this.idle() : this.bag(), true;
     if (k === 'tab') return this.cycle(e.shiftKey ? -1 : 1), true;
@@ -962,16 +1085,28 @@ export class Fight {
   // ------------------------------------------------------------------ the buttons in the corner
 
   private toolbar() {
-    this.hud.toolbar([
+    const pace: Command[] = [1, 2, 4].map((n) => ({ key: '', label: `×${n}`, on: settings.speed === n, run: () => this.faster(n) }));
+    this.hud.toolbar(phone() ? [
+      // Auto is kept apart, behind a second tap: next to the others a finger hits it by mistake
+      this.auto
+        ? { key: 'T', label: 'Stop Auto', on: true, tip: 'Auto\nThe company plays by itself until you turn this off.', run: () => this.toggleAuto() }
+        : { key: 'F', label: `Speed ×${settings.speed}`, on: settings.speed > 1, tip: 'Speed and Auto\nHow fast walking and fighting are shown, and Auto, where the company plays by itself.', run: () => this.hud.choices([...pace, { key: '', label: 'Auto', tip: 'Auto\nThe company plays by itself until you turn this off.', run: () => this.toggleAuto() }]) },
+      ...this.tools(),
+    ] : [
       { key: 'T', label: this.auto && !phone() ? 'Auto: on' : 'Auto', on: this.auto, tip: 'Auto\nThe company plays by itself until you turn this off.', run: () => this.toggleAuto() },
       { key: 'F', label: `Speed ×${settings.speed}`, on: settings.speed > 1, tip: 'Speed\nHow fast walking and fighting are shown.', run: () => this.faster() },
-      { key: 'G', label: 'Danger', on: this.danger, tip: 'Danger\nMarks every tile some foe could hit on its next turn.', run: () => this.toggleDanger() },
-      { key: 'L', label: 'Ledger', tip: 'The Ledger\nEverything that has happened, and three chances a battle to strike some of it out.', run: () => void this.openLedger() },
-      { key: 'Esc', label: 'Menu', run: () => void this.menu() },
+      ...this.tools(),
     ]);
   }
-  private faster() {
-    settings.speed = settings.speed === 1 ? 2 : settings.speed === 2 ? 4 : 1;
+  private tools(): Command[] {
+    return [
+      { key: 'G', label: 'Danger', on: this.danger, tip: 'Danger\nMarks every tile some foe could hit on its next turn. Tiles you could go to and be hit on are pink and striped.', run: () => this.toggleDanger() },
+      { key: 'L', label: 'Ledger', tip: 'The Ledger\nEverything that has happened, and three chances a battle to strike some of it out.', run: () => void this.openLedger() },
+      { key: 'Esc', label: 'Menu', run: () => void this.menu() },
+    ];
+  }
+  private faster(to = settings.speed === 1 ? 2 : settings.speed === 2 ? 4 : 1) {
+    settings.speed = to;
     saveSettings();
     this.toolbar();
   }
@@ -981,14 +1116,22 @@ export class Fight {
     sfx(this.auto ? 'ok' : 'back');
     this.toolbar();
     if (this.auto && !this.busy && this.doneTurn) {
-      // the turn already written down goes on by itself
-      const e = this.book.at(-1);
-      if (e && !e.lines.length) this.book.pop();
-      this.over_();
-    }
+      // a slip of the finger shouldn't play somebody's turn: there is a moment to take it back
+      const turn = this.doneTurn;
+      this.hud.say(said('Auto starts in a moment. Press T again to stop it.', 'Auto starts in a moment. Tap it again to stop it.'), 'warn');
+      void this.s.anim.wait(1100 * settings.speed).then(() => {
+        if (!this.auto || this.dead || this.busy || this.doneTurn !== turn || Win.any) return Win.any && this.auto ? this.toggleAuto() : undefined;
+        // the turn already written down goes on by itself
+        const e = this.book.at(-1);
+        if (e && !e.lines.length) this.book.pop();
+        this.over_();
+      });
+    } else if (!this.auto && !this.busy && this.mode === 'idle') this.idle();
   }
   private toggleDanger() {
-    this.danger = !this.danger;
+    this.danger = settings.danger = !this.danger;
+    saveSettings();
+    this.hud.show(null);
     sfx('tick');
     this.toolbar();
     this.dangerShow();
@@ -1015,22 +1158,44 @@ export class Fight {
       button('btn main', go(() => {}), 'Back to the battle'),
       button('btn', () => openSettings(), 'Settings'),
       button('btn', () => openHelp(), 'How to play'),
-      button('btn', go(() => void this.sure('again')), 'Start the battle again'),
-      button('btn', go(() => void this.sure('leave')), 'Leave the battle'),
+      this.mode === 'deploy'
+        // nothing has happened yet, so nothing can be lost
+        ? button('btn', go(() => this.end('leave')), this.o.exit)
+        : [
+            this.o.kept && button('btn', go(() => void this.stop()), 'Save and go to the title'),
+            button('btn', go(() => void this.sure('again')), 'Start the battle again'),
+            button('btn', go(() => void this.sure('leave')), 'Give up the battle'),
+          ],
     );
     await w.closed;
     this.toolbar();
   }
+  /** The battle was written down as this turn began, or the last one of ours. */
+  private async stop() {
+    const n = await ask('Stop here for now?', 'The battle is kept. “Continue” on the title goes on from the start of your last turn.', ['Go to the title', 'Stay']);
+    if (n === 0) this.end('title');
+  }
   private async sure(how: 'again' | 'leave') {
-    const n = await ask(how === 'again' ? 'Start again?' : 'Leave the battle?', how === 'again' ? 'The battle goes back to the very beginning.' : 'What has happened in this battle is lost. Nothing else is.', [how === 'again' ? 'Start again' : 'Leave', 'Stay']);
+    const n = await ask(how === 'again' ? 'Start again?' : 'Give up the battle?', how === 'again' ? 'The battle goes back to the very beginning.' : 'What has happened in this battle is lost. Nothing else is.', [how === 'again' ? 'Start again' : this.o.exit, 'Stay']);
     if (n === 0) this.end(how);
   }
 
+  private told = 0;
   private lesson() {
-    const l = this.o.lessons?.find((q) => q.at === this.heroTurns);
+    this.lessonEl.classList.remove('on');
+    this.hud.show(null);
+    const { b, u, o } = this;
+    if (!u) return;
+    // one a turn at most, and not many in one battle
+    const l = o.lessons?.find((q) => (q.at !== undefined ? q.at === this.heroTurns : this.told < 2 && !o.taught?.(q.id) && !(q.points === 'G' && this.danger) && q.when(b, u, () => this.allThreats(), this.places)));
     if (!l) return;
+    if (l.at === undefined) this.told++;
+    o.learn?.(l.id);
+    if (l.points) this.hud.show(l.points);
     set(this.lessonEl, h('b', '', l.title), h('p', '', said(l.text, l.finger ?? l.text)), button('btn small', () => this.lessonEl.classList.remove('on'), 'Got it'));
     this.lessonEl.classList.add('on');
+    // under the goal, however long that is
+    this.lessonEl.style.top = phone() ? '' : `${this.hud.goal.offsetTop + this.hud.goal.offsetHeight + 8}px`;
   }
 
   /** Every frame. */

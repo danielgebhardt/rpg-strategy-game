@@ -25,7 +25,7 @@ const look = (): Promise<Look> => p.evaluate(() => {
   const u = f?.b?.units?.find((q: any) => q.id === f.b.active);
   return { mode: f?.state?.mode, busy: f?.state?.busy, active: f?.b?.active, over: f?.b?.over, x: u?.x, y: u?.y, moved: !!f?.b?.moved, acted: !!f?.b?.acted, hp: f?.b?.units?.filter((q: any) => q.side === 'foe').reduce((t: number, q: any) => t + q.hp, 0), turn: a.scene.turn, zoom: a.scene.zoom, dir: u && a.scene.actors.get(u.id)?.dir };
 });
-/** where on the screen a finger has to go for a tile: only a spot that is that tile's and under no panel */
+/** where on the screen a finger has to go for a tile: only a spot that is that tile's, and not so close to a panel that the browser takes it for a tap on that */
 const at = (x: number, y: number) => p.evaluate(([x, y]) => {
   const a = (window as any).__nb.app;
   const f = a.scene.field;
@@ -34,7 +34,7 @@ const at = (x: number, y: number) => p.evaluate(([x, y]) => {
     for (const [i, j] of [[0.5, 0.5], [0.7, 0.7], [0.3, 0.7], [0.7, 0.3], [0.3, 0.3]]) {
       const q = a.scene.stage.project(x + i, f.z[y * f.w + x] * 0.4 + up, y + j);
       const t = a.scene.pick(q.x, q.y);
-      if (t?.[0] === x && t?.[1] === y && document.elementFromPoint(q.x, q.y)?.tagName === 'CANVAS') return [q.x, q.y] as [number, number];
+      if (t?.[0] === x && t?.[1] === y && [-10, 0, 10].every((d) => document.elementFromPoint(q.x, q.y + d)?.tagName === 'CANVAS')) return [q.x, q.y] as [number, number];
     }
   return null;
 }, [x, y]);
@@ -143,6 +143,8 @@ try {
   await p.tap('.cmd:has-text("Walk back")');
   await s.run(300);
   must(!(await look()).moved, 'and it can be taken back');
+  // the view goes back with them
+  await s.run(900);
   // reading about a foe
   const f = (await at(near[0], near[1])) ?? null;
   if (f) {
@@ -182,6 +184,17 @@ try {
         await p.tap('.offer .btn:first-child');
         await s.run(80);
         must((await look()).mode === 'idle', 'Back leaves a skill');
+        // the phone's own Back does the same, also twice in a row
+        await (await p.$$('.cmd:not(.off)'))[1].tap();
+        await s.run(80);
+        await p.evaluate(() => history.back());
+        await p.waitForTimeout(150);
+        must((await look()).mode === 'idle', 'the phone’s Back button leaves a skill');
+        await p.evaluate(() => history.back());
+        await p.waitForTimeout(150);
+        must(await p.isVisible('.win.menu'), 'and pressed again it opens the menu, and doesn’t leave the game');
+        await p.tap('.win .main');
+        await s.run(80);
       }
       if (await tap(pl.foe[0], pl.foe[1])) {
         await s.run(100);
@@ -211,6 +224,11 @@ try {
       if (i === 0 && side && (await tap(side[0], side[1]))) {
         const r = await look();
         must(r.mode === 'face' && r.dir !== q.dir, 'a tap beside them turns them and doesn’t end the turn');
+      }
+      if (i === 0) {
+        await p.touchscreen.tap(w / 2, 70);
+        await s.run(80);
+        must((await look()).mode === 'face', 'a tap on nothing doesn’t end the turn');
       }
       await p.tap('.cmd:first-child');
       await s.run(100);
@@ -249,7 +267,7 @@ try {
     await p.setViewportSize({ width: w, height: h });
     await s.run(500);
     await p.tap('.tool:has-text("Speed")');
-    await p.tap('.tool:has-text("Auto")');
+    await p.tap('.pop .opt:has-text("Auto")');
   }
   for (let i = 0; i < 700 && !(await p.isVisible('.win')); i++) await s.run(1600, 40, false);
   await s.run(400);

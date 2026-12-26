@@ -123,7 +123,7 @@ export const BATTLES1: BattleDef[] = [
     ],
     beats: [
       { id: 'witch', when: { round: 2 }, join: [{ who: 'sorrel', at: 's', dir: 2 }],
-        come: [{ foe: 'miller', at: 'm', id: 'miller', side: 'guest' }, { foe: 'millhand', at: 'm', id: 'hand1', side: 'guest' }, { foe: 'millhand', at: 'm', id: 'hand2', side: 'guest', name: 'Other Mill Hand' }],
+        come: [{ foe: 'miller', at: 'm', id: 'miller', side: 'guest' }, { foe: 'millhand', at: 'm', id: 'hand1', side: 'guest' }, { foe: 'millhand', at: 'm', id: 'hand2', side: 'guest' }],
         say: [
           { who: 'sorrel', mood: 'angry', text: 'All right, that’s it! I was hiding in there! I had a whole loaf of bread!' },
           { who: 'petra', text: 'Who is that?' },

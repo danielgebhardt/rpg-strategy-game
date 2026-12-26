@@ -1,8 +1,16 @@
 /** What the screen shows about a battle as it stands: the words of the goal, the tiles that matter for it, and what the foes could hit next. */
 import { ATTACK, skillOf, usable } from './battle';
-import { at, covers, inRange, inside, reach } from './grid';
-import type { BattleDef } from './setup';
+import { alive, at, covers, inRange, inside, reach } from './grid';
+import { newBattle, type BattleDef } from './setup';
 import { STEP, type Battle, type Unit } from './types';
+
+/** Two of a kind in one battle are told apart by a letter: the first Archer is A. None for anyone whose name is theirs alone. */
+export function letterOf(b: Battle, u: Unit): string {
+  if (u.side === 'hero') return '';
+  const same = b.units.filter((q) => q.name === u.name && q.side !== 'hero');
+  return same.length < 2 ? '' : String.fromCharCode(65 + (same.indexOf(u) % 26));
+}
+export const named = (b: Battle, u: Unit) => [u.name, letterOf(b, u)].filter(Boolean).join(' ');
 
 /** The goal, what loses the battle and the music, after everything that has happened so far. Goes by the flags, so it is right after a line is struck out and in a save, too. */
 export function wordsOf(b: Battle, d: BattleDef): { goal: string; loss: string; music: string } {
@@ -69,4 +77,14 @@ export function threat(b: Battle, u: Unit): [number, number][] {
         }
   }
   return [...out.values()];
+}
+
+/** Which deeds can't be managed any more: they were fine before anything happened, and would not be even with everyone healed. */
+export function missedOf(d: BattleDef): (b: Battle) => boolean[] {
+  const fresh = newBattle(d, []);
+  const was = d.deeds.map((q) => q.ok(fresh));
+  return (b) => {
+    const well = { ...b, units: b.units.map((u) => (alive(u) ? { ...u, hp: u.mhp } : u)) };
+    return d.deeds.map((q, i) => was[i] && !q.ok(well));
+  };
 }

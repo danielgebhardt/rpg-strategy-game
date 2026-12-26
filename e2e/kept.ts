@@ -37,8 +37,19 @@ for (const f of files) {
     need(b, `${id}: the battle goes on`);
     await s.page.keyboard.press('l');
     await s.page.locator('.strikeb').first().click();
+    await s.page.locator('.strikeb').first().click();
     const c = await s.until((q) => q.mode === 'idle' && q.strikes === a.strikes - 1);
     need(c.turn <= a.turn, `${id}: a turn of the older version is taken back`);
+    if (f === files[0]) {
+      const at = await s.page.evaluate(() => (window as any).__nb.app.fight.b.active);
+      await s.page.keyboard.press('Escape');
+      await s.page.click('text=Save and go to the title');
+      await s.page.click('.ask .btn.main');
+      for (let i = 0; i < 40 && !(await s.page.isVisible('.tmenu')); i++) await s.run(200), await s.page.waitForTimeout(50);
+      await s.page.click('text=Continue');
+      const d = await s.until((q) => q.mode === 'idle');
+      need(d.strikes === c.strikes && (await s.page.evaluate(() => (window as any).__nb.app.fight.b.active)) === at, `${id}: left for the title and taken up again at the same turn`);
+    }
     await s.page.keyboard.press('t');
     const z = await s.until((q) => !!q.over || !!q.win);
     need(z.over, `${id}: and it is played to its end`, JSON.stringify(z));

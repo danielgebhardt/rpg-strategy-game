@@ -39,8 +39,8 @@ while (Date.now() - t0 < Number(secs) * 1000) {
   if (q.win) {
     if (q.win.includes('results')) { console.log('won', key); break; }
     const b = pick(await p.$$('.shade:last-child .win button'));
-    if (q.win.includes('ledger') && (await p.$('.strikeb')) && rnd() < 0.7) { strikes++; act('strike'); await pick(await p.$$('.strikeb')).click().catch(() => {}); }
-    else { const txt = (await b?.textContent()) ?? ''; act('win:' + txt.slice(0, 12)); if (/Leave$|Go back/.test(txt) && rnd() < 0.8) await p.keyboard.press('Escape'); else await b?.click({ timeout: 1000 }).catch(() => {}); if (rnd() < 0.3) await p.keyboard.press('Escape'); }
+    if (q.win.includes('ledger') && (await p.$('.strikeb')) && rnd() < 0.7) { strikes++; act('strike'); const q = pick(await p.$$('.strikeb')); await q.click().catch(() => {}); await q.click({ timeout: 300 }).catch(() => {}); }
+    else { const txt = (await b?.textContent()) ?? ''; act('win:' + txt.slice(0, 12)); if (/title|camp|Give up/.test(txt) && rnd() < 0.8) await p.keyboard.press('Escape'); else await b?.click({ timeout: 1000 }).catch(() => {}); if (rnd() < 0.3) await p.keyboard.press('Escape'); }
     await run(150); continue;
   }
   if (!q.mode) { await run(200); continue; }

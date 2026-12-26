@@ -72,7 +72,9 @@ await play('new', {}, async (s) => {
   await look(s, 'the first lesson');
   await p.tap('.lesson .btn');
   await p.tap('.tool:has-text("Speed")');
-  await p.tap('.tool:has-text("Auto")');
+  await p.tap('.pop .opt:has-text("×2")');
+  await p.tap('.tool:has-text("Speed")');
+  await p.tap('.pop .opt:has-text("Auto")');
   await until(s, () => p.isVisible('.win'), 'the battle ends', 1600);
   await look(s, 'the end of it');
   await p.tap('.win .btn.main');

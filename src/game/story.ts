@@ -1,6 +1,6 @@
 /** The campaign: goes along the route step by step, and keeps the save up with it. */
 import { battleOf, BATTLES } from '../story/battles';
-import { LESSONS } from '../story/lessons';
+import { FIRST, LATER } from '../story/lessons';
 import { ROUTE, SIDES, SPOTS, FALLEN, sidesOwed, type Side, type Step } from '../story/route';
 import { SCENES } from '../story/scenes';
 import { LIVE } from '../story/live';
@@ -24,6 +24,7 @@ import { lookOf } from '../rules/party';
 import { lookOfVoice } from '../ui/portrait';
 import { ask, Win } from '../ui/window';
 import { phone } from '../ui/touch';
+import { openCompany } from '../ui/company';
 
 /** With lasting losses, Joss falling loses every battle. */
 const withJoss = (text = '') => (text.includes('Joss must not fall') ? text : [text, 'Joss must not fall.'].filter(Boolean).join(' '));
@@ -82,7 +83,9 @@ export class Story {
         const id = g.fight.id;
         const main = ROUTE[g.step];
         // once won, the route sees by itself that it can go on
-        if ((await this.battle(g, battleOf(id), true)) === 'left' && main?.k === 'battle' && main.id === id && !this.toCamp(g)) return null;
+        const how = await this.battle(g, battleOf(id), true);
+        if (how === 'title') return null;
+        if (how === 'left' && main?.k === 'battle' && main.id === id && !this.toCamp(g)) return null;
         continue;
       }
       g.step = Math.min(g.step, ROUTE.length - 1);
@@ -106,7 +109,9 @@ export class Story {
         }
         case 'battle': {
           // won already: the page was closed over its results
-          if (g.done[st.id] || (await this.battle(g, battleOf(st.id))) === 'won') g.step++;
+          const how = g.done[st.id] ? 'won' : await this.battle(g, battleOf(st.id));
+          if (how === 'title') return null;
+          if (how === 'won') g.step++;
           else if (!this.toCamp(g)) return null;
           break;
         }
@@ -179,7 +184,7 @@ export class Story {
     flag(g, `scene:${id}`);
   }
 
-  private async battle(g: Game, def0: BattleDef, resume = false): Promise<'won' | 'left'> {
+  private async battle(g: Game, def0: BattleDef, resume = false): Promise<'won' | 'left' | 'title'> {
     const { app } = this;
     // a battle fought again keeps up with the company
     const again = !!g.done[def0.id];
@@ -197,7 +202,15 @@ export class Story {
       let f: Fight;
       try {
         f = new Fight(app.scene, app.ui, app.talk, {
-          def, party: g.party, bag, resume: from ? { b: from.b, book: from.book } : undefined, lessons: def.id === 'bridge' && !again ? LESSONS : undefined,
+          def, party: g.party, bag, resume: from ? { b: from.b, book: from.book } : undefined, lessons: def.id === 'bridge' ? (again ? undefined : FIRST) : LATER,
+          taught: (id) => has(g, `taught:${id}`),
+          learn: (id) => flag(g, `taught:${id}`),
+          exit: this.campBefore(g) === null ? 'Go to the title' : 'Back to camp',
+          kept: true,
+          company: async () => {
+            await openCompany(g).closed;
+            this.keep(g);
+          },
           keep: (b, book) => {
             g.fight = { id: def.id, b, book };
             this.keep(g);
@@ -237,6 +250,8 @@ export class Story {
       f.dispose();
       Win.closeAll();
       if (e.how === 'again' || from) continue;
+      // it was written down as the turn began, and stays that way
+      if (e.how === 'title') return 'title';
       this.keep(g);
       return e.how === 'won' ? 'won' : 'left';
     }
@@ -272,8 +287,7 @@ export class Story {
     if (picked === st.to) return 'on';
     const side = SIDES.find((q) => q.battle === picked);
     if (!g.done[picked!] && side?.before) await this.scene(g, side.before);
-    await this.battle(g, battleOf(picked!));
-    return 'stay';
+    return (await this.battle(g, battleOf(picked!))) === 'title' ? 'title' : 'stay';
   }
   private open(g: Game, q: Side) {
     return !!g.done[q.after] && (!q.needs || g.party.some((p) => p.id === q.needs && !p.lost)) && !(q.until && g.done[q.until]);
