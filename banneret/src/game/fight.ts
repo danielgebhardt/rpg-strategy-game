@@ -53,7 +53,7 @@ export class Fight implements Scene {
     const s = this.app.stage, z = s.zoom, T = Math.floor(s.time * 2.2) % 2;
     for (const p of this.view.pieces.values()) {
       const u = p.u; if (p.hidden || u.hp <= 0 || p.fade) continue;
-      const g = this.view.field.land.height(p.x + 0.5, p.y + 0.7), [x, y] = s.screenAt(p.x + 0.5, p.y + 0.7, g), X = Math.round((x * k) / z) * z, Y = Math.round((y * k) / z) * z;
+      const g = this.view.field.land.height(p.x + 0.5, p.y + 0.7) + this.view.deck(p.x, p.y), [x, y] = s.screenAt(p.x + 0.5, p.y + 0.7, g), X = Math.round((x * k) / z) * z, Y = Math.round((y * k) / z) * z;
       const shown = u.hp < u.stats.hp || this.state === 'aim' || this.watched === u.id;
       if (shown && !p.moving) { const w = 20 * z, h = 2 * z, x0 = X - w / 2, y0 = Y + 4 * z, f = Math.max(z, Math.round((u.hp / u.stats.hp) * 20) * z); c.fillStyle = 'rgba(14,10,24,.92)'; c.fillRect(x0 - z, y0 - z, w + 2 * z, h + 2 * z); c.fillStyle = '#3a3050'; c.fillRect(x0, y0, w, h); c.fillStyle = u.hp / u.stats.hp <= 0.34 ? '#ff6a55' : u.side === 'enemy' ? '#f0846a' : u.side === 'ally' ? '#8fe08a' : '#7fd0ff'; c.fillRect(x0, y0, f, h); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x0, y0, f, z); }
       const top = Y - Math.round(HEIGHT * 32 * 0.86) * z - (p.flies ? 12 * z : 0);
@@ -171,7 +171,7 @@ export class Fight implements Scene {
     if (u.carries) { const c = R.byId(this.b, u.carries)!; c.x = u.x; c.y = u.y; }
   }
   private spot(x: number, y: number): [number, number, number] { const h = this.view.field.land.height(x + 0.5, y + 0.6); return [x + 0.5, h, (y + 0.6)]; }
-  private at(u: Unit) { const p = this.view.pieces.get(u.id); return p ? ([p.x + 0.5, this.view.field.land.height(p.x + 0.5, p.y + 0.7) + (p.flies ? 0.34 : 0), p.y + 0.7] as [number, number, number]) : this.spot(u.x, u.y); }
+  private at(u: Unit) { const p = this.view.pieces.get(u.id); return p ? ([p.x + 0.5, this.view.field.land.height(p.x + 0.5, p.y + 0.7) + this.view.deck(p.x, p.y) + (p.flies ? 0.34 : 0), p.y + 0.7] as [number, number, number]) : this.spot(u.x, u.y); }
 
   // ------------------------------------------------------------------ fighting
   private async strike(a: Unit, w: Carried, d: Unit) {
@@ -228,7 +228,7 @@ export class Fight implements Scene {
     for (const p of this.view.pieces.values()) p.keen = false;
     const mine = this.b.units.filter((u) => u.side === 'player' && u.hp > 0 && !u.carriedBy), open = mine.filter((u) => !u.done);
     if (!open.length && settings.autoEnd) { void this.finishTurn(true); return; }
-    this.quiet(el('div', 'card tip', el('b', 'name', open.length === mine.length ? 'Your turn' : `${open.length} left to move`), el('span', {}, 'Tap one of your people. Hold a finger on anyone to read more.')), !open.length);
+    this.quiet(el('div', 'card tip', el('b', 'name', open.length === mine.length ? 'Your turn' : `${open.length} left to move`), el('span', {}, 'Tap one of your people, or hold a finger on anyone to read about them.')), !open.length);
   }
   /** the bottom of the screen while nobody is picked */
   private quiet(card: HTMLElement, all = !this.b.units.some((u) => u.side === 'player' && u.hp > 0 && !u.carriedBy && !u.done)) {
@@ -382,7 +382,7 @@ export class Fight implements Scene {
   }
   private async visit(g: Gift, village: boolean) {
     const u = this.plan!.u, b = this.b, k = `${u.x},${u.y}`; this.state = 'busy'; this.panel(); this.light(new Map()); b.flags[`seen:${k}`] = true;
-    if (g.scene) await talk(this.app, g.scene, this); if (g.text.length) await talk(this.app, g.text.map((t) => ['villager:' + this.b.id + k, t] as [string, string]), this);
+    if (g.scene) await talk(this.app, g.scene, this); if (g.text.length) await talk(this.app, g.text.map((t) => [`villager:${this.b.id}_${u.x}_${u.y}`, t] as [string, string]), this);
     if (g.item) await this.give(u, g.item); if (g.gold) { b.gold += g.gold; sfx('gold'); await notice(this.app, `You got ${g.gold.toLocaleString('en-US')} gold.`); }
     if (g.join) { b.flags[k] = true; const h = this.co.units.find((q) => q.id === g.join) ?? (await import('../rules/setup.ts')).hero(g.join); const spot = this.free(u.x, u.y); const v = { ...structuredClone(h), x: spot[0], y: spot[1], side: 'player' as const, done: true, hp: h.stats.hp }; b.units.push(v); this.view.sync(b.units); sfx('join'); await notice(this.app, `${v.name} joins you.`); }
     void village; await this.after();

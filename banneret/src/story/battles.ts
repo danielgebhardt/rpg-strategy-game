@@ -51,7 +51,7 @@ add({
     '           '],
   start: { 1: 'tamsin', 2: 'garrick', 3: 'edda' },
   foes: { b: brig(1, { ai: 'wait', sight: 6 }), c: brig(1), B: brig(3, { name: 'Grubb', id: 'grubb', boss: true, ai: 'hold', items: ['ironaxe', '!vulnerary'], face: 'grubb', plus: { hp: 3, skl: 1, spd: -1 } }) },
-  goal: { kind: 'boss' }, goalText: 'Defeat Grubb', mood: 'morning', song: 'field', before: 'p0a', opening: 'p0b', after: 'p0c',
+  goal: { kind: 'boss' }, goalText: 'Defeat Grubb', mood: 'morning', song: 'field', before: 'p0a', opening: 'p0b', after: 'p0c', gold: 1000,
   houses: { '8,5': { text: ['Raiders! They came over the bridge before it was light. Their leader sits in the old fort up the road as if he owned it.', 'An axe beats a lance and a sword beats an axe. My brother told me that. Take this, and take care.'], item: 'vulnerary' }, '1,11': { text: ['Trees are good friends in a fight. It is hard to hit somebody who stands in a forest, and a fort is even better.', 'Whoever rests in a fort gets some health back, too.'] } },
   quotes: { grubb: { fight: 'A girl with a flag? They told us this town was empty!', dies: 'Nobody said... the flag bites...' } },
 });
@@ -104,7 +104,7 @@ add({
     B: { cls: 'fighter', lv: 5, items: ['steelaxe', '!handaxe'], ai: 'hold', name: 'Madoc', id: 'madoc', boss: true, face: 'madoc', plus: { hp: 2, skl: 2 } }, z: brig(2),
   },
   waves: [{ turn: 2, side: 'player', who: [['corbin', 0, 10], ['wystan', 0, 11]], scene: 'c1join' }, { turn: 4, who: [['z', 13, 9], ['z', 13, 10]], note: 'More raiders come up the east road.' }],
-  goal: { kind: 'seize', x: 12, y: 3 }, goalText: 'Seize the fort', how: 'Beat Madoc, then move Tamsin onto the fort and choose Seize.', mood: 'smoke', song: 'field', before: 'c1a', after: 'c1c',
+  goal: { kind: 'seize', x: 12, y: 3 }, goalText: 'Seize the fort', how: 'Beat Madoc, then move Tamsin onto the fort and choose Seize.', mood: 'smoke', song: 'field', before: 'c1a', after: 'c1c', gold: 1000,
   villages: { '2,6': { text: ['You came for us? Then somebody still cares about Dunmere.', 'Our garrison rode off to the capital three days ago, every last man of them. They had orders to swear an oath, they said.', 'This belonged to my son, and he left it behind. Please take it.'], item: 'armorsword' }, '10,17': { text: ['The raiders haven\'t come this far south yet. Bless you for standing in their way!', 'We collected what we could spare. Buy something sharp with it.'], gold: 1500 } },
   houses: { '4,1': { text: ['Friends who fight side by side again and again start to look out for each other.', 'When two people have fought together long enough they will want to talk. Look for it on the map between battles.'] }, '9,8': { text: ['Lances are long. Lances beat swords, axes beat lances, and swords beat axes. Every child here plays that game with sticks.'] }, '1,16': { text: ['Do you see the smoke? One of them goes from house to house with a torch. If he gets to the village up there, there won\'t be a village.'], item: 'ironsword' } },
   quotes: { madoc: { fight: 'More fools for the fire. The regent\'s men said nobody would come!', dies: 'They said... nobody...' } },
@@ -157,7 +157,7 @@ add({
     B: { cls: 'knight', lv: 6, items: ['javelin', '!steellance'], ai: 'hold', name: 'Rusk', id: 'rusk', boss: true, face: 'rusk', plus: { hp: 3, def: -1, skl: 2 } },
   },
   waves: [{ turn: 5, who: [['z', 7, 0], ['z', 8, 0]], note: 'Hired blades come down the north road.' }],
-  goal: { kind: 'boss' }, goalText: 'Defeat Rusk', mood: 'day', song: 'field', before: 'c2a', after: 'c2c',
+  goal: { kind: 'boss' }, goalText: 'Defeat Rusk', mood: 'day', song: 'field', before: 'c2a', after: 'c2c', gold: 1500,
   houses: { '4,15': { text: [], join: 'magnus', scene: 'c2magnus' }, '2,6': { text: ['The captain in the fort wears so much iron that he can hardly turn around. Magic would go right through it, if you have any.', 'I took this from one of his sleeping guards. I am not sorry.'], item: 'hammer' } },
   villages: { '12,14': { text: ['They charge a toll for the bridge, a toll for the ford, and a toll for complaining about the toll.', 'Here, a traveler left this in place of payment. It opens a chest, but we don\'t have one.'], item: 'chestkey' } },
   shops: { '10,1': ['ironsword', 'ironlance', 'ironaxe', 'ironbow', 'steelsword', 'steellance', 'steelaxe', 'javelin', 'handaxe'] },
@@ -211,7 +211,7 @@ add({
     B: { cls: 'knight', lv: 8, items: ['horselance', 'javelin', '!crest'], ai: 'hold', name: 'Pomfret', id: 'pomfret', boss: true, face: 'pomfret', plus: { hp: 4, skl: 3, res: 2 } },
   },
   waves: [{ turn: 3, who: [['t', 1, 9]], note: 'A thief slips in from the west wing.' }],
-  goal: { kind: 'seize', x: 7, y: 1 }, goalText: 'Seize the throne', how: 'Beat the baron, then move Tamsin onto the throne and choose Seize.', mood: 'hall', song: 'keep', before: 'c3a', after: 'c3c',
+  goal: { kind: 'seize', x: 7, y: 1 }, goalText: 'Seize the throne', how: 'Beat the baron, then move Tamsin onto the throne and choose Seize.', mood: 'hall', song: 'keep', before: 'c3a', after: 'c3c', gold: 2500,
   chests: { '1,1': 'steelsword', '3,1': 'dragonscale', '12,1': 'gleam', '1,11': 'elixir', '13,11': 'halberd' },
   talks: [{ a: 'tamsin', b: 'nadira', scene: 'c3nadira', join: true }],
   quotes: { pomfret: { fight: 'I pay for these walls, and I decide who leaves them!', dies: 'My keep... my lovely keep...' }, nadira: { fight: 'Nothing personal. I signed something.', dies: 'I should have... read the last page...' } },
@@ -262,7 +262,7 @@ add({
   waves: [
     { turn: 2, who: [['b', 0, 8], ['m', 14, 8]], note: 'Torches are coming up the road from both sides.' }, { turn: 3, who: [['s', 7, 0], ['h', 8, 0]] },
     { turn: 4, side: 'player', who: [['lucan', 7, 15], ['signe', 8, 15]], scene: 'c4join' }, { turn: 5, who: [['w', 0, 3], ['w', 14, 3]], note: 'Wings beat in the dark.' }, { turn: 6, who: [['B', 7, 0], ['c', 6, 0], ['k', 8, 1]], scene: 'c4vole' }],
-  goal: { kind: 'hold', turns: 8 }, goalText: 'Hold out for 8 turns', how: 'The battle ends when turn 8 is over, or when every foe is down.', mood: 'night', song: 'night', before: 'c4a', after: 'c4c',
+  goal: { kind: 'hold', turns: 8 }, goalText: 'Hold out for 8 turns', how: 'The battle ends when turn 8 is over, or when every foe is down.', mood: 'night', song: 'night', before: 'c4a', after: 'c4c', gold: 2000,
   quotes: { vole: { fight: 'Give me the flag, child, and you may all go home.', dies: 'It is only... a piece of cloth...' } },
 });
 
@@ -316,7 +316,7 @@ add({
     B: { cls: 'wyvern', lv: 11, items: ['javelin', '!keenlance'], ai: 'hold', name: 'Joram', id: 'joram', boss: true, face: 'joram', plus: { hp: 5, skl: 4, res: 3 } },
   },
   waves: [{ turn: 5, who: [['m', 5, 0], ['m', 6, 2]], note: 'More of them march down from the gate.' }, { turn: 7, who: [['w', 0, 12], ['w', 12, 13]], note: 'Wyverns circle back over the ridge.' }],
-  goal: { kind: 'seize', x: 5, y: 1 }, goalText: 'Seize the pass gate', how: 'Beat Joram, then move Tamsin onto the gate and choose Seize.', mood: 'snow', song: 'pass', before: 'c5a', opening: 'c5b', after: 'c5c',
+  goal: { kind: 'seize', x: 5, y: 1 }, goalText: 'Seize the pass gate', how: 'Beat Joram, then move Tamsin onto the gate and choose Seize.', mood: 'snow', song: 'pass', before: 'c5a', opening: 'c5b', after: 'c5c', gold: 2500,
   houses: { '2,13': { text: ['Do you hear the crows? They follow the grey sashes. So do I, but at a distance.', 'Those soldiers don\'t rest and they don\'t run. Light hurts them, I have seen it. Take this and keep warm.'], item: 'talisman' }, '11,9': { text: ['A thin man in a robe ran by here with half an army behind him. He was apologizing to everyone.'], item: 'elixir' } },
   quotes: { joram: { fight: 'The scholar belongs to the regent, and so does this mountain.', dies: 'You don\'t know... what he dug up...' } },
 });
@@ -372,7 +372,7 @@ add({
     B: { cls: 'warden', lv: 2, items: ['silverlance', '!swiftband', 'handaxe'], ai: 'hold', name: 'Lord Ferrers', id: 'ferrers', boss: true, face: 'ferrers', sworn: true, plus: { hp: 6, skl: 2, res: 2 } },
   },
   waves: [{ turn: 4, who: [['w', 0, 11], ['w', 15, 11]], note: 'Wyverns come over the hills.' }, { turn: 6, who: [['c', 0, 13], ['c', 15, 13]], note: 'Riders close in from the fields.' }],
-  goal: { kind: 'seize', x: 7, y: 1 }, goalText: 'Seize the castle gate', how: 'Get past Lord Ferrers, then move Tamsin onto the gate and choose Seize.', mood: 'dusk', song: 'siege', before: 'c6a', after: 'c6c',
+  goal: { kind: 'seize', x: 7, y: 1 }, goalText: 'Seize the castle gate', how: 'Get past Lord Ferrers, then move Tamsin onto the gate and choose Seize.', mood: 'dusk', song: 'siege', before: 'c6a', after: 'c6c', gold: 4000,
   villages: { '3,12': { text: ['My lady, the young lord is with you? Then the bells were right.', 'We hid this from the grey sashes. It was made for the captain of the guard, back when we had one.'], item: 'silversword' }, '13,12': { text: ['They stand on the wall day and night, and in the evening you can hear them cry.', 'Take this crest. My husband doesn\'t need it to stand on a wall.'], item: 'crest' } },
   houses: { '1,9': { text: ['There is a little door in the west wall, right behind the ford. The kitchen maids use it. It is locked, but it isn\'t much of a lock.'], item: 'doorkey' }, '7,15': { text: ['I used to serve beer to those soldiers. Now they look at me and don\'t blink, and one of them whispered that he was sorry.'], item: 'elixir' } },
   chests: { '1,3': 'blaze', '14,3': 'secretbook' }, shops: { '13,9': ['steelsword', 'steellance', 'steelaxe', 'steelbow', 'javelin', 'handaxe', 'armorsword', 'horsesword', 'halberd', 'hammer'] },

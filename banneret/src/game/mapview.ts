@@ -107,8 +107,8 @@ export class MapView {
   want: [number, number] | null = null; private glide = 7;
   /** room taken by bars and sheets, in CSS pixels */
   pad = { top: 60, bottom: 120 }; padRight = 0;
-  constructor(public stage: Stage, public def: Def, rows: string[]) {
-    stage.fresh(0); stage.pitch = Math.PI / 4; stage.ppt = 32;
+  constructor(public stage: Stage, public def: Def, rows: string[], ppt = 32) {
+    stage.fresh(0); stage.pitch = Math.PI / 4; stage.ppt = ppt;
     this.field = new Field(stage, { rows, levels: def.levels, ground: def.ground, seed: def.seed ?? def.id.charCodeAt(1) * 7 + 3, margin: this.need(rows) });
     stage.mood = MOODS[def.mood] ?? MOODS.day!;
     this.w = rows[0]!.length; this.h = rows.length; this.md = new Uint8Array(this.w * this.h * 4);
@@ -118,7 +118,7 @@ export class MapView {
     if ('x' in def.goal) { this.goal = new Flat(stage, 0.05); this.goal.corners('gold', 0.46, 0.05, 0.92); this.goal.mesh.position.set(def.goal.x + 0.5, this.field.land.height(def.goal.x + 0.5, def.goal.y + 0.5) + 0.03, (def.goal.y + 0.5) * DZ); }
   }
   /** enough country around the map that its end is never seen on this screen */
-  private need(rows: string[]): [number, number] { const s = this.stage, k = (32 * s.zoom) / devicePixelRatio, vw = innerWidth / k, vh = innerHeight / k; return [Math.min(12, Math.max(3, Math.ceil((vw - rows[0]!.length) / 2) + 2)), Math.min(13, Math.max(6, Math.ceil((vh - rows.length) / 2) + 3))]; }
+  private need(rows: string[]): [number, number] { const s = this.stage, k = (s.ppt * s.zoom) / devicePixelRatio, vw = innerWidth / k, vh = innerHeight / k; return [Math.min(12, Math.max(3, Math.ceil((vw - rows[0]!.length) / 2) + 2)), Math.min(13, Math.max(6, Math.ceil((vh - rows.length) / 2) + 3))]; }
   /** bridges and floors lie a little above the ground */
   deck(x: number, y: number) { const f = (a: number, b: number) => { const c = this.field.g.at(a, b); return c === '|' || c === '=' ? 0.1 - this.field.land.height(a + 0.5, b + FEET) : 'iXxDpuS'.includes(c) ? 0.02 : 0; }; const x0 = Math.floor(x), y0 = Math.floor(y), u = x - x0, v = y - y0; return (f(x0, y0) * (1 - u) + f(Math.ceil(x), y0) * u) * (1 - v) + (f(x0, Math.ceil(y)) * (1 - u) + f(Math.ceil(x), Math.ceil(y)) * u) * v; }
   sync(units: Unit[]) {

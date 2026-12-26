@@ -17,7 +17,7 @@ for (const c of script.split(';').map((q) => q.trim()).filter(Boolean)) {
   const [k, ...r] = c.split(' '), a = r.join(' ');
   try {
     if (k === 'adv') await adv(Number(a));
-    else if (k === 'tap') { const [x, y] = a.split(',').map(Number); const [sx, sy] = await p.evaluate(([x2, y2]) => { const n = (window as never as { __bn: { app: { stage: { screenAt: (a: number, b: number, c: number) => [number, number] } }; fight: { view: { field: { land: { height: (a: number, b: number) => number } } } } } }).__bn; return n.app.stage.screenAt(x2! + 0.5, y2! + 0.6, n.fight.view.field.land.height(x2! + 0.5, y2! + 0.6)); }, [x, y]); await p.mouse.click(sx, sy); await adv(0.05); }
+    else if (k === 'tap') { const [x, y] = a.split(',').map(Number); const [sx, sy] = await p.evaluate(([x2, y2]) => { const n = (window as never as { __bn: { app: { stage: { screenAt: (a: number, b: number, c: number) => [number, number] } }; fight?: V; game?: { fight?: V; atlas?: V } } }).__bn, v = (n.game?.fight ?? n.game?.atlas ?? n.fight)!; type V = { view: { field: { land: { height: (a: number, b: number) => number } } } }; return n.app.stage.screenAt(x2! + 0.5, y2! + 0.6, v.view.field.land.height(x2! + 0.5, y2! + 0.6)); }, [x, y]); await p.mouse.click(sx, sy); await adv(0.05); }
     else if (k === 'click') { await p.locator(a).first().click({ timeout: 3000, force: true }); await adv(0.05); }
     else if (k === 'shot') { await p.waitForTimeout(260); await p.screenshot({ path: `${dir}/${a}.png` }); }
     else if (k === 'film') { const [n, count, step] = r; for (let i = 0; i < Number(count); i++) { await adv(Number(step)); await p.screenshot({ path: `${dir}/${n}${String(i).padStart(2, '0')}.png`, clip: { x: 0, y: h * 0.18, width: w, height: h * 0.52 } }); } }
