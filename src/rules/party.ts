@@ -68,8 +68,13 @@ export function sheet(h: Hero, o: { gear?: Hero['gear']; klass?: string; level?:
 export function heroUnit(h: Hero, x: number, y: number, dir: Dir, side: Side = 'hero'): Unit {
   const s = sheet(h);
   const p = CAST[h.id];
-  return { ...s, id: h.id, name: p.name, side, level: h.level, kind: h.klass, look: lookOf(h), portrait: h.id, x, y, dir, hp: s.mhp, mp: s.mmp, ct: 0, reach: REACH[s.weapon] ?? [1, 1], st: [] };
+  return { ...s, id: h.id, name: p.name, side, level: h.level, kind: h.klass, look: lookOf(h), portrait: h.id, x, y, dir, hp: s.mhp, mp: s.mmp, ct: 0, reach: reachOf(s), st: [] };
 }
+/** How far a plain attack goes. */
+export const reachOf = (s: Sheet): [number, number] => {
+  const [lo, hi] = REACH[s.weapon] ?? [1, 1];
+  return [s.perks.includes('quickdraw') ? 1 : lo, s.perks.includes('longhaft') ? Math.max(2, hi) : hi];
+};
 /** People are drawn as themselves until they are promoted, and then a little grander. */
 export const lookOf = (h: Hero) => (CLASSES[h.klass].from ? `${h.id}:${h.klass}` : h.id);
 

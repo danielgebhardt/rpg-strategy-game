@@ -37,6 +37,9 @@ export function gearLine(g: Gear): string {
   add('DODGE', g.eva);
   return out.join('  ');
 }
+/** The rule that comes with a weapon, if it has one. */
+export const ruleOf = (g: Gear) => (g.slot === 'weapon' ? (g.perks ?? []).map((p) => PERKS[p]).filter(Boolean) : []);
+export const ruleLine = (g: Gear) => ruleOf(g).map((p) => h('p', 'rule', h('b', '', `${p.name}: `), p.desc));
 /** What changes, in green and red. */
 export const changeLine = (c: { name: string; n: number }[]) => (c.length ? c.map((q) => h('span', q.n > 0 ? 'up' : 'down', `${q.name} ${signed(q.n)}`)) : [h('span', 'same', 'No change to any number')]);
 /** Something waits for a choice here. */
@@ -90,7 +93,7 @@ export function openCompany(g: Game, first?: string, changed: () => void = () =>
       changed();
       draw();
     },
-    h('b', '', it?.name ?? 'Take it off'), it && h('small', '', gearLine(it)), it && h('p', '', it.desc),
+    h('b', '', it?.name ?? 'Take it off'), it && h('small', '', gearLine(it)), it && ruleLine(it), it && h('p', '', it.desc),
     from && h('small', 'whose', `${CAST[from.id].name} ${from.lost ? 'has it, and can’t fight any more' : 'wears it'}`),
     h('div', 'chg', changeLine(changes(who, slot, it?.id))),
     touch() && h('span', 'again', from ? `Tap again to take it from ${CAST[from.id].name}` : it ? 'Tap again to wear it' : 'Tap again to take it off'));
@@ -133,7 +136,7 @@ export function openCompany(g: Game, first?: string, changed: () => void = () =>
         marked = null;
         sfx('tick');
         draw();
-      }, h('i', '', SLOT_NAMES[q]), h('b', '', it?.name ?? 'Nothing'), h('small', '', it ? gearLine(it) || it.desc : '—'), n > 0 && h('em', '', q === 'charm' ? `${n} to spare` : `${n} better`));
+      }, h('i', '', SLOT_NAMES[q]), h('b', '', it?.name ?? 'Nothing'), h('small', '', it ? [gearLine(it) || it.desc, ...ruleOf(it).map((p) => p.name)].join('  ·  ') : '—'), n > 0 && h('em', '', q === 'charm' ? `${n} to spare` : `${n} better`));
     });
     const learned = k.skills.map(([lv, id]) => {
       const q = skillOf(id);

@@ -276,6 +276,12 @@ export class Playback {
         }
         return;
       }
+      case 'face': {
+        const a = this.act(e.id);
+        if (a) a.dir = e.dir;
+        hooks.float(e.id, 'Turned around', 'good');
+        return anim.wait(160);
+      }
       case 'cover': {
         hooks.float(e.id, 'Cover!', 'good');
         const a = this.act(e.id);

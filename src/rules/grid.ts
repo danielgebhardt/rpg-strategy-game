@@ -168,7 +168,7 @@ export function distances(b: Battle, u: Unit, x: number, y: number): Map<number,
 export function rangeOf(u: Unit, s: Skill): [number, number] {
   const [lo, hi] = s.weapon ? u.reach : s.range;
   const far = s.weapon && u.weapon === 'bow' && has(u, 'longshot') ? 1 : 0;
-  const spell = !s.weapon && !s.item && (s.kind === 'mag' || s.kind === 'heal') && hi > 1 && has(u, 'longarm') ? 1 : 0;
+  const spell = !s.weapon && !s.item && (s.kind === 'mag' || s.kind === 'heal') && hi > 1 ? (has(u, 'longarm') ? 1 : 0) + (has(u, 'highreach') ? 1 : 0) : 0;
   return [lo, hi + far + spell];
 }
 

@@ -1,6 +1,7 @@
 /** What a skill does, in a line or two of numbers for the panels. */
 import type { Skill, Unit } from '../rules/types';
 import { mpOf } from '../rules/battle';
+import { PERKS, WEAPON_RULES } from './perks';
 import { rangeOf } from '../rules/grid';
 import { ELEM, STATUS } from './words';
 
@@ -24,4 +25,6 @@ export function facts(s: Skill, u?: Unit): string[] {
   if (s.wait) out.push('Slow: lands a little later');
   return out;
 }
-export const skillTip = (s: Skill, u?: Unit) => `${s.name}\n${s.desc}\n· ${facts(s, u).join('  ·  ')}`;
+/** What the weapon in hand adds, said with every skill it could matter to. */
+const weaponRules = (s: Skill, u?: Unit) => (u && (s.id === 'attack' || s.kind === 'phys' || s.kind === 'mag' || s.kind === 'heal') && !s.item ? u.perks.filter((p) => WEAPON_RULES.has(p)).map((p) => `\n${PERKS[p].name}: ${PERKS[p].desc}`).join('') : '');
+export const skillTip = (s: Skill, u?: Unit) => `${s.name}\n${s.desc}${weaponRules(s, u)}\n· ${facts(s, u).join('  ·  ')}`;
