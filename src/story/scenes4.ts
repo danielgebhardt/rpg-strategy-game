@@ -1,11 +1,14 @@
 /** SPOILERS. The scenes of chapter 4, written like a play (script.ts says how). */
 import type { SceneDef } from './script';
 import { BATTLES2 } from './battles2';
-import { BATTLES4 } from './battles4';
+import { BATTLES4, BURNING } from './battles4';
 import { PLACES } from './places';
+import { edited, type Edit } from '../data/fields';
 
 const on = (id: string) => BATTLES4.find((b) => b.id === id)!.map;
 const barn = PLACES.barn.map;
+/** the Seventh Bridge while it still reached the other side */
+const whole = edited(on('plank'), [2, 3, 4, 5, 6].flatMap((y): Edit[] => [[21, y, '_', '4'], [22, y, '_', '4'], [23, y, '=', '4']]));
 
 export const SCENES4: SceneDef[] = [
   {
@@ -51,13 +54,13 @@ export const SCENES4: SceneDef[] = [
       > title An empty barn on the west bank
       petra: I can smell our side of the river. It smells like cows.
       dunstan (happy): That’s home!
-      joss: Millbridge is two days south. We have to warn them that the Order is coming, and we have a letter for the Regent. His camp is in between.
+      joss: Millbridge is two days south. We have to warn them about the Order, and we have a letter for the Regent. His camp is in between.
       dunstan: Our farm’s on the way.
       petra: Dunstan, it’s half a day in the wrong direction.
       dunstan: It’s a little bit on the way.
       > wait 600
-      ~ Nobody says anything. They have all seen the letter that came back, with “No such person” written across it.
-      dunstan (sad): I know what the letter said. I know that they won’t know who I am. I just want to see if the gate’s still broken. I said that I’d fix it before I left, and I didn’t.
+      ~ Nobody says anything. They have all seen the letter that came back, and how politely it was written.
+      dunstan (sad): I know what the letter said. I know they won’t know who I am. I just want to see if the gate’s still broken. I said I’d fix it before I left, and I didn’t.
       > wait 600
       joss: It’s on the way.
       petra: It’s completely on the way.
@@ -105,7 +108,7 @@ export const SCENES4: SceneDef[] = [
     `,
   },
   {
-    id: 'c4_soup', map: on('farm'), light: 'night', zoom: 1.5,
+    id: 'c4_soup', map: edited(on('farm'), [[7, 3, 'J'], [8, 3, 'J']]), light: 'night', zoom: 1.5,
     script: `
       > music home
       > at nell 6,3 1
@@ -116,7 +119,7 @@ export const SCENES4: SceneDef[] = [
       > at petra 9,2 3
       > look 7,4
       ~ Nell Pike has made soup for everybody. She gives Dunstan the biggest bowl, and a blanket.
-      nell: Eat. You saved our house. I’m sorry that there aren’t enough chairs.
+      nell: Eat. You saved our house. I’m sorry there aren’t enough chairs.
       wat: There’s that one, Ma.
       nell: Oh. So there is.
       > wait 800
@@ -126,7 +129,7 @@ export const SCENES4: SceneDef[] = [
       > wait 900
       petra (sad): Dunstan. Do you want me to say something?
       dunstan: No. Don’t.
-      dunstan: They’re happy. Look at them. If I tell them, they won’t remember me. They’ll only find out that they lost somebody.
+      dunstan: They’re happy. Look at them. If I tell them, they won’t remember me. They’ll only find out they lost somebody.
       > black
       > gone nell
       > gone hob
@@ -139,15 +142,15 @@ export const SCENES4: SceneDef[] = [
       > wait 500
       > clear
       ~ When the sun comes up, Dunstan is fixing the gate.
-      wat: It’s been broken for two years. Pa keeps saying that somebody promised to do it, and he can’t think who.
+      wat: It’s been broken for two years. Pa keeps saying somebody promised to do it, and he can’t think who.
       dunstan: It’s the hinge. You have to hang it a little high, because the post leans.
-      wat: How did you know that the post leans?
+      wat: How did you know the post leans?
       > wait 700
       dunstan: They all do.
       > at nell 9,5 1
       > walk nell 12,5
       nell: Look at that. It closes!
-      nell: Wherever you’re from, young man, somebody raised you well. I hope that they know it. They must be very proud.
+      nell: Wherever you’re from, young man, somebody raised you well. I hope they know it. They must be very proud.
       > wait 1200
       dunstan (sad): Yes, ma’am. I think they are.
       > give gatelatch
@@ -173,16 +176,16 @@ export const SCENES4: SceneDef[] = [
       joss: It’s from your niece.
       > wait 700
       roderic (sad): I don’t have a niece. My brother never had any children. I’m sorry, Sergeant. People keep telling me about her, and I keep having to say that.
-      joss: She thought that you’d say that. She asked me to bring it anyway.
+      joss: She thought you’d say that. She asked me to bring it anyway.
       > pose roderic cast0
       ~ He reads it. It’s one page long. He gets to the end, and then he starts again at the top.
-      roderic: It’s a kind letter. It’s well written, too. Whoever she is, I hope that somebody’s looking after her.
+      roderic: It’s a kind letter. It’s well written, too. Whoever she is, I hope somebody’s looking after her.
       averil: Do you believe any of it, sir?
       roderic: Not a word.
       > wait 700
       ~ He doesn’t put the letter down.
       > pose roderic
-      roderic: She says that I fell into a ditch.
+      roderic: She says I fell into a ditch.
       joss: Did you?
       roderic: Everybody falls into a ditch once in a while.
       > sfx splash
@@ -214,7 +217,7 @@ export const SCENES4: SceneDef[] = [
       > wait 700
       roderic: ...La, la.
       > wait 900
-      ~ It’s the end of the tune. He has hummed it without thinking. She has been trying to remember that part all winter.
+      ~ It’s the end of the tune. He has hummed it without thinking. She has been trying to remember that part all year.
       pony (happy): That’s how it goes! That’s how it ends!
       roderic (shock): How did I know that?
       averil: Who taught it to you, sir?
@@ -233,14 +236,14 @@ export const SCENES4: SceneDef[] = [
       roderic: But my vanguard leaves for Millbridge in the morning, and they march quickly. If there’s something you have to do there, do it before they arrive. I have a new captain in front, and he’s very good. He never lets anybody polish anything.
       > wait 900
       joss (shock): What’s his name?
-      roderic: Vale. My men pulled him out of the river a few weeks ago. Why? Do you know him?
+      roderic: Vale. My men found him a few weeks ago, minding an empty toll house all by himself. Why? Do you know him?
       > wait 1000
       joss (sad): No, sir. I suppose I don’t.
       ~ The Regent folds the letter up small, and puts it inside his coat.
     `,
   },
   {
-    id: 'c4_mills', map: on('mills'), light: 'autumn', zoom: 1.3,
+    id: 'c4_mills', map: on('mills'), light: 'smoke', zoom: 1.3,
     script: `
       > music fire
       > at joss 18,5 3
@@ -260,14 +263,14 @@ export const SCENES4: SceneDef[] = [
       calla: Did they? That sounds nice.
       > wait 600
       oswin: You were there. They used to clap.
-      calla: I gave that one to the river. I gave it all of the ones that hurt, and it turned out that they were the same ones.
+      calla: I gave that one to the river. I gave it all of the ones that hurt, and it turned out they were the same ones.
       > look 17,5
       sorrel: She’s standing in it. She’s standing in the fire, and she isn’t even warm.
       joss: The carts are what matters. If one of them gets to the end of this road, there won’t be a bridge. Stop them early, and don’t be standing next to one when it stops.
     `,
   },
   {
-    id: 'c4_ash', map: on('mills'), light: 'dusk', zoom: 1.5,
+    id: 'c4_ash', map: edited(on('mills'), [...BURNING, [11, 9] as const].map(([x, y]): Edit => [x, y, 'Z'])), light: 'dusk', zoom: 1.5,
     script: `
       > music sorrow
       > at calla 9,5 1
@@ -286,7 +289,7 @@ export const SCENES4: SceneDef[] = [
       calla: ...Did they really clap?
       oswin: Every night.
       > wait 900
-      calla: Master Kell is already under the bridge. He’s been there since yesterday. The carts were only so that you’d look at the carts.
+      calla: Master Kell is already under the bridge. He’s been there since yesterday. The carts were only there to keep you busy.
       petra (angry): You could have started with that!
       calla: Nobody asked me.
       > at penn 16,6 3
@@ -321,12 +324,12 @@ export const SCENES4: SceneDef[] = [
       > look 9,8
       petra: I wonder why.
       joss: The fuses are long, but they aren’t that long. Break the chains, and the kegs will roll into the river. The water comes up under here every little while, so don’t be standing in the mud when it does.
-      tibb: What about the little things that he’s throwing around?
+      tibb: What about the little things he’s throwing around?
       joss: They don’t go off right away. When you see where one lands, be somewhere else.
     `,
   },
   {
-    id: 'c4_stands', map: on('plank'), light: 'day', zoom: 1.4,
+    id: 'c4_stands', map: whole, light: 'day', zoom: 1.4,
     script: `
       > music victory
       > at joss 14,4 1
@@ -346,7 +349,7 @@ export const SCENES4: SceneDef[] = [
       ~ Joss opens the ledger. He writes: “Millbridge. Standing.” He underlines it.
       > pose joss
       > wait 600
-      oswin: I’d stopped believing that I would ever see that line in a book.
+      oswin: I’d stopped believing I would ever see that line in a book.
       > at penn 18,4 3
       > walk penn 16,4
       penn: Well, there you are. There’s bread, and there’s a dry barn. Get some sleep, all of you.
@@ -376,14 +379,14 @@ export const SCENES4: SceneDef[] = [
       > at hand1 21,3 3
       > at woman 20,2 3
       > look 19,4
-      ~ The people of Millbridge are standing at the east end of the bridge. All of them have brought axes, and there is water where the road used to be.
+      ~ The people of Millbridge are standing at the east end of the bridge. All of them have brought axes. There is water where the road used to be, and there are boats tied up below.
       joss: Mayor Penn? What are you doing?
       penn: I’m sorry, Sergeant. I really am. You’ve been very good to us.
       > wait 500
-      penn: There are six thousand soldiers on this side, and there are four thousand on that side. They’ve been coming for each other all year. This is the only place left for them to meet, and we live in the middle of it.
+      penn: The Heron has brought four thousand soldiers to the east bank, and the Regent has six thousand on the west bank. They’ve been coming for each other all year. This is the only place left for them to meet, and we live in the middle of it.
       oswin (shock): You mustn’t! You don’t know what it does! You’ll forget each other! Half of this town will forget the other half!
       > wait 900
-      penn: My sister lives over there, Brother. I’m told that I won’t miss her.
+      penn: We have boats. We’ll be on the west bank before the last plank goes. My sister lives on the other one, Brother. I’m told I won’t miss her.
       oswin: Who told you that?
       penn: A kind old man in a white coat. He was the only one who came here and told us the truth.
       > wait 900
@@ -417,14 +420,14 @@ export const SCENES4: SceneDef[] = [
       > look 12,7
       joss: Mayor Penn. Your sister’s over there.
       > wait 700
-      penn: I’m sorry, dear, have we met? I don’t have a sister. I’ve always thought that it would have been nice.
+      penn: I’m sorry, dear, have we met? I don’t have a sister. I’ve always thought it would have been nice.
       > wait 900
       > gone penn
       > look 9,7
       averil: We did everything correctly. We found the powder. We were on time.
       joss: Yes.
       averil: Then why do I feel like this?
-      joss: Because nobody blew it up. They took it down themselves, and I can’t even tell them that they were wrong.
+      joss: Because nobody blew it up. They took it down themselves, and I can’t even tell them they were wrong.
       > wait 900
       > pose joss cast0
       ~ He opens the ledger to “Millbridge. Standing.” He doesn’t strike it out. He writes under it: “It was, for one day.”
@@ -444,7 +447,7 @@ export const SCENES4: SceneDef[] = [
       > at westsword 9,3 2
       > at ingram 8,3 2
       > look 8,4
-      > music heron
+      > music home
       > clear
       ~ At the top of the bank, two officers of the western vanguard are watching the strangers climb out of the water.
       westsword as Lieutenant: Should we arrest them, Captain? Do you know those people?
@@ -473,8 +476,8 @@ export const SCENES4: SceneDef[] = [
       > at mott 8,4 2
       > at prisoner 2,1 2
       > look 6,3
-      prisoner: I had a daughter! I wrote down the day that she was born! I wrote down what it was like outside!
-      mott: And your own husband says that you never did. So who’s lying, the whole village or a book?
+      prisoner: I had a daughter! I wrote down the day she was born! I wrote down what it was like outside!
+      mott: And your own husband says you never did. So who’s lying, the whole village or a book?
       > wait 600
       > look 8,9
       joss (angry): I’d like to talk to that man.
@@ -498,10 +501,10 @@ export const SCENES4: SceneDef[] = [
       > wait 700
       prisoner (happy): That one’s mine! The blue one!
       > wait 700
-      prisoner (sad): I don’t remember her, you know. I don’t remember one single thing about her. But it’s my handwriting, and I dotted the i in her name with a little heart. I wouldn’t do that for somebody that I made up.
+      prisoner (sad): I don’t remember her, you know. I don’t remember one single thing about her. But it’s my handwriting, and I dotted the i in her name with a little heart. I wouldn’t do that for somebody I made up.
       > wait 900
       joss: No. You wouldn’t.
-      joss: I’ve got a sister that I only know from a book. She’s real. She’s furious with me.
+      joss: I’ve got a sister I only know from a book. She’s real. She’s furious with me.
       prisoner: Then you’re lucky.
       > wait 700
       joss: What was your daughter’s name?
@@ -511,7 +514,7 @@ export const SCENES4: SceneDef[] = [
     `,
   },
   {
-    id: 'c4_cups', map: on('landing'), light: 'marsh', zoom: 1.4,
+    id: 'c4_cups', map: edited(on('landing'), [[9, 4, 'N']]), light: 'marsh', zoom: 1.4,
     script: `
       > music sallow
       > at osric 7,3 2
@@ -523,7 +526,7 @@ export const SCENES4: SceneDef[] = [
       osric: This is it. This is where I’ve been rowing to.
       joss: Do you remember any of it?
       osric: My arms do.
-      > look 6,1
+      > look 9,4
       sorrel: Somebody lives here. There’s a lamp in the window, and there’s a table outside.
       ~ There are two cups on the table. Both of them are full. One of them has gone cold.
       > at ann 8,1 2
@@ -540,7 +543,7 @@ export const SCENES4: SceneDef[] = [
       > at passenger 8,9 0
       > look 8,7
       dunstan (shock): Osric, somebody followed your boat!
-      osric: That’s a man in a hat. I took him over on the last night, before the bridge came down. I never did see him get out.
+      osric: That’s a man in a hat. I’d forgotten him until now. He was in my boat on the last night, before the bridge came down, and I never saw him get out.
       > look 8,3
       joss: Get her behind us! That thing isn’t after the tea!
     `,

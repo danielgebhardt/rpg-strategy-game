@@ -2,9 +2,12 @@
 import type { SceneDef } from './script';
 import { BATTLES3 } from './battles3';
 import { PLACES } from './places';
+import { edited } from '../data/fields';
 
 const on = (id: string) => BATTLES3.find((b) => b.id === id)!.map;
 const court = PLACES.court.map;
+/** the wall over the stairs, with a picture on it */
+const stairs = edited(on('rivergate'), [[9, 0, 'Y']]);
 
 export const SCENES3: SceneDef[] = [
   {
@@ -26,13 +29,13 @@ export const SCENES3: SceneDef[] = [
       coyle: You’ll have a trial, and then you’ll be hanged. I’m sorry about it. The order hasn’t been signed yet, if that helps.
       dunstan: Is there lunch before the trial?
       coyle: There is, actually. It’s soup.
-      averil: Coyle, we shared a campfire for a year. You know that I didn’t blow up a bridge.
+      averil: Coyle, we shared a campfire for a year. You know I didn’t blow up a bridge.
       coyle: I found you sitting at the end of a bridge that wasn’t there anymore, with six westerners. What was I supposed to write down, Averil?
       joss: What happened. That’s all anybody has to write down.
       coyle: Nobody would believe it.
       > face petra oswin
       petra: Your six days are up, Brother. They were up three days ago.
-      oswin: I said that I would tell you everything once we had saved Saint Osk’s Bridge.
+      oswin: I said I would tell you everything once we had saved Saint Osk’s Bridge.
       petra: We didn’t save it.
       oswin: No.
       petra (angry): That’s a coward’s answer!
@@ -43,7 +46,7 @@ export const SCENES3: SceneDef[] = [
       > music tension
       > look 4,5
       escort: Riders! There are riders on the road, and archers on both of the ledges!
-      coyle (shock): Those are western colors. How did they get this far east?
+      coyle (shock): Those are western colors. They must have followed us all the way from the river.
       > look 8,5
       joss: Lieutenant, our book is locked in your wagon, and they’re going to burn that wagon. Cut these ropes. You can hang us afterward.
       coyle: Do I have your word on that?
@@ -75,9 +78,9 @@ export const SCENES3: SceneDef[] = [
       ilse: I have one question for you. Please answer it honestly, even if you think I won’t like it. My uncle Roderic holds the west. Does he ever talk about me?
       > wait 900
       joss: No, Your Highness.
-      joss: In the west, they say that the king never had a daughter.
+      joss: In the west, they say the king never had a daughter.
       ilse: Do they laugh when they say it?
-      joss: No. They say it the way you’d say that it’s Tuesday.
+      joss: No. They say it the way you’d say it’s Tuesday.
       > wait 700
       ilse (sad): I knew that already. I’ve had forty letters come back. I only wanted to hear it once from somebody who was sorry about it.
       joss: I’ve got a sister. I found out last week. I don’t remember her at all, but I have it in writing.
@@ -85,7 +88,7 @@ export const SCENES3: SceneDef[] = [
       ~ Joss gives her the ledger, open to the page. She reads the line twice.
       > pose joss
       ilse: “Toll: none. I let her through.” Do all nine bridges keep a book like this one?
-      joss: They’re supposed to. Somebody has been cutting pages out of them. We think that the First Bridge’s book could tell us why.
+      joss: They’re supposed to. Somebody has been cutting pages out of them. We think the First Bridge’s book could tell us why.
       thorne: Highness, these people are spies.
       ilse: Then they’ll be spies with rooms, Lord Marshal. Sergeant, the White Stag Tourney is tomorrow. Whoever wins there may ask for one favor in front of the whole court, and even I can’t refuse it. Can you fight with a blunt sword?
       petra: It’s the only kind he’s ever owned.
@@ -136,12 +139,12 @@ export const SCENES3: SceneDef[] = [
       > look 9,7
       thorne: Take off his helmet.
       ~ Under the helmet there is an ordinary face. Nobody here has seen it before. There is a cord around his neck, with a piece of white wax on it.
-      oswin (sad): He’s a Quiet Brother. My Order sends them to people who are in the way. I’d been told that they were only a story.
+      oswin (sad): He’s a Quiet Brother. My Order sends them to people who are in the way. I’d been told they were only a story.
       plainknight: It would be so much easier for everyone if you weren’t here, girl.
-      ilse: Yes. I’ve been hearing that all winter.
+      ilse: Yes. I’ve been hearing that since the winter.
       > gone plainknight
       > walk thorne 10,6
-      thorne: Highness, I let that man in myself. He brought a letter that said he was a friend of my house. It had my own seal on it, and my own name at the bottom. I never wrote it.
+      thorne: Highness, I let that man in myself. He brought a letter from me. It called him a friend of my house, and it had my seal on it, and my name at the bottom. I never wrote it.
       > wait 400
       averil: What color was the ink, my lord?
       thorne: ...Brown. This is not the time, Rook.
@@ -152,7 +155,7 @@ export const SCENES3: SceneDef[] = [
       joss: I’d like to read a book, Highness. I’d like to read the toll ledger of the First Bridge.
       ilse: That’s all? The last winner asked for a village.
       joss: What did he do with it?
-      ilse (happy): He gave it back. He said that it was too much paperwork.
+      ilse (happy): He gave it back. He said it was too much paperwork.
       ilse: I’ll have the road opened for you. Until then, you’re all going to eat supper with me, and nobody is allowed to say no. I’ve been eating alone since the winter.
     `,
   },
@@ -169,7 +172,7 @@ export const SCENES3: SceneDef[] = [
       > look 8,4
       > title Under the palace, after midnight
       averil: You shouldn’t be down here without a guard, Highness.
-      ilse: You’re here. You stood outside my door for two years, and you never once told me that I was humming off key.
+      ilse: You’re here. You stood outside my door for two years, and you never once told me I was humming off key.
       averil: You never asked me.
       ilse: Was I?
       averil: Yes.
@@ -191,7 +194,7 @@ export const SCENES3: SceneDef[] = [
     `,
   },
   {
-    id: 'c3_painting', map: on('rivergate'), light: 'dawn', zoom: 1.45,
+    id: 'c3_painting', map: stairs, light: 'dawn', zoom: 1.45,
     script: `
       > music sorrow
       > at ilse 8,1 0
@@ -202,21 +205,22 @@ export const SCENES3: SceneDef[] = [
       > at sorrel 11,3 0
       > at oswin 5,3 0
       > look 8,2
-      > title The top of the stairs, before dawn
+      > title The top of the stairs, at dawn
       ~ A painting hangs over the stairs. It shows a girl of seven on a gray pony. One of her front teeth is missing.
       dunstan: That’s her. That’s the girl from the water.
       ilse: That’s me.
       > wait 700
-      ilse: The pony was called Pudding. My uncle Roderic gave him to me, the summer that I learned to ride.
+      ilse: The pony was called Pudding. My uncle Roderic gave him to me, the summer I learned to ride.
       tibb: But you’re not dead. You’re standing right here.
       ilse: Yes. I checked.
-      sorrel: She said that you weren’t supposed to get big without her.
+      sorrel: She said you weren’t supposed to get big without her.
       > face petra oswin
       petra: You’ve seen that before, Brother. You knew what she was before any of us did.
       > wait 600
       oswin (sad): She isn’t a ghost. Nobody died. That is all I can... Please, Petra. Go to the First Bridge first.
       > face ilse 2
-      ilse: I spent last winter here, with my mother’s family. That’s the only reason I still know who I am. Everyone I grew up with in the capital forgot me in about a week. There was my nurse, and my teacher, and the boy who lit the lamps. I wrote to all of them, and I kept a list of the letters that came back.
+      ilse: I spent last winter here, with my mother’s family. That’s the only reason I still know who I am.
+      ilse: Everyone I grew up with is in the capital, and they all forgot me. My nurse did, and my teacher, and the boy who lit the lamps. I wrote to every one of them. I kept a list of the letters that came back.
       joss: I’d like to copy that list into the ledger, if you’ll let me.
       ilse: Why?
       joss: Because then it’ll be written down in two places.
@@ -246,8 +250,8 @@ export const SCENES3: SceneDef[] = [
       > look 12,6
       crane: The bridge is closed. We’re checking the work.
       joss: I don’t need to cross it. I only want to read the toll book.
-      crane: The book is closed too. The Pontifex said that somebody would come and ask for it one day. He said that I’d feel bad about it, and I do.
-      oswin: Tobit. You told me once that you’d never build anything you couldn’t stand to look at.
+      crane: The book is closed too. The Pontifex said somebody would come and ask for it one day. He said I’d feel bad about it, and I do.
+      oswin: Tobit. You told me once you’d never build anything you couldn’t stand to look at.
       > wait 500
       crane (sad): I don’t look at it, Brother.
       > look 17,6
@@ -270,9 +274,9 @@ export const SCENES3: SceneDef[] = [
       > pose joss cast0
       joss: “The twelfth of Frost: four hundred and six crossings. The thirteenth: closed for repairs.” Then there’s nothing for nine days. On the tenth day it opens again, and the first line says, “All well.”
       averil: The king died on the fifteenth. That was the third day.
-      crane: We took the middle out, and we put it back. He told me that there was a crack in it. I’ve gone over that stone in my head a hundred times since then, and there wasn’t any crack.
+      crane: We took the middle out, and we put it back. He told me there was a crack in it. I’ve gone over that stone in my head a hundred times since then, and there wasn’t any crack.
       > pose joss
-      petra: So the bridge comes down, and the king dies. By the time it’s back up, nobody in the capital remembers that he had a daughter.
+      petra: So the bridge comes down, and the king dies. By the time it’s back up, nobody in the capital remembers he had a daughter.
       dunstan: But it’s standing again. Why don’t they remember now?
       > wait 600
       oswin: You can put a stone back where it was, Dunstan. A person has to be told.
@@ -313,8 +317,8 @@ export const SCENES3: SceneDef[] = [
       averil: There was a glove, my lord.
       thorne: Yes. There was a glove.
       > wait 600
-      thorne: They told me that you had sold us to the west. I said that it wasn’t possible. I said it in front of the whole court, Rook, and then the beacon didn’t light.
-      averil: I had an order to burn Tarrow. It said that you had approved it.
+      thorne: They told me you had sold us to the west. I said it wasn’t possible. I said it in front of the whole court, Rook, and then the beacon didn’t light.
+      averil: I had an order to burn Tarrow. It said you had approved it.
       thorne (angry): I never gave that order!
       averil: I know that now. I should have asked you.
       thorne: You should have. Lift your lance.
@@ -338,7 +342,7 @@ export const SCENES3: SceneDef[] = [
       thorne: So are you.
       averil: Yes.
       > wait 900
-      thorne: It only took one letter. They wrote that you had run away for money, and after a week or so, I started to believe it.
+      thorne: It only took one letter. It said you had run away for money. It took me a week to believe it, but I did.
       averil: I believed one letter too. It had your name on it.
       > wait 900
       thorne: Your footwork is adequate.
@@ -347,7 +351,7 @@ export const SCENES3: SceneDef[] = [
       petra: Is one of them going to apologize?
       dunstan: I think they both just did.
       > look 8,8
-      thorne: I’m glad that you sent for me, at any rate.
+      thorne: I’m glad you sent for me, anyway.
       averil: I didn’t send for you. You sent for me. I have your glove.
       > wait 500
       thorne: I have yours.
@@ -382,7 +386,7 @@ export const SCENES3: SceneDef[] = [
       > look 4,5
       ilse: My great-grandfather was crowned on that stone, over at the far end. He picked it because everyone in the valley could see him.
       > look 19,5
-      ilse: Those men have been told that I’m a story. If I stand up there, six thousand people will have to look at me and decide what they see.
+      ilse: Those men have been told I’m a story. If I stand up there, six thousand people will have to look at me and decide what they see.
       thorne: I forbid it.
       ilse: I know you do. Thank you.
       > face ilse joss
@@ -392,7 +396,7 @@ export const SCENES3: SceneDef[] = [
       joss: You can pay on the way back.
       > at corvin 7,5 1
       > look 8,5
-      averil: That is Ser Corvin, and he has a horse this time. When he lowers that lance, he will ride straight through whatever is in front of him. Don’t be in a line.
+      averil: That is Ser Corvin, and he has brought a horse this time. When he lowers that lance, he will ride straight through whatever is in front of him. Don’t be in a line.
       > look 19,5
       joss: Stay close to us, Highness. Go when we tell you, and don’t stop to be brave.
     `,
@@ -406,7 +410,7 @@ export const SCENES3: SceneDef[] = [
       > at averil 5,7 0
       > at dunstan 6,6 3
       > look 4,5
-      ~ Ilse stands on the king’s stone with her helmet under her arm. One after another, six thousand men stop walking.
+      ~ Ilse stands on the king’s stone, where everybody can see her face. One after another, six thousand men stop walking.
       ilse: My name is Ilse Strand! The king was my father! I didn’t come here to fight you! I only want you to have seen me!
       > wait 800
       > at corvin 9,5 3
@@ -417,10 +421,13 @@ export const SCENES3: SceneDef[] = [
       ilse: I know, Ser Corvin.
       > wait 700
       corvin: You have his chin.
-      corvin: I can’t tell the Regent that I know you. But I’ll swear in any court, in front of anybody, that I saw you here today. That’s all I have.
+      corvin: I can’t tell the Regent I know you. But I’ll swear in any court, in front of anybody, that I saw you here today. That’s all I have.
       ilse (sad): It’s more than anyone has given me since the winter.
+      > face corvin joss
+      corvin: Have we met before, Sergeant? There’s a dent in the back of my armor, and I can’t remember how I got it.
+      joss: We met in a toll yard one night, Ser Corvin. You were very polite about it.
       > sfx bell
-      ~ The western army doesn’t leave. But it takes one mile back, and it waits.
+      ~ The western army doesn’t surrender. But it turns around, and by noon it is marching back toward the river.
       > black
       > gone corvin
       > gone averil
@@ -437,7 +444,7 @@ export const SCENES3: SceneDef[] = [
       joss: What’s in the letter?
       ilse: When I was seven, he ran next to my pony, holding on to the saddle, and he fell in a ditch. He made me promise not to tell anybody. So I never have. I wrote him about the ditch.
       > wait 600
-      petra: The Order had a list. The Ninth was first, and then the Eighth. They’re going down the river backward.
+      petra: The Order had a list. The Ninth was first, and then the Eighth. They’re going up the river, one bridge at a time.
       joss: So the next one is the Seventh. That’s Millbridge.
       dunstan (shock): That’s one day from our farm!
       > music heron
@@ -448,7 +455,7 @@ export const SCENES3: SceneDef[] = [
       joss: Wren.
       > wait 900
       wren as Wren: Who told you to call me that?
-      joss: I looked you up. It’s in the book, in my handwriting. “Wren Tarrant, my sister. Toll: none.” I know that it’s true. I just don’t remember it.
+      joss: I looked you up. It’s in the book, in my handwriting. “Wren Tarrant, my sister. Toll: none.” I know it’s true. I just don’t remember it.
       wren as Wren: Do you remember the rain?
       joss: No.
       wren as Wren: Or the gate? Or the two sticks behind the house?
@@ -487,7 +494,7 @@ export const SCENES3: SceneDef[] = [
       joss: The Princess asked us to calm it down, Petra. It’s been chasing people off the road. She didn’t ask us to eat it.
       petra: I heard what she asked.
       dunstan: Has anybody ever touched it?
-      man as Huntsman: My wife hit it with a broom once. It ran right off. I don’t know why that would work when an arrow doesn’t.
+      man as Huntsman: My wife hit it with a broom once. It ran right off. I don’t know why a broom works when an arrow doesn’t.
       > at stag 9,3 2
       > look 9,5
       > wait 700
@@ -499,12 +506,12 @@ export const SCENES3: SceneDef[] = [
   {
     id: 'c3_antler', map: on('stag'), light: 'forest', zoom: 1.5,
     script: `
-      > music heron
-      > at stag 9,9 2
-      > at petra 8,10 0
-      > at joss 6,11 1
-      > at dunstan 10,11 0
-      > look 8,10
+      > music home
+      > at stag 8,11 3
+      > at petra 7,11 1
+      > at joss 6,12 0
+      > at dunstan 9,12 0
+      > look 8,11
       ~ The white stag stops running. It walks up to Petra and lowers its head.
       petra: I’ve put arrows in a lot of deer. You probably heard about that.
       > wait 600
@@ -513,7 +520,7 @@ export const SCENES3: SceneDef[] = [
       petra (sad): It just... It gave me... Did you see that?
       dunstan: What are you going to do with it?
       petra: I’m going to keep it. I’ve never been given anything by something I was trying to shoot.
-      > at man 8,12 0
+      > at man 10,12 3
       man as Huntsman: So it’s real! I knew it! Wait until I tell them!
       petra: No, you had it right the first time. There’s nothing in here but fog. I think you should tell everybody that.
       > wait 500

@@ -237,11 +237,11 @@ export const TALKS: TalkDef[] = [
       joss: You guarded the Princess for two years, and you never told us about it.
       averil: You never asked me what I did before the war. You asked me whether I could cook.
       joss: That was the more urgent question. What’s she like?
-      averil: She practices her signature. She says that somebody may need to compare it one day.
+      averil: She practices her signature. She says somebody may need to compare it one day.
       joss: That’s a sad thing for a seventeen-year-old to think about.
-      averil: I told her so. She said that I should practice mine too.
+      averil: I told her so. She said I should practice mine too.
       joss: Did you?
-      averil (sad): Every evening, for a month. I thought that she was only being thorough.
+      averil (sad): Every evening, for a month. I thought she was only being thorough.
     `,
   },
   {
@@ -288,7 +288,7 @@ export const TALKS: TalkDef[] = [
       joss: That was three hundred and ninety. You haven’t liked any of them.
       tibb: I liked Old Tam.
       joss: You can’t be Old Tam.
-      tibb: What if I hear it and I don’t know that it’s mine? What if you read it already?
+      tibb: What if I hear it and I don’t know it’s mine? What if you read it already?
       joss: Then it’s still in the book, and I’ll read it to you again tomorrow. It isn’t going anywhere.
       tibb (sad): Joss? If it turns out that nobody’s looking for me, can I still stay?
       joss: You’re already in the ledger, Tibb. You’re on the first page of the new month. “Tibb Magpie, one of ours. Toll: none.”
@@ -301,7 +301,7 @@ export const TALKS: TalkDef[] = [
       petra: A bridge comes down, and people forget each other. Your friend with the hammer didn’t know that. You did.
       oswin: Yes.
       petra (angry): So when we cut the Ninth Bridge, you knew what it would do to us.
-      oswin (sad): I didn’t know that you were going to cut it. By the time that I saw the axes, it was already over.
+      oswin (sad): I didn’t know you were going to cut it. By the time I saw the axes, it was already over.
       petra: Who’s forgotten me, Brother? On the west side?
       oswin: Everybody who only knew you there.
       petra: Huh.
@@ -311,9 +311,9 @@ export const TALKS: TalkDef[] = [
   },
   {
     id: 'glove', who: ['averil', 'dunstan'], after: 'duel', until: 'stagfield', title: 'Adequate', text: `
-      averil (happy): He said that my footwork is adequate, Dunstan.
+      averil (happy): He said my footwork is adequate, Dunstan.
       dunstan: Is that good?
-      averil: He once told the King that a victory was “acceptable.” The King had it carved over a door.
+      averil: He once told the King a victory was “acceptable.” The King had it carved over a door.
       dunstan: My father’s like that. He looked at a wall I’d built for two days, and he said, “That’s up, then.”
       averil: Were you proud?
       dunstan: I nearly cried. I went and stood behind the barn.
@@ -322,9 +322,9 @@ export const TALKS: TalkDef[] = [
   },
   {
     id: 'antlertalk', who: ['petra', 'joss'], after: 'stag', until: 'stagfield', title: 'Fog', text: `
-      petra: I hear that you wrote “missed” in the ledger.
+      petra: I hear you wrote “missed” in the ledger.
       joss: You asked me to.
-      petra: I know that I did. I thought that you’d argue about it more.
+      petra: I know I did. I thought you’d argue about it more.
       joss: I put a small drawing next to it.
       petra: What does it show?
       joss: You, and some fog. The fog has antlers.
@@ -349,14 +349,14 @@ export const TALKS: TalkDef[] = [
       tibb: What if you can’t remember what you left?
       osric: Then you row by feel, and you go every night, and you don’t let anybody tell you that you’re being foolish.
       tibb: Did they tell you that?
-      osric: For three weeks. Then you lot came along, and you got into the boat.
+      osric: Everybody at the landing did. Then all of you came along, and you got into the boat.
     `,
   },
 
   // ------------------------------------------------------------------ chapter 4
   {
     id: 'hoods', who: ['averil', 'petra'], after: 'pilgrims', title: 'A good disguise', text: `
-      averil: I think that I would have made a good pilgrim.
+      averil: I think I would have made a good pilgrim.
       petra: You saluted one of the guards.
       averil: He was asleep.
       petra: You saluted a sleeping guard, in a robe, with a lance.
@@ -384,7 +384,7 @@ export const TALKS: TalkDef[] = [
       petra: They’ll send it back.
       dunstan: I’m not signing this one. It says, “Dear Mr. and Mrs. Pike, thank you for the soup. The gate will need oil in the spring.”
       petra: Give it here. I’ll find somebody who’s going that way.
-      dunstan: You said that letters were a waste of a stamp.
+      dunstan: You said letters were a waste of ink.
       petra: I say a lot of things.
     `,
   },
@@ -392,18 +392,18 @@ export const TALKS: TalkDef[] = [
     id: 'ditch', who: ['joss', 'averil'], after: 'regent', title: 'The ditch', text: `
       averil: He kept the letter.
       joss: I saw that.
-      averil: He said that he did not believe a word of it. Then why did he keep it?
-      joss: I’ve got a line in this book that says I have a sister. The first time I read it, I thought that it was a mistake. I read it again every night anyway.
+      averil: He said he did not believe a word of it. Then why did he keep it?
+      joss: I’ve got a line in this book that says I have a sister. The first time I read it, I thought it was a mistake. I read it again every night anyway.
       averil: Do you believe it now?
-      joss: I believe that somebody ran next to that pony. I’d like it to have been him.
+      joss: I believe somebody ran next to that pony. I’d like it to have been him.
     `,
   },
   {
     id: 'vale', who: ['joss', 'dunstan', 'petra'], after: 'regent', title: 'Captain of the vanguard', text: `
       dunstan: He’s alive! The Captain’s alive! Why isn’t anybody jumping?
-      petra: Because he fell in the river, Dunstan.
-      dunstan: I know, but he got out!
-      petra: Everybody who falls in that river gets out. That’s not the part that goes missing.
+      petra: Because of what the Regent said. They found him alone, minding an empty toll house.
+      dunstan: That’s him! That’s exactly what he would do!
+      petra: He told them there had never been anybody else, Dunstan.
       dunstan (sad): Oh.
       joss: He taught us how to hold a bridge. If he’s in front of the western army, then he’s going to hold one against us, sooner or later, and he won’t know who he’s doing it to.
       petra: He’ll still be better at it than we are.
@@ -415,9 +415,9 @@ export const TALKS: TalkDef[] = [
       sorrel: That woman, Calla. She gave away the memory of the fire, didn’t she? The one that burned her.
       oswin: Yes. She asked to.
       sorrel: But then why does she keep lighting them?
-      oswin: Because she forgot why she was afraid. She didn’t forget that there was something. She keeps going back to look for it.
-      sorrel: My teacher says that a burn is how your hand remembers the stove.
-      oswin (sad): I wish that somebody had said that to us thirty years ago.
+      oswin: Because she forgot why she was afraid. She does remember there was something. She keeps going back to look for it.
+      sorrel: My teacher says a burn is how your hand remembers the stove.
+      oswin (sad): I wish somebody had said that to us thirty years ago.
     `,
   },
   {
@@ -434,7 +434,7 @@ export const TALKS: TalkDef[] = [
     id: 'twocups', who: ['osric', 'joss'], after: 'landing', title: 'Too strong', text: `
       osric: You want to ask me why I didn’t tell her.
       joss: I wasn’t going to.
-      osric: When I met her the first time, I didn’t tell her that I was going to marry her, either. I said that I liked the tea.
+      osric: When I met her the first time, I didn’t tell her I was going to marry her, either. I said I liked the tea.
       joss: Did you?
       osric: It was terrible. I drank it for forty years.
       osric (happy): I can wait for a second cup.
@@ -443,10 +443,10 @@ export const TALKS: TalkDef[] = [
   {
     id: 'hazel', who: ['joss', 'tibb'], after: 'lockup', title: 'Forty-one names', text: `
       tibb: You wrote down all of them?
-      joss: All forty-one, and the names of the people that they were keeping the diaries about.
+      joss: All forty-one, and the names of the people in the diaries.
       tibb: The toll ledger’s going to be full.
       joss: I’ve started writing in the margins.
-      tibb: Joss, if there was a page for me... I mean, if somebody was sitting in a jail somewhere because they wouldn’t say that I was made up...
+      tibb: Joss, if there was a page for me... I mean, if somebody was sitting in a jail somewhere because they wouldn’t say I was made up...
       joss: Then we’d go and get them out.
       tibb: Even if it was only one person?
       joss: It only takes one.

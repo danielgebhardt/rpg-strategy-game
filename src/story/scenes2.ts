@@ -2,9 +2,12 @@
 import type { SceneDef } from './script';
 import { BATTLES2 } from './battles2';
 import { PLACES } from './places';
+import { edited, type Edit } from '../data/fields';
 
 const on = (id: string) => BATTLES2.find((b) => b.id === id)!.map;
 const wood = PLACES.wood.map;
+/** the bridge once its middle has gone */
+const broken = edited(on('osk'), [3, 4, 5, 6, 7, 8].flatMap((y) => [9, 10, 11, 12].map((x): Edit => [x, y, 'w', '.'])));
 
 export const SCENES2: SceneDef[] = [
   {
@@ -58,7 +61,7 @@ export const SCENES2: SceneDef[] = [
       petra (sad): He got out, didn’t he? He was on the right side of the gate.
       joss: He was on the land side. He’s fine. He’s going to be insufferable about it.
       > walk averil 10,4
-      averil: The vanguard will be looking for me. Hollin Ford is two miles from here. I bought a pie there in the spring, and the people are kind.
+      averil: The vanguard will be looking for me. Hollin Ford is a morning’s walk from here. I bought a pie there in the summer, and the people are kind.
       sorrel: Do they have stoves?
       averil: The pie was hot. I assume so.
       petra: I have a question. I was sentenced to five years at the Ninth Bridge, and there’s no Ninth Bridge anymore. Am I free?
@@ -84,18 +87,18 @@ export const SCENES2: SceneDef[] = [
       > look 9,6
       > title Hollin Ford
       constable: Start over, son. You fell off a what?
-      joss: A bridge. The Ninth Bridge. It’s two miles west of here. It fell last night, and you must have heard it.
+      joss: A bridge. The Ninth Bridge. It’s a morning’s walk west of here. It fell last night, and you must have heard it.
       constable: I heard thunder.
       woman: Does he mean the old stones in the river?
       man: Those are ruins. My grandfather used to fish off them.
       joss (shock): Your grandfather paid me a toll on Thursday! He had a goat with him!
       > wait 400
       man (sad): My grandfather’s been gone for ten years. I don’t think that’s a nice thing to say to somebody.
-      averil: I bought a pie from that window in April. We talked about the toll. The baker said that four coppers was robbery.
+      averil: I bought a pie from that window in August. We talked about the toll. The baker said that four coppers was robbery.
       woman: I’m sorry, miss. I’ve never seen you before in my life.
       dunstan: Joss? They’re not joking.
       constable: Here’s what I see. Three western coats, one eastern lance, and a story that a child wouldn’t believe. There’s a war on. You’re spies, and you’re terrible at it.
-      constable: Lock them up, and be gentle with the big one. He looks hungry.
+      constable: Lock up the western coats, and be gentle with the big one. He looks hungry. The lady can wait outside while I write to her captain.
       > black
       > gone averil
       > gone dunstan
@@ -125,7 +128,7 @@ export const SCENES2: SceneDef[] = [
   {
     id: 'c2_tibb', map: wood, light: 'night', zoom: 1.4,
     script: `
-      > music camp
+      > music night
       > at joss 4,4 1
       > at tibb 6,6 0
       > at dunstan 3,6 1
@@ -202,7 +205,7 @@ export const SCENES2: SceneDef[] = [
       prior: Because she asked us to.
       > wait 600
       tibb: Is there one for winter? Last winter, at the First Bridge?
-      joss: It starts here, and then it... There are nine days missing, Tibb. I’m sorry.
+      joss: It ends in the fall. The winter book isn’t here, Tibb. I’m sorry.
       averil: Sergeant, look at this seal. It’s white wax, and the ink is brown.
       joss: That’s the same as your orders for Tarrow.
       averil (angry): Then the Heron never wrote them. Somebody in this house told me to burn a village, and signed her name to it.
@@ -254,7 +257,7 @@ export const SCENES2: SceneDef[] = [
       > walk carrier 8,5
       carrier: Is there a Dunstan Pike here? I’ve got one coming back to you. I’ve been chasing you for four days.
       dunstan (happy): You crossed the river? How? Is it from my mother?
-      carrier: I went around by the Seventh Bridge. It isn’t from anybody, I’m afraid. It’s the one you sent. They wouldn’t take it.
+      carrier: I crossed at Saint Osk’s. It isn’t from anybody, I’m afraid. It’s the one you sent. They wouldn’t take it.
       > walk dunstan 7,4
       dunstan: They wouldn’t take it?
       carrier: There’s a note on the back.
@@ -370,7 +373,7 @@ export const SCENES2: SceneDef[] = [
     `,
   },
   {
-    id: 'c2_mask', map: on('osk'), light: 'siege', zoom: 1.45,
+    id: 'c2_mask', map: on('osk'), later: broken, light: 'siege', zoom: 1.45,
     script: `
       > music order
       > at ottoline 8,5 1
@@ -437,9 +440,10 @@ export const SCENES2: SceneDef[] = [
       > music -
       > wait 1200
       > light dawn
-      > at joss 17,6 3
-      > at oswin 19,5 3
-      > look 17,6
+      > later
+      > at joss 14,6 3
+      > at oswin 16,5 3
+      > look 14,6
       > clear
       ~ In the morning, Joss sits at the end of what used to be Saint Osk’s Bridge, with the ledger on his knees.
       joss: “If anyone tells you anything, look it up first.” That’s what he said.
@@ -527,7 +531,7 @@ export const SCENES2: SceneDef[] = [
   {
     id: 'c2_osric', map: on('ferry'), light: 'night', zoom: 1.4,
     script: `
-      > music camp
+      > music night
       > at osric 9,7 2
       > at joss 9,9 0
       > at tibb 10,9 0

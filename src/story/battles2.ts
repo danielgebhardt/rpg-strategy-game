@@ -107,8 +107,8 @@ export const BATTLES2: BattleDef[] = [
       ],
     },
     foes: [
-      { foe: 'constable', at: 'k', id: 'constable', dir: 2 }, { foe: 'eastsword', at: 's', dir: 3 }, { foe: 'eastsword', at: 's', dir: 3 }, { foe: 'eastlance', at: 's', dir: 3 }, { foe: 'eastscout', at: 's', dir: 2 },
-      { foe: 'eastbow', at: 'p', dir: 2 }, { foe: 'eastbow', at: 'p', dir: 2 }, { foe: 'ordermend', at: 'g', dir: 3 },
+      { foe: 'constable', at: 'k', id: 'constable', dir: 2 }, { foe: 'eastsword', at: 's', dir: 3, name: 'Town Guard' }, { foe: 'eastsword', at: 's', dir: 3, name: 'Town Guard' }, { foe: 'eastlance', at: 's', dir: 3, name: 'Town Pikeman' }, { foe: 'eastscout', at: 's', dir: 2, name: 'Town Runner' },
+      { foe: 'eastbow', at: 'p', dir: 2, name: 'Town Bowman' }, { foe: 'eastbow', at: 'p', dir: 2, name: 'Town Bowman' }, { foe: 'ordermend', at: 'g', dir: 3 },
     ],
     goals: [{ kind: 'reach', mark: 'x', who: 'joss' }], goalText: 'Get Joss out through the north gate.', losses: [{ kind: 'dead', id: 'joss' }], lossText: 'Joss must not fall. The book goes where he goes.',
     deeds: [
@@ -117,8 +117,8 @@ export const BATTLES2: BattleDef[] = [
       { id: 'whole', text: 'Nobody in the company falls', ok: (b) => !b.tally.lost, item: 'salts' },
     ],
     beats: [
-      { id: 'alarm', when: { round: 4 }, come: [{ foe: 'eastsword', at: 'r', dir: 3 }, { foe: 'eastscout', at: 'r', dir: 1 }], say: [{ who: 'constable', text: 'Western spies, loose in the market! Ring the bell! Not that one, that’s lunch!' }] },
-      { id: 'alarm2', when: { round: 7 }, come: [{ foe: 'eastsword', at: 'r', dir: 1 }] },
+      { id: 'alarm', when: { round: 4 }, come: [{ foe: 'eastsword', at: 'r', dir: 3, name: 'Town Guard' }, { foe: 'eastscout', at: 'r', dir: 1, name: 'Town Runner' }], say: [{ who: 'constable', text: 'Western spies, loose in the market! Ring the bell! Not that one, that’s lunch!' }] },
+      { id: 'alarm2', when: { round: 7 }, come: [{ foe: 'eastsword', at: 'r', dir: 1, name: 'Town Guard' }] },
       { id: 'stand', when: { near: 'constable', tiles: 2 }, say: [{ who: 'constable', text: 'I’ve known this town for fifty years, and there has never been a bridge here. Why would you tell a lie that big?' }, { who: 'joss', text: 'I wouldn’t. That’s what worries me.' }] },
     ],
     gold: 240,
@@ -172,7 +172,7 @@ export const BATTLES2: BattleDef[] = [
     beats: [
       { id: 'read', when: { round: 2 }, say: [{ who: 'prior', text: 'Please don’t read anything. I mean that kindly. People who read what is on these shelves don’t sleep afterward.' }] },
       { id: 'walks', when: { round: 3 }, come: [{ foe: 'orderchain', at: 'r', dir: 1 }, { foe: 'orderguard', at: 'r', dir: 3 }] },
-      { id: 'lent', when: { hp: 'prior', below: 0.3 }, say: [{ who: 'prior', mood: 'sad', text: 'Brother Oswin. You of all people. You sat in this room and wept over it.' }, { who: 'oswin', mood: 'sad', text: 'Yes. I did.' }] },
+      { id: 'lent', when: { hp: 'prior', below: 0.3 }, say: [{ who: 'prior', mood: 'sad', needs: ['oswin'], text: 'Brother Oswin. You of all people. You sat in this room and wept over it.' }, { who: 'oswin', mood: 'sad', needs: ['prior', 'oswin'], text: 'Yes. I did.' }] },
     ],
     gold: 300,
   },
@@ -282,7 +282,7 @@ export const BATTLES2: BattleDef[] = [
     ],
     beats: [
       { id: 'more', when: { round: 4 }, come: [{ foe: 'eastsword', at: 'r', dir: 2 }, { foe: 'eastscout', at: 'r', dir: 2 }, { foe: 'eastlance', at: 'r', dir: 0 }], wake: ['heron'], say: [{ who: 'heron', text: 'Leave the one with the book to me. Nobody else touches him.' }] },
-      { id: 'near', when: { near: 'heron', tiles: 1 }, say: [{ who: 'heron', text: 'You still drop your left shoulder.' }, { who: 'joss', text: 'Have we met?' }, { who: 'heron', mood: 'angry', text: 'Don’t.' }] },
+      { id: 'near', when: { near: 'heron', tiles: 1, who: 'joss' }, say: [{ who: 'heron', text: 'You still drop your left shoulder.' }, { who: 'joss', text: 'Have we met?' }, { who: 'heron', mood: 'angry', text: 'Don’t.' }] },
       { id: 'stop', when: { hp: 'heron', below: 0.5 }, win: true },
     ],
     gold: 320,

@@ -5,6 +5,7 @@
  *   > walk petra 6,5               walks there; `walk&` doesn't wait for them
  *   > gone petra | face petra 2 | face petra joss | pose petra cheer | pose petra
  *   > look petra | look 5,5 | zoom 1.2 | turn 1 | wait 500 | shake | music tension | music - | sfx bell | black | clear | title The place | light night | flag name | fire 4,5 | give oldboots
+ *   > later                        the place as it is afterward (`later` of the scene), with nobody there yet
  */
 import type { Line } from '../rules/setup';
 import type { MapDef } from '../data/fields';
@@ -14,6 +15,8 @@ export interface SceneDef {
   map: MapDef;
   light: string;
   zoom?: number;
+  /** the same place after something has happened to it: `later` */
+  later?: MapDef;
   /** starts in the dark, for a `title` first */
   script: string;
 }
@@ -38,4 +41,4 @@ export function readScript(s: string): Cue[] {
   }
   return out;
 }
-export const DOES = new Set(['at', 'walk', 'walk&', 'gone', 'face', 'pose', 'look', 'zoom', 'turn', 'wait', 'shake', 'music', 'sfx', 'black', 'clear', 'title', 'light', 'flag', 'fire', 'give']);
+export const DOES = new Set(['at', 'walk', 'walk&', 'gone', 'face', 'pose', 'look', 'zoom', 'turn', 'wait', 'shake', 'music', 'sfx', 'black', 'clear', 'title', 'light', 'flag', 'fire', 'give', 'later']);

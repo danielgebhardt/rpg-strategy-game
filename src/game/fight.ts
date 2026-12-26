@@ -4,7 +4,7 @@ import { facing } from '../rules/ai';
 import { alive, at, byId, covers, dirTo, dist, friends, inRange, pathTo, reach, unitAt } from '../rules/grid';
 import { beats, newBattle, startTiles, type BattleDef, type Going } from '../rules/setup';
 import { autoTurn } from '../rules/play';
-import { missedOf, named, placesOf, threat, wordsOf, type Place } from '../rules/shown';
+import { heard, missedOf, named, placesOf, threat, wordsOf, type Place } from '../rules/shown';
 import type { Hero } from '../rules/party';
 import { STEP, type Battle, type Dir, type Ev, type Skill, type Unit } from '../rules/types';
 import { THINGS } from '../data/items';
@@ -160,7 +160,8 @@ export class Fight {
       beat: async (id) => {
         const q = this.def.beats?.find((x) => x.id === id);
         this.aims();
-        if (q?.say) await this.talk.say(q.say);
+        const lines = heard(this.b, q?.say ?? []);
+        if (lines.length) await this.talk.say(lines);
       },
       statuses: (id) => byId(this.b, id)?.st.map((x) => x.id) ?? [],
     });

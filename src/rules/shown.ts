@@ -1,7 +1,8 @@
 /** What the screen shows about a battle as it stands: the words of the goal, the tiles that matter for it, and what the foes could hit next. */
 import { ATTACK, graceEnds, skillOf, usable } from './battle';
 import { alive, at, byId, covers, inRange, inside, reach } from './grid';
-import { newBattle, type BattleDef } from './setup';
+import { CAST } from '../data/cast';
+import { newBattle, type BattleDef, type Line } from './setup';
 import { STEP, type Battle, type Unit } from './types';
 
 /** Two of a kind in one battle are told apart by a letter: the first Archer is A. None for anyone whose name is theirs alone. */
@@ -11,6 +12,22 @@ export function letterOf(b: Battle, u: Unit): string {
   return same.length < 2 ? '' : String.fromCharCode(65 + (same.indexOf(u) % 26));
 }
 export const named = (b: Battle, u: Unit) => [u.name, letterOf(b, u)].filter(Boolean).join(' ');
+
+/**
+ * What is really said in a battle: whoever stayed in camp or has fallen says nothing. A hero's line goes to somebody who is there, Joss if he can.
+ * Voices that aren't on the field (a herald, the people on the bank) are always heard.
+ */
+export function heard(b: Battle, lines: Line[]): Line[] {
+  const up = (id: string) => b.units.some((u) => u.id === id && alive(u));
+  const other = up('joss') ? 'joss' : b.units.find((u) => u.side === 'hero' && alive(u))?.id;
+  return lines.flatMap((l) => {
+    if (l.needs?.some((n) => (n[0] === '!' ? up(n.slice(1)) : !up(n)))) return [];
+    if (!l.who || up(l.who)) return [l];
+    if (b.units.some((u) => u.id === l.who && u.side !== 'hero')) return [];
+    if (!CAST[l.who]) return [l];
+    return other ? [{ ...l, who: other, text: l.or ?? l.text }] : [];
+  });
+}
 
 /** The goal, what loses the battle and the music, after everything that has happened so far. Goes by the flags, so it is right after a line is struck out and in a save, too. */
 export function wordsOf(b: Battle, d: BattleDef): { goal: string; loss: string; music: string } {

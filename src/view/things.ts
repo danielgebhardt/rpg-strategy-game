@@ -88,6 +88,30 @@ function draw(o: Obj, c: Ctx3, a: At, f: Field) {
       return beacon(c, x, y, z);
     case 'mill':
       return mill(c, x, y, z, r(1) < 0.5 ? 0 : HALF, r(2));
+    case 'blaze':
+      mill(c, x, y, z, r(1) < 0.5 ? 0 : HALF, r(2));
+      for (const [dx, dy, dz, s] of [[0.34, 0.5, 0.2, 1.7], [-0.3, 1.1, 0.26, 1.5], [0.1, 1.9, 0.3, 1.8], [0, 2.4, 0, 2.2]]) flame(c, x + dx, y + dy, z + dz, s);
+      c.glow(x, y + 1.6, z, 6, 0xff8028, 0.55);
+      return c.emit({ x, y: y + 1.7, z, color: 0xff8838, power: 16, range: 9, flicker: 0.5 });
+    case 'ruin':
+      // what a fire leaves of a mill: its foot, and black posts
+      g.lathe(W('brick', { color: 0x6a5a54 }), x, y - 0.2, z, [[0.47, 0], [0.45, 0.4], [0.41, 0.95], [0.3, 0.85]], 8, { uvW: 3 });
+      for (let k = 0; k < 4; k++) {
+        const t = ((k + r(k + 9) * 0.7) / 4) * Math.PI * 2;
+        limb(g, W('timber', { color: 0x2a2220 }), [x + Math.cos(t) * 0.36, y + 0.4, z + Math.sin(t) * 0.36], [x + Math.cos(t) * 0.3, y + 1 + r(k) * 0.9, z + Math.sin(t) * 0.18], 0.06, 0.03, 4);
+      }
+      return limb(g, W('timber', { color: 0x2a2220 }), [x - 0.3, y + 0.5, z + 0.3], [x + 0.6, y + 0.05, z + 0.75], 0.05, 0.03, 4);
+    case 'tea':
+      // two cups, and nothing else
+      g.box(W('lumberH'), x, y + 0.5, z, 0.9, 0.08, 0.7);
+      for (const [dx, dz] of [[-0.36, -0.26], [0.36, -0.26], [-0.36, 0.26], [0.36, 0.26]]) g.box(W('timber'), x + dx, y, z + dz, 0.09, 0.5, 0.09);
+      for (const [dx, dz] of [[-0.22, 0.12], [0.22, -0.1]]) {
+        g.lathe(flat(0xe8e0d0), x + dx, y + 0.58, z + dz, [[0.06, 0], [0.11, 0.05], [0.12, 0.17], [0.1, 0.17], [0.09, 0.13]], 10);
+        g.box(flat(0x6a3a1c), x + dx, y + 0.69, z + dz, 0.13, 0.02, 0.13);
+      }
+      return;
+    case 'picture':
+      return picture(c, a, y);
     case 'winch':
     case 'brace':
       return;
@@ -106,6 +130,27 @@ function wall(c: Ctx3, a: At, y: number) {
   const h = 1.35;
   c.g.box({ side: W('brick'), top: W('stone') }, a.x, y - 0.3, a.z, 1, h + 0.3, 1, { uvJ: a.tx + a.ty });
   for (const [dx, dz] of [[-0.3, -0.3], [0.3, 0.3], [0.3, -0.3], [-0.3, 0.3]]) c.g.box(W('stone'), a.x + dx, y + h, a.z + dz, 0.36, 0.22, 0.36);
+}
+
+/** A wall with a painting on it, seen from the south: a child on a gray pony, in a field. */
+function picture(c: Ctx3, a: At, y: number) {
+  wall(c, a, y);
+  const { g } = c;
+  const [x, z, low] = [a.x, a.z + 0.5, y - 0.22];
+  const at = (color: number, dx: number, dy: number, w: number, h: number, out = 0.055) => g.box(flat(0x000000, color), x + dx, low + dy, z + out, w, h, 0.03);
+  g.box(W('timber', { color: 0xc89a48 }), x, low - 0.08, z, 0.98, 1.2, 0.09);
+  at(0x718d9b, 0, 0, 0.82, 1.04, 0.04);
+  at(0x576e3f, 0, 0, 0.82, 0.34, 0.05);
+  // the pony: legs, body, neck, head, tail
+  for (const dx of [-0.17, -0.1, 0.09, 0.16]) at(0x5c5f64, dx, 0.14, 0.045, 0.2, 0.06);
+  at(0x6d7076, 0, 0.32, 0.42, 0.19, 0.06);
+  at(0x6d7076, 0.2, 0.42, 0.1, 0.2, 0.06);
+  at(0x6d7076, 0.26, 0.53, 0.17, 0.1, 0.06);
+  at(0x42454a, -0.24, 0.3, 0.05, 0.19, 0.06);
+  // and who sits on it
+  at(0x842e1f, -0.02, 0.47, 0.14, 0.2, 0.07);
+  at(0xac9073, -0.02, 0.67, 0.11, 0.11, 0.07);
+  at(0xa17e39, -0.03, 0.75, 0.14, 0.06, 0.075);
 }
 
 function house(c: Ctx3, x: number, y: number, w: number, d: number, y0: number, seed: number) {

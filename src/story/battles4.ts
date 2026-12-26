@@ -5,6 +5,8 @@ import type { BattleDef } from '../rules/setup';
 const up = (b: Battle, id: string) => b.units.some((u) => u.id === id && u.hp > 0);
 const hale = (b: Battle, id: string) => b.units.some((u) => u.id === id && u.hp * 2 > u.mhp);
 const whole = { id: 'whole', text: 'Nobody in the company falls', ok: (b: Battle) => !b.tally.lost };
+/** the mills that are on fire while the carts go by */
+export const BURNING = [[8, 0], [16, 0], [2, 2]] as const;
 
 export const BATTLES4: BattleDef[] = [
   {
@@ -44,7 +46,7 @@ export const BATTLES4: BattleDef[] = [
     beats: [
       { id: 'snore', when: { round: 2 }, say: [{ who: 'dunstan', text: 'That one’s talking in his sleep. He’s asking somebody named Marjorie to come back.' }, { who: 'petra', text: 'Then walk around him, and don’t answer.' }] },
       { id: 'alarm', when: { felled: 1 }, wake: ['s1', 's2', 's3', 's4'], say: [{ who: 'w1', mood: 'shock', text: 'What was that? Get up! Everybody get up! Those aren’t pilgrims!' }] },
-      { id: 'relief', when: { round: 7 }, come: [{ foe: 'westrider', at: 'q', dir: 3 }, { foe: 'westrider', at: 'q', dir: 3 }, { foe: 'hound', at: 'q', dir: 3 }], say: [{ who: 'w1', text: 'You there, on the bridge! Pilgrims don’t carry lances!' }] },
+      { id: 'relief', when: { round: 7 }, come: [{ foe: 'westrider', at: 'q', dir: 3 }, { foe: 'westrider', at: 'q', dir: 3 }, { foe: 'hound', at: 'q', dir: 3 }], say: [{ who: 'w1', needs: ['averil'], text: 'You there, on the bridge! Pilgrims don’t carry lances!' }, { who: 'w1', needs: ['!averil'], text: 'You there, on the bridge! Pilgrims don’t carry swords!' }] },
     ],
     gold: 600,
   },
@@ -140,12 +142,12 @@ export const BATTLES4: BattleDef[] = [
     gold: 620,
   },
   {
-    id: 'mills', name: 'The Burning Mills', chapter: 4, level: 19, ease: 0.78, mood: 'autumn', music: 'fire', max: 6, must: ['joss'], dir: 3,
+    id: 'mills', name: 'The Burning Mills', chapter: 4, level: 19, ease: 0.78, mood: 'smoke', music: 'fire', max: 6, must: ['joss'], dir: 3,
     map: {
       t: [
-        'PP..""""m"""..""m"".PP',
+        'PP..""""d"""..""d"".PP',
         'P..""""""""..""""""..P',
-        '..m"",,,"""..."",,"...',
+        '..d"",,,"""..."",,"...',
         '..""",,,,"""..",,,,...',
         '..,,,,,,,,,,,,,,,,,...',
         '======================',
@@ -300,7 +302,7 @@ export const BATTLES4: BattleDef[] = [
       { ...whole, item: 'draught' },
     ],
     beats: [
-      { id: 'keys', when: { round: 2 }, say: [{ who: 'mott', text: 'They all wrote things down! It’s against the Regent’s peace to go around remembering things that didn’t happen!' }, { who: 'joss', text: 'I keep a ledger, Warden.' }, { who: 'mott', mood: 'angry', text: 'Then I’ve got a cell for you, too!' }] },
+      { id: 'keys', when: { round: 2 }, say: [{ who: 'mott', text: 'They all wrote things down! It’s against the Regent’s peace to go around remembering things that didn’t happen!' }, { who: 'joss', needs: ['mott', 'joss'], text: 'I keep a ledger, Warden.' }, { who: 'mott', mood: 'angry', needs: ['joss'], text: 'Then I’ve got a cell for you, too!' }] },
       { id: 'more', when: { round: 2 }, come: [{ foe: 'hound', at: 'x', dir: 0 }, { foe: 'westsword', at: 'x', dir: 0, name: 'Jailer' }, { foe: 'hound', at: 'x', dir: 0 }] },
     ],
     gold: 450,
@@ -342,7 +344,7 @@ export const BATTLES4: BattleDef[] = [
       { ...whole, item: 'draught' },
     ],
     beats: [
-      { id: 'fare', when: { round: 2 }, say: [{ who: 'osric', text: 'I know that hat. I took him across, the night before the bridge fell. He never said a word. He never paid, either.' }] },
+      { id: 'fare', when: { round: 2 }, say: [{ who: 'osric', needs: ['osric'], text: 'I know that hat. He sat in my boat and never said a word. He never paid, either.' }] },
       { id: 'more', when: { round: 4 }, come: [{ foe: 'sallowling', at: 'r', dir: 0 }, { foe: 'sallowtall', at: 'r', dir: 0 }] },
     ],
     gold: 450,

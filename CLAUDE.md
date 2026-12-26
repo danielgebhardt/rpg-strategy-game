@@ -15,6 +15,8 @@
 - `src/data/`: classes, skills, perks, items, foes, cast, words, `fields.ts` (what the letters of a map mean).
 - `src/story/`: SPOILERS. `route.ts` is the order of everything (`ROUTE`: chapters, scenes, camps, battles, joins; `SIDES`: optional battles; `SPOTS`: places on the map). `battlesN.ts` (maps are three pictures in letters: ground, heights, marks),
   `scenesN.ts` (plays in the small language of `script.ts`), `talks.ts` (camp talks), `places.ts` (camps).
+  A battle's lines go through `heard` (`shown.ts`): whoever has fallen or stayed in camp says nothing, a hero's line goes to somebody who is there. `needs` on a line = only while these are standing (`!x`: only while x isn't), `or` = what a stand-in says instead. Checked by `tests/heard.test.ts`.
+  A scene whose place changes halfway has `later` (a second map, shown by the cue `> later`, which also clears the people); `edited` (`fields.ts`) copies a map with some tiles changed. `blaze`, `ruin`, `tea` and `picture` are things for the eye only.
 - `src/view/`: the battlefield in 3D. `scene.ts` (camera, picking), `ground.ts`, `things.ts`, `actor.ts`, `overlay.ts` (marks on tiles), `spells.ts` (a `look` per skill), `playback.ts` (plays events).
   In a battle (`scene.battle`) the camera keeps the whole field on the screen as far as it fits (`frame`), and people behind things show through as outlines. Materials made during a battle must be kept (`fx.keep`, `mats` in `overlay.ts`), or the graphics card builds their program again and the picture stops.
   Tile = 1 unit, a height step = 0.4. The camera stands at 45° and turns by quarters, so nothing may be flat toward one side only.

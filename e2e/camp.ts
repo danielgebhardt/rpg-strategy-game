@@ -21,6 +21,8 @@ g.party[1].gear.charm = 'millstone';
 delete g.bag.millstone;
 const old = saveAt(5);
 old.born = g.born;
+// Continue takes the newest one, and these two are made within a millisecond
+old.saved = g.saved - 60000;
 const s = await open({ w, h, storage: { 'ninthbridge.save.auto.v1': JSON.stringify(g), 'ninthbridge.save.1.v1': JSON.stringify(old) } });
 const p = s.page;
 let k = 0;

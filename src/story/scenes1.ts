@@ -2,9 +2,12 @@
 import type { SceneDef } from './script';
 import { BATTLES1 } from './battles1';
 import { PLACES } from './places';
+import { edited, type Edit } from '../data/fields';
 
 const on = (id: string) => BATTLES1.find((b) => b.id === id)!.map;
 const yard = PLACES.yard.map;
+/** the bridge after the night it fell: water where the middle was */
+const broken = edited(on('bells'), [5, 6, 7].flatMap((y) => [10, 11, 12, 13, 14].map((x): Edit => [x, y, 'w', '.'])));
 
 export const SCENES1: SceneDef[] = [
   {
@@ -71,7 +74,7 @@ export const SCENES1: SceneDef[] = [
       ingram: Tell me something for free instead. Why are so many people crossing without names lately?
       harl: They’re scouts, mostly. The west sends men east to count soldiers, and the east sends men west to do the same. When they’re done counting, each side is going to want a bridge.
       > face ingram joss
-      ingram: The king’s been dead for five months, and nobody is sitting in his chair. His brother Roderic says it’s his. The east says it belongs to the king’s daughter.
+      ingram: The king’s been dead for ten months, and nobody is sitting in his chair. His brother Roderic says it’s his. The east says it belongs to the king’s daughter.
       petra: What daughter? The king never had a daughter.
       ingram: I met him twice, and he never mentioned one. But half the country is ready to die for her, so somebody is wrong.
       > pose joss hurt
@@ -265,7 +268,7 @@ export const SCENES1: SceneDef[] = [
       > at dunstan 11,6 3
       > walk dunstan 9,6
       dunstan: Captain! There are lights on Signal Hill, over on the east side. Somebody’s stacking wood under the old beacon.
-      ingram: If that beacon is lit, the whole eastern army marches for it, and it stands two miles from our gate. Get some sleep, Sergeant. Then get up that hill.
+      ingram: If that beacon is lit, the whole eastern army marches for it, and it stands less than a day from our gate. Get some sleep, Sergeant. Then get up that hill.
     `,
   },
   {
@@ -353,7 +356,7 @@ export const SCENES1: SceneDef[] = [
     `,
   },
   {
-    id: 'c1_fall', map: on('bells'), light: 'siege', zoom: 1.35,
+    id: 'c1_fall', map: on('bells'), later: broken, light: 'siege', zoom: 1.35,
     script: `
       > music sorrow
       > at ingram 7,6 1
@@ -388,6 +391,7 @@ export const SCENES1: SceneDef[] = [
       > gone averil
       > gone oswin
       > wait 900
+      > later
       > light dawn
       > at ingram 7,6 1
       > at w1 4,6 1
@@ -396,11 +400,11 @@ export const SCENES1: SceneDef[] = [
       > clear
       ~ In the morning, the river is very calm.
       > walk w1 6,6
-      w1: We searched the barracks, sir. There are seven beds in there, and somebody left bread on the stove. How many men did you have here?
+      w1: We searched the barracks, sir. All of the beds have been slept in, and somebody left bread on the stove. How many people did you have here?
       > face ingram w1
-      ingram: Men? None. There’s only ever been me.
+      ingram: None. There’s only ever been me.
       > wait 800
-      ingram: It’s odd, though. I don’t know what I’d want with seven beds.
+      ingram: It’s odd, though. I don’t know what I’d want with all those beds.
       > face ingram 1
       > wait 1400
     `,
