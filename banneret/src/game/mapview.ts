@@ -55,7 +55,7 @@ export class Piece {
       }
       if (!this.way.length) { const r = this.done; this.done = null; queueMicrotask(() => r?.()); }
     }
-    const go = this.way.length > 0, air = this.flies ? 0.34 + Math.sin(this.t * 2.2) * 0.03 : 0, gx = this.x + 0.5, gy = this.y + FEET, h = land.height(gx, gy) + this.view.deck(this.x, this.y);
+    const go = this.way.length > 0, air = this.flies ? 0.34 + Math.sin(this.t * 2.2) * 0.03 : 0, gx = this.x + 0.5, gy = this.y + this.stand(dt), h = land.height(gx, gy) + this.view.deck(this.x, this.y);
     f.pose = go && !this.rides ? march(this.style, this.walked * 0.9) : wait(this.style, this.t, this.keen);
     if (this.rides) { const g = f.gait; g.breath = Math.sin(this.t * 2.4) * 0.5 + 0.5; g.run += ((go || this.keen ? (go ? 1 : 0.0) : 0) - g.run) * Math.min(1, dt * 10); g.phase += dt * 1.7; if (!go) g.phase = this.keen ? g.phase : 0; if (this.flies) { g.wings = 1; g.flap += dt * (go ? 2.4 : this.keen ? 1.9 : 1.3); } else if (this.keen && !go) g.breath *= 2.2; }
     this.hurt = Math.max(0, this.hurt - dt);
@@ -63,6 +63,12 @@ export class Piece {
     f.yaw = this.yaw; f.visible = !this.hidden && !(this.fade > 0 && Math.floor(this.fade * 22) % 2 === 1);
     f.wind.set(1.6, 0, 0); f.update(dt);
     this.ring.mesh.visible = !this.hidden; this.ring.mesh.position.set(gx + this.nudge.x, h + 0.03, gy * DZ + 0.03 + this.nudge.z); this.ring.move();
+  }
+  /** in a gate or a fort people stand at its door, not inside its walls */
+  private foot = NaN;
+  private stand(dt: number) {
+    const x = Math.round(this.x), y = Math.round(this.y), g = this.view.field.g, c = g.at(x, y), to = c === 'T' || (c === 'C' && 'cC'.includes(g.at(x - 1, y))) ? 0.98 : FEET;
+    this.foot = Number.isNaN(this.foot) ? to : this.foot + Math.max(-dt * 1.6, Math.min(dt * 1.6, to - this.foot)); return this.foot;
   }
   remove() { this.fig.remove(); this.ring.remove(); }
 }

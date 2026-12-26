@@ -29,7 +29,7 @@ const R = {
   roofblue: '#171c36 #26345c #3a5485 #5a7daa #86a8c6 #bdd4de',
   roofgreen: '#14282e #1f4745 #31695a #529070 #82b48a #bdd8ae',
   slate: '#1d1f31 #32364f #4d5470 #717b93 #9ca6b4 #cbd2d4',
-  snow: '#3c4668 #6677a0 #97acca #cfdfe9 #edf5f6 #ffffff',
+  snow: '#3c4668 #6277a4 #8ba5cb #b9cfe4 #d9e7ee #f4fafa',
   iron: '#1a1a2a #33364c #565c76 #868fa4 #b9c2cc #eff3f2',
   steel: '#1d2038 #3b4466 #64749a #97abc6 #cbdce6 #ffffff',
   gold: '#3a1f26 #6e3f2c #a8702f #dca43c #f5d164 #fff5b8',

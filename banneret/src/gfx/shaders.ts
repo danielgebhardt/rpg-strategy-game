@@ -126,6 +126,12 @@ bool pattern(float kind, vec2 uv, vec3 p, vec3 n, float seed, inout float ramp, 
     tone += c < .2 ? -.7 : 0.; tone += d > .68 ? .5 : d < .28 ? -.4 : 0.;
     return true;
   }
+  if (k == 31) {                            // bare mountain: a few cracks that run down it and chips that catch the light
+    vec2 q = floor(vec2(p.x * 32., p.y * 24. - p.z * 16.)); float a = h21(vec2(floor(q.x / 2. + h11(floor(q.y / 5.)) * 1.5), floor(q.y / 5.)) + 3.);
+    float d = vn(vec2(p.x * 2.2, p.y * 3. + p.z * 1.6) + 30.);
+    tone += a > .955 ? -.9 : a < .03 ? .6 : 0.; tone += d > .72 ? .4 : d < .25 ? -.35 : 0.;
+    return true;
+  }
   if (k == 5 || k == 19) {                  // blocks
     vec2 sz = k == 5 ? vec2(11., 7.) : vec2(7., 4.);
     float rowN = floor(u.y / sz.y); float x = u.x + mod(rowN, 2.) * sz.x * .5 + h11(rowN) * 3.; vec2 c = vec2(floor(x / sz.x), rowN); vec2 f = floor(vec2(mod(x, sz.x), mod(u.y, sz.y)));
@@ -160,7 +166,7 @@ bool pattern(float kind, vec2 uv, vec3 p, vec3 n, float seed, inout float ramp, 
   }
   if (k == 16) {                            // flagstones, two by two on a tile
     vec2 t = vec2(p.x, p.z / DZ) * 2.; vec2 c = floor(t); vec2 f = floor(fract(t) * 16.); float r = h21(c + 7.);
-    if (f.x < 1. || f.y > 14.5) tone -= 1.; else { tone += r > .8 ? .35 : r < .2 ? -.35 : 0.; if (f.y < 1. || f.x > 14.) tone += .4; if (h21(floor(t * 16.) + 5.) > .965) tone -= .7; }
+    if (f.x < 1. || f.y > 14.5) tone -= 1.; else { tone += r > .84 ? .3 : r < .1 ? -.3 : 0.; if (f.y < 1. || f.x > 14.) tone += .4; if (h21(floor(t * 16.) + 5.) > .965) tone -= .7; }
     return true;
   }
   if (k == 27) {                            // carpet
@@ -211,11 +217,11 @@ void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.
 export const LIGHT_FRAG = /* glsl */ `
 ${COMMON}
 in vec2 vUv; out vec4 o;
-uniform sampler2D g0, g1, gd, ramps, shadow, shadow2, marks, splat;
+uniform sampler2D g0, g1, gd, h0, hd, ramps, shadow, shadow2, marks, splat;
 uniform vec2 res, mapSize; uniform float DZ, rampRows, near, far, time, ppt;
 uniform vec3 camPos, camRight, camUp, camFwd, sun, sunTint, shadeTint, haze; uniform vec2 halfSize;
 uniform mat4 sunVP, sunVP2; uniform float shadowTexel, clouds, marksOn, gridOn, marksPulse;
-uniform float skyOn, skyClouds, stars; uniform vec3 skyTop, skyMid, skyLow, skyCloud, hillA, hillB; uniform float hillsOn, horizon;
+uniform float ghosts; uniform float skyOn, skyClouds, stars; uniform vec3 skyTop, skyMid, skyLow, skyCloud, hillA, hillB; uniform float hillsOn, horizon;
 uniform vec4 lightPos[12]; uniform vec3 lightCol[12]; uniform int lightN;
 vec3 where(vec2 uv, float d){ return camPos + camRight * (uv.x * 2. - 1.) * halfSize.x + camUp * (uv.y * 2. - 1.) * halfSize.y + camFwd * mix(near, far, d); }
 vec3 pick(float r, float t){ return texelFetch(ramps, ivec2(int(clamp(floor(t + .5), 0., 5.)), int(r)), 0).rgb; }
@@ -305,6 +311,16 @@ void main(){
     }
   }
   if (gridOn > 0. && kind == 0.) { vec2 f = fract(vec2(p.x, p.z / DZ)) * 32.; if (f.x < 1. || f.y < 1.) col *= 1. - .13 * gridOn; }
+  // whoever stands behind a tree or a wall shows through it
+  if (ghosts > 0. && kind != 3.) {
+    vec4 ha = texelFetch(h0, c, 0);
+    if (ha.a > .5 && (texelFetch(hd, c, 0).r - d) * span > .5) {
+      float hk = floor(ha.b * 16.), rim = 0.;
+      for (int i = 0; i < 4; i++) { vec4 q = texelFetch(h0, clamp(c + off[i], ivec2(0), ivec2(res) - 1), 0); if (q.a < .5 || floor(q.b * 16.) < 2.5) rim = 1.; }
+      vec3 gc = pick(floor(ha.r * 255. + .5), floor(ha.g * 8. - 4. + 3.5));
+      col = hk < 2.5 ? mix(col, gc, .55) : rim > 0. ? mix(col, vec3(1., .97, .86), .8) : mix(col, gc, .62);
+    }
+  }
   o = vec4(col, 1.);
 }`;
 
@@ -379,7 +395,10 @@ void main(){
   o = vec4(mix(c, fadeTo, fade), 1.);
 }`;
 
-/** the part of the picture that stands still, put back with its depth, so that only people have to be painted again */
+/** what stands still and the people, each painted on their own, laid together by their depth */
 export const MERGE_FRAG = /* glsl */ `
-precision highp float; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; uniform sampler2D w0, w1, wd;
-void main(){ ivec2 c = ivec2(gl_FragCoord.xy); o0 = texelFetch(w0, c, 0); o1 = texelFetch(w1, c, 0); gl_FragDepth = texelFetch(wd, c, 0).r; }`;
+precision highp float; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; uniform sampler2D w0, w1, wd, f0, f1, fd;
+void main(){
+  ivec2 c = ivec2(gl_FragCoord.xy); float w = texelFetch(wd, c, 0).r, f = texelFetch(fd, c, 0).r; bool folk = f <= w && texelFetch(f0, c, 0).a > .5;
+  if (folk) { o0 = texelFetch(f0, c, 0); o1 = texelFetch(f1, c, 0); } else { o0 = texelFetch(w0, c, 0); o1 = texelFetch(w1, c, 0); } gl_FragDepth = folk ? f : w;
+}`;

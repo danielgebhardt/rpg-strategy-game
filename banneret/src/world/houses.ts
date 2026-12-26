@@ -1,5 +1,5 @@
 /** What people have built, and hills. */
-import { rng, type Rnd } from '../gfx/noise.ts';
+import { hash2, noise2, rng, type Rnd } from '../gfx/noise.ts';
 import { DZ } from '../gfx/stage.ts';
 import { Mesh, newId, type V3 } from '../gfx/mesh.ts';
 import type { Ramp } from '../gfx/palette.ts';
@@ -52,30 +52,52 @@ export function fort(m: Mesh, _rnd: Rnd, x: number, y: number, z: number) {
   m.face([[x + 0.01, y + 1.02, z - 0.1], [x + 0.01, y + 0.8, z - 0.1], [x + 0.3, y + 0.86, z - 0.1], [x + 0.24, y + 0.92, z - 0.1], [x + 0.3, y + 1, z - 0.1]], { ramp: 'teal', id, sway: 0.4 }, undefined, [-0.3, 0.5, 0.8]);
 }
 
-/** one peak: ridges and gullies run down from the tip, every side is flat, so light and shade meet along clean lines */
-function peak(m: Mesh, rnd: Rnd, x: number, y: number, z: number, R: number, H: number, id: number, ramp: Ramp, snow: boolean) {
-  const n = R > 0.4 ? 5 + Math.floor(rnd() * 2) : 4, seg = n * 2, a0 = rnd() * 6.283, T = [0, 0.3, 0.64, 1], lx = (rnd() - 0.5) * 0.16 * R, lz = (rnd() - 0.5) * 0.12 * R;
-  const wob = Array.from({ length: seg }, (_, i) => (i % 2 ? 0.72 + rnd() * 0.12 : 1.08 + rnd() * 0.22)), turn = Array.from({ length: seg }, () => (rnd() - 0.5) * 0.3);
-  const rings = T.map((t, k) => Array.from({ length: seg }, (_, i): V3 => {
-    const a = a0 + ((i + turn[i]!) / seg) * 6.283, w = 1 + (wob[i]! - 1) * (1 - t * 0.4), r = R * (1 - t) ** 1.15 * w;
-    return [x + lx * t + Math.cos(a) * r, y + H * t + (k === 1 || k === 2 ? (rnd() - 0.5) * 0.1 * H + (i % 2 ? -0.05 : 0.04) * H : 0), z + lz * t + Math.sin(a) * r];
-  }));
-  for (let k = 0; k < 3; k++) for (let i = 0; i < seg; i++) {
-    const j = (i + 1) % seg, a = rings[k]![i]!, b = rings[k]![j]!, c = rings[k + 1]![j]!, d = rings[k + 1]![i]!;
-    const pa = { ramp: snow && k === 2 ? 'snow' as const : ramp, pat: 'rock' as const, id, tone: k === 0 ? -0.15 : k === 2 ? 0.15 : 0 };
-    if (k === 2) m.face([b, a, d], pa); else if (i % 2) { m.face([b, a, d], pa); m.face([b, d, c], pa); } else { m.face([b, a, c], pa); m.face([a, d, c], pa); }
+/**
+ * Mountains are one range, not a crowd of cones: a surface over all their tiles that is as high as the highest peak around says, with ridges
+ * and gullies running down from every tip, cut into flat facets so that light and shade meet along clean lines.
+ */
+export function mountains(m: Mesh, g: Grid, land: Land, [M, L]: [number, number], ramp: Ramp = 'rockwarm', snow = false, tree?: (x: number, y: number, s: number) => void) {
+  const is = (x: number, y: number) => g.at(x, y) === '^', id = newId(), N = 5;
+  /** how far inside the range a place is, in tiles */
+  const inside = (x: number, y: number) => {
+    const tx = Math.floor(x), ty = Math.floor(y); if (!is(tx, ty)) return 0;
+    let d = 2; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (!is(tx + i, ty + j)) d = Math.min(d, Math.hypot(Math.max(tx + i - x, x - tx - i - 1, 0), Math.max(ty + j - y, y - ty - j - 1, 0)));
+    return d;
+  };
+  const CX = 1.8, CY = 1.4, tips = new Map<string, [number, number, number, number, number] | null>();
+  const tip = (i: number, j: number) => {
+    const k = `${i},${j}`; let t = tips.get(k);
+    if (t === undefined) { const r = rng(i * 7919 + j * 104729 + 31), x = (i + 0.5 + (j & 1) * 0.5 + (r() - 0.5) * 0.55) * CX, y = (j + 0.5 + (r() - 0.5) * 0.5) * CY, d = inside(x, y); t = d < 0.16 ? null : [x, y, (0.95 + r() * 0.6) * (0.5 + Math.min(1, d) * 0.95), 3 + Math.floor(r() * 2), r() * 6.283]; tips.set(k, t); }
+    return t;
+  };
+  const high = (x: number, y: number) => {
+    const e = inside(x, y) - noise2(x * 1.9, y * 1.9, 12) * 0.2; if (e <= 0) return -0.05;
+    const j0 = Math.floor(y / CY); let h = 0;
+    for (let j = j0 - 2; j <= j0 + 2; j++) { const i0 = Math.floor(x / CX - (j & 1) * 0.5); for (let i = i0 - 2; i <= i0 + 2; i++) {
+      const t = tip(i, j); if (!t) continue; const [px, py, H, n, ph] = t, dx = x - px, dy = (y - py) * 1.12, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) + d * 0.35;
+      const fold = Math.abs((((a + ph) / 6.283) * n * 2 + 64) % 2 - 1); h = Math.max(h, H - H ** 0.4 * d ** 0.8 * (1.02 + fold * 0.3) * 1.12);
+    } }
+    return Math.max(h, 0.06 + noise2(x * 2.2, y * 2.2, 9) * 0.12) * Math.min(1, e * 2.1) - 0.05;
+  };
+  const W = (g.w + 2 * M) * N, V = (g.h + 2 * L) * N, pts: V3[] = [], hs: number[] = [];
+  for (let j = 0; j <= V; j++) for (let i = 0; i <= W; i++) {
+    const x = i / N - M + (hash2(i, j, 3) - 0.5) * 0.06, y = j / N - L + (hash2(i, j, 4) - 0.5) * 0.06, near = is(Math.floor(x), Math.floor(y)), h = near ? high(x, y) : -0.06;
+    hs.push(h); pts.push([x, near ? land.height(x, y) + h : 0, y * DZ]); if (!near) pts[pts.length - 1]![1] = NaN;
   }
-}
-/** mountains: a few big peaks to a range, lower ones towards its edge, and boulders at the foot */
-export function mountains(m: Mesh, g: Grid, land: Land, [M, L]: [number, number], ramp: Ramp = 'rockwarm', snow = false) {
-  const is = (x: number, y: number) => g.at(x, y) === '^', id = newId();
-  const deep = (x: number, y: number) => { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (is(x + i, y + j)) n++; return n / 9; };
+  const low = (p: V3): V3 => (Number.isNaN(p[1]) ? [p[0], land.height(p[0], p[2] / DZ) - 0.06, p[2]] : p);
+  for (let j = 0; j < V; j++) for (let i = 0; i < W; i++) {
+    const q = [j * (W + 1) + i, j * (W + 1) + i + 1, (j + 1) * (W + 1) + i + 1, (j + 1) * (W + 1) + i], c = q.map((k) => pts[k]!); if (c.every((p) => Number.isNaN(p[1]))) continue;
+    const v = c.map(low), tri = (a: number, b: number, e: number) => {
+      const top = (hs[q[a]!]! + hs[q[b]!]! + hs[q[e]!]!) / 3, white = snow && top > 0.42 + hash2(i, j, 6) * 0.22;
+      m.face([v[a]!, v[b]!, v[e]!], { ramp: white ? 'snow' : ramp, pat: white ? 'none' : 'crag', id, tone: white ? -0.1 : -0.55 + Math.min(0.95, top * 0.75) });
+    };
+    // cut along the diagonal that follows the ridge
+    if (Math.abs(hs[q[0]!]! - hs[q[2]!]!) < Math.abs(hs[q[1]!]! - hs[q[3]!]!)) { tri(3, 2, 0); tri(2, 1, 0); } else { tri(3, 2, 1); tri(3, 1, 0); }
+  }
   for (let y = -L; y < g.h + L; y++) for (let x = -M; x < g.w + M; x++) if (is(x, y)) {
-    const rnd = rng(x * 131 + y * 7919 + 17), d = deep(x, y), big = (x + (y & 1)) % 2 === 0;
-    const put = (dx: number, dy: number, R: number, H: number) => peak(m, rnd, x + dx, land.height(x + dx, y + dy) - 0.06, (y + dy) * DZ, R, H, id, ramp, snow);
-    if (big) put(0.5 + (rnd() - 0.5) * 0.3, 0.42 + rnd() * 0.12, 0.62 + d * 0.42, 0.8 + d * 0.85 + rnd() * 0.3);
-    else put(0.5 + (rnd() - 0.5) * 0.24, 0.6 + rnd() * 0.12, 0.42 + d * 0.16, 0.42 + d * 0.3 + rnd() * 0.15);
-    if (!is(x, y + 1)) for (let i = 0; i < 3; i++) put(rnd(), 0.86 + rnd() * 0.18, 0.09 + rnd() * 0.08, 0.1 + rnd() * 0.09);
+    const rnd = rng(x * 131 + y * 7919 + 17), edge = !is(x, y + 1) || !is(x - 1, y) || !is(x + 1, y);
+    if (!is(x, y + 1)) for (let i = 0; i < 3; i++) { const px = x + rnd(), py = y + 0.95 + rnd() * 0.12, r = 0.05 + rnd() * 0.06; m.ball(px, land.height(px, py) + r * 0.35, py * DZ, r * 1.2, r, r, { ramp, pat: 'rock', id: 229 }, 6, 4); }
+    if (tree && edge && noise2(x * 0.7, y * 0.7, 88) > 0.45) for (let i = 0; i < 2; i++) { const px = x + 0.15 + rnd() * 0.7, py = y + 0.25 + rnd() * 0.65; if (high(px, py) < 0.5) tree(px, py, 0.42 + rnd() * 0.16); }
   }
 }
 

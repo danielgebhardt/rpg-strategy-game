@@ -9,7 +9,7 @@ export type V3 = [number, number, number];
 /** patterns a surface can have; the numbers are the ones the shader knows */
 export const PAT = {
   none: 0, ground: 1, leaf: 2, blade: 3, rock: 4, masonry: 5, planks: 6, tiles: 7, thatch: 8, bark: 9, needle: 10, flower: 11, cobble: 12, timber: 13,
-  water: 14, flag: 15, floor: 16, glow: 17, bush: 18, brick: 19, cloth: 20, mail: 21, face: 22, plate: 23, hair: 24, grain: 25, reed: 26, carpet: 27, wave: 28, feather: 29, scales: 30,
+  water: 14, flag: 15, floor: 16, glow: 17, bush: 18, brick: 19, cloth: 20, mail: 21, face: 22, plate: 23, hair: 24, grain: 25, reed: 26, carpet: 27, wave: 28, feather: 29, scales: 30, crag: 31,
 } as const;
 export type Pat = keyof typeof PAT;
 export type Paint = { ramp: Ramp; tone?: number; pat?: Pat; id?: number; sway?: number; bone?: number };

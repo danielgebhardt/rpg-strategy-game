@@ -65,6 +65,8 @@ export class Stage {
   private b1!: THREE.WebGLRenderTarget; private b2!: THREE.WebGLRenderTarget;
   /** what stands still, kept from frame to frame */
   private still!: THREE.WebGLRenderTarget;
+  /** the people, on their own: those behind a tree or a wall are drawn through it */
+  private crowd!: THREE.WebGLRenderTarget;
   private shadows: THREE.WebGLRenderTarget[]; private shadow2: THREE.WebGLRenderTarget;
   private sunCam = new THREE.OrthographicCamera();
   private tri: THREE.Mesh; private flat = new THREE.Scene(); private dummy = new THREE.OrthographicCamera();
@@ -93,7 +95,7 @@ export class Stage {
     const full = (frag: string, uniforms: Record<string, THREE.IUniform>) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
     const c = () => ({ value: new THREE.Vector3() });
     this.mLight = full(LIGHT_FRAG, {
-      ...this.u, g0: { value: null }, g1: { value: null }, gd: { value: null }, ramps: { value: rampTexture() }, rampRows: { value: RAMPS.length }, shadow: { value: this.shadows[0]!.depthTexture }, shadow2: { value: this.shadow2.depthTexture }, marks: { value: null }, res: { value: new THREE.Vector2() },
+      ...this.u, g0: { value: null }, g1: { value: null }, gd: { value: null }, h0: { value: null }, hd: { value: null }, ghosts: { value: 0 }, ramps: { value: rampTexture() }, rampRows: { value: RAMPS.length }, shadow: { value: this.shadows[0]!.depthTexture }, shadow2: { value: this.shadow2.depthTexture }, marks: { value: null }, res: { value: new THREE.Vector2() },
       skyOn: { value: 0 }, skyTop: c(), skyMid: c(), skyLow: c(), skyCloud: c(), skyClouds: { value: 0 }, stars: { value: 0 }, hillA: c(), hillB: c(), hillsOn: { value: 0 }, horizon: { value: 0 },
       sun: c(), sunTint: c(), shadeTint: c(), haze: c(), sunVP: { value: new THREE.Matrix4() }, sunVP2: { value: new THREE.Matrix4() }, shadowTexel: { value: 0 }, clouds: { value: 1 }, marksOn: { value: 0 }, gridOn: { value: 0 }, marksPulse: { value: 0 },
       lightPos: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, lightCol: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, lightN: { value: 0 },
@@ -102,7 +104,7 @@ export class Stage {
     this.mBright = full(BRIGHT_FRAG, { src: { value: null }, cut: { value: 0.86 } });
     this.mBlur = full(BLUR_FRAG, { src: { value: null }, dir: { value: new THREE.Vector2() } });
     this.mFinal = full(FINAL_FRAG, { src: { value: null }, bloom: { value: null }, res: { value: new THREE.Vector2() }, view: { value: new THREE.Vector2() }, shift: { value: new THREE.Vector2() }, zoom: { value: 3 }, bloomK: { value: 0.5 }, vignette: { value: 0.2 }, fade: { value: 0 }, fadeTo: c(), lift: c(), gain: c(), sat: { value: 1 } });
-    this.mMerge = full(MERGE_FRAG, { w0: { value: null }, w1: { value: null }, wd: { value: null } });
+    this.mMerge = full(MERGE_FRAG, { w0: { value: null }, w1: { value: null }, wd: { value: null }, f0: { value: null }, f1: { value: null }, fd: { value: null } });
     this.mMerge.depthTest = true; this.mMerge.depthWrite = true; this.mMerge.depthFunc = THREE.AlwaysDepth;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -135,11 +137,11 @@ export class Stage {
     if (w === this.w && h === this.h) return;
     this.w = w + (w & 1); this.h = h + (h & 1);
     this.stillKey = '';
-    for (const t of [this.g, this.still, this.lit, this.wet, this.b1, this.b2]) t?.dispose();
+    for (const t of [this.g, this.still, this.crowd, this.lit, this.wet, this.b1, this.b2]) t?.dispose();
     const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false } as const;
     const lin = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false } as const;
     const deep = () => new THREE.WebGLRenderTarget(this.w, this.h, { ...near, count: 2, depthTexture: new THREE.DepthTexture(this.w, this.h, THREE.UnsignedIntType) });
-    this.g = deep(); this.still = deep();
+    this.g = deep(); this.still = deep(); this.crowd = deep();
     this.lit = new THREE.WebGLRenderTarget(this.w, this.h, { ...near, depthBuffer: false });
     this.wet = new THREE.WebGLRenderTarget(this.w, this.h, { ...lin, depthBuffer: false });
     this.b1 = new THREE.WebGLRenderTarget(this.w >> 1, this.h >> 1, lin);
@@ -233,13 +235,15 @@ export class Stage {
       gl.setRenderTarget(this.still); gl.setClearColor(0x000000, 0); gl.clear(true, true, false);
       gl.render(this.world, this.cam);
     }
+    gl.setRenderTarget(this.crowd); gl.setClearColor(0x000000, 0); gl.clear(true, true, false);
+    gl.render(this.folk, this.cam);
     const M = this.mMerge.uniforms;
     M.w0!.value = this.still.textures[0]; M.w1!.value = this.still.textures[1]; M.wd!.value = this.still.depthTexture;
+    M.f0!.value = this.crowd.textures[0]; M.f1!.value = this.crowd.textures[1]; M.fd!.value = this.crowd.depthTexture;
     this.pass(this.mMerge, this.g);
-    gl.render(this.folk, this.cam);
 
     const L = this.mLight.uniforms;
-    L.g0!.value = this.g.textures[0]; L.g1!.value = this.g.textures[1]; L.gd!.value = this.g.depthTexture; (L.res!.value as THREE.Vector2).set(this.w, this.h);
+    L.g0!.value = this.g.textures[0]; L.g1!.value = this.g.textures[1]; L.gd!.value = this.g.depthTexture; L.h0!.value = this.crowd.textures[0]; L.hd!.value = this.crowd.depthTexture; L.ghosts!.value = this.pitch > 0.5 ? 1 : 0; (L.res!.value as THREE.Vector2).set(this.w, this.h);
     L.sunTint!.value = lin(m.sunTint); L.shadeTint!.value = lin(m.shadeTint); L.haze!.value = lin(m.haze); L.clouds!.value = m.clouds; L.marks!.value = this.marks; L.marksOn!.value = this.marks ? 1 : 0; L.gridOn!.value = this.grid;
     L.lightN!.value = Math.min(12, this.lamps.length);
     this.lamps.slice(0, 12).forEach((l, i) => {

@@ -16,7 +16,7 @@ export const GROUNDS: Record<string, { g: Ground; leaf: Ramp[]; pine: Ramp; rock
   snow: { g: { ground: 'snow', road: 'rockwarm', sand: 'snow', bank: 'rock', cliff: 'rock', floor: 'ice' }, leaf: ['leafblue'], pine: 'pine', rock: 'rock', snow: true, roof: 'slate', style: { wall: 'stone', top: 'stone', floor: 'stone', inside: false, cave: false, banner: 'slate' } },
   keep: { g: { ground: 'floor', road: 'floor', sand: 'sand', bank: 'stone', cliff: 'stone', floor: 'floor' }, leaf: ['leaf'], pine: 'pine', rock: 'rock', bare: true, roof: 'slate', style: { wall: 'stonewarm', top: 'black', floor: 'floorwarm', inside: true, cave: false, banner: 'violet' } },
   cave: { g: { ground: 'mud', road: 'rockwarm', sand: 'sand', bank: 'rock', cliff: 'rock', floor: 'mud' }, leaf: ['leaf'], pine: 'pine', rock: 'rock', bare: true, roof: 'slate', style: { wall: 'rockwarm', top: 'black', floor: 'mud', inside: true, cave: true, banner: 'teal' } },
-  tourney: { g: { ground: 'grass', road: 'dirt', sand: 'sand', bank: 'mud', cliff: 'rockwarm', floor: 'mud' }, leaf: ['autumn', 'leaf', 'leaf'], pine: 'pine', rock: 'rockwarm', roof: 'roofred', style: { wall: 'stonewarm', top: 'stonewarm', floor: 'stone', inside: false, cave: false, banner: 'orange' } },
+  tourney: { g: { ground: 'grass', road: 'dirt', sand: 'sand', bank: 'mud', cliff: 'rockwarm', floor: 'mud' }, leaf: ['autumn', 'leaf', 'leaf', 'leafblue', 'leaf'], pine: 'pine', rock: 'rockwarm', roof: 'roofred', style: { wall: 'stonewarm', top: 'stonewarm', floor: 'stone', inside: false, cave: false, banner: 'orange' } },
   dusk: { g: { ground: 'grassdry', road: 'dirt', sand: 'sand', bank: 'mud', cliff: 'rockwarm', floor: 'mud' }, leaf: ['autumn', 'autumn', 'leaf'], pine: 'pine', rock: 'rockwarm', roof: 'roofblue', style: { wall: 'stonewarm', top: 'stonewarm', floor: 'stone', inside: false, cave: false, banner: 'slate' } },
 };
 
@@ -49,12 +49,20 @@ export class Field {
         const put = (dx: number, dy: number) => [x + dx, up(x + dx, y + dy), (y + dy) * DZ] as const;
         const near = (s: string) => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([i, j]) => s.includes(g.at(x + i!, y + j!)));
         if (inside && !on) { P.wall(m, g, x, y, 0, S, rnd); continue; }
+        // around the lists: tents, pennants and open grass, and the wood only behind them
+        const far = Math.max(-x, x - g.w + 1, -y, y - g.h + 1);
+        if (!on && map.ground === 'tourney' && far <= 3) {
+          const r = rnd(); if (far === 2 && (x + y * 2) % 3 === 0 && r > 0.25) P.tent(m, ...put(0.5, 0.45), (['crimson', 'blue', 'green', 'violet'] as const)[Math.floor(r * 40) % 4]!, 0.95); else if (far === 1 && (x + y) % 4 === 0) P.pennant(m, ...put(0.5, 0.5), (['crimson', 'yellow', 'blue'] as const)[Math.floor(r * 30) % 3]!); else if (far === 3 && r > 0.55) wood(...put(0.4 + rnd() * 0.2, 0.4 + rnd() * 0.3), 0.85, false);
+          if (far < 3 || r < 0.55) for (let q = 0; q < 4; q++) { const px = x + rnd(), py = y + rnd(); if (noise2(px * 1.1, py * 1.1, 77) > 0.5) tuft(m, px, up(px, py), py * DZ, k.g.ground, 0.85 + rnd() * 0.5); }
+          continue;
+        }
         if (c === 'f' || (!on && ((c === '.' && noise2(x * 0.5, y * 0.5, 3) > 0.62) || 'ek'.includes(c)))) {
-          const pines = noise2(x * 0.23 + 9, y * 0.23, 21) > 0.56;
+          const pines = noise2(x * 0.23 + 9, y * 0.23, 21) + (rnd() - 0.5) * 0.22 > 0.56;
           for (const [dx, dy, s] of [[0.3 + rnd() * 0.08, 0.34, 0.86], [0.76, 0.52 + rnd() * 0.08, 0.76], [0.36 + rnd() * 0.1, 0.86, 0.68]] as const) wood(...put(dx, dy), s * (0.92 + rnd() * 0.16), pines);
         } else if (c === 'F') {
           for (const [dx, dy, s] of [[0.18, 0.22, 0.85], [0.7, 0.3, 0.95], [0.3, 0.66, 0.9], [0.84, 0.76, 0.85]] as const) wood(...put(dx + rnd() * 0.06, dy + rnd() * 0.06), s * (0.92 + rnd() * 0.16), rnd() > 0.5);
         } else if (c === '=' || c === '|') B.bridge(m, x, y, c === '=', g);
+        if (!on && 'cC'.includes(c)) P.castle(m, g, x, y, up(x + 0.5, y + 0.5), S, false);
         if (on) {
           if (c === 'H') B.house(m, rnd, ...put(0.5, 0.56), this.smoke, k.snow ? 'slate' : undefined, k.snow);
           else if (c === 'T') B.fort(m, rnd, ...put(0.5, 0.5));
@@ -87,9 +95,9 @@ export class Field {
           if (c === '.' && rnd() > 0.93) bush(m, rnd, ...put(0.2 + rnd() * 0.6, 0.15), 0.6, k.snow ? 'snow' : k.leaf[0]);
         }
         if (c === '~' && !k.bare && !k.snow && near('.fs')) for (let q = 0; q < 10; q++) { const px = x + rnd(), py = y + rnd(), w = land.wet(px, py); if (w > 0.4 && w < 0.56 && noise2(px * 1.3, py * 1.3, 31) > 0.5) reeds(m, px, up(px, py), py * DZ, 0.8 + rnd() * 0.4); }
-        if (c === 'w') for (let q = 0; q < 5; q++) { const px = x + 0.15 + rnd() * 0.7, py = y + (q + 0.5) / 5; m.ball(px, -0.17, py * DZ, 0.11 + rnd() * 0.07, 0.07, 0.1 + rnd() * 0.05, { ramp: k.rock, pat: 'rock', id: 229 }, 7, 4); }
+        if (c === 'w') for (let q = 0; q < 4; q++) { const px = x + 0.3 + (q % 2) * 0.32 + (rnd() - 0.5) * 0.14, py = y + (q + 0.5) / 4; m.ball(px, -0.17, py * DZ, 0.19 + rnd() * 0.06, 0.09, 0.17 + rnd() * 0.04, { ramp: k.rock, pat: 'rock', id: 229 }, 7, 4); }
       }
-    if (!inside) B.mountains(m, g, land, [M, L], k.rock, k.snow);
+    if (!inside) B.mountains(m, g, land, [M, L], k.rock, k.snow, (x, y, s) => pine(m, rnd, x, up(x, y) + 0.05, y * DZ, s, k.pine, k.snow));
     return m.build();
   }
   /** sails turn with the wind */
