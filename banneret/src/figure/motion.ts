@@ -163,4 +163,23 @@ export const idle = (style: string, t: number): Pose => {
   const S = STAND[style]!, b = Math.sin(t * 2.4) * 0.5 + 0.5, k = b * b * (3 - 2 * b);
   return pose({ hip: [S.hip[0], S.hip[1] - 0.007 * k, S.hip[2]], bend: S.bend + 0.02 * k, rh: [S.rh[0], S.rh[1] - 0.035 * k, S.rh[2]], lh: [S.lh[0], S.lh[1] - 0.035 * k, S.lh[2]], head: [S.head[0], S.head[1] - 0.02 * k, S.head[2]] }, S);
 };
+
+// ---- on the map: small, seen from the front, everything held so that it can be recognized
+const ease: Partial<Pose> = { lf: [0.03, 0, 0.03, 0, 0.35], rf: [-0.03, 0, 0.0, 0, -0.35], turn: 0, lean: 0.03 };
+export const POST: Record<string, Pose> = {
+  sword: pose({ ...ease, rh: [-0.85, -0.55, 0.3], dir: [-0.7, 0.75, 0.25], edge: [-0.7, -0.6, 0.2], lh: [0.6, -0.7, 0.15] }), rapier: pose({ ...ease, rh: [-0.8, -0.5, 0.35], dir: [-0.55, 0.9, 0.3], edge: [-0.8, -0.4, 0.2], lh: [0.6, -0.65, -0.1] }), great: pose({ ...ease, rh: [-0.5, -0.5, 0.5], dir: [-0.6, 0.9, -0.2], edge: [-0.8, -0.4, 0], lh: [0.5, -0.7, 0.2] }),
+  lance: pose({ ...ease, rh: [-0.95, -0.45, 0.35], dir: [-0.16, 1, 0.05], lh: [0.55, -0.75, 0.15] }), lanceShield: pose({ ...ease, rh: [-0.95, -0.45, 0.35], dir: [-0.16, 1, 0.05], lh: [0.6, -0.6, 0.55] }),
+  axe: pose({ ...ease, rh: [-0.85, -0.45, 0.35], dir: [-0.45, 1, -0.05], edge: [-1, -0.3, 0.2], lh: [0.6, -0.7, 0.15] }), axeOne: pose({ ...ease, rh: [-0.85, -0.45, 0.35], dir: [-0.45, 1, -0.05], edge: [-1, -0.3, 0.2], lh: [0.6, -0.6, 0.35] }),
+  bow: pose({ ...ease, rh: [-0.6, -0.7, 0.15], dir: [0.3, 1, 0.1], edge: [0.95, -0.2, 0.3], lh: [0.85, -0.45, 0.35] }), tome: pose({ ...ease, rh: [-0.3, -0.35, 0.75], dir: [0, 1, 0.3], edge: [0, 0, 1], lh: [0.4, -0.35, 0.7], head: [0, -0.08, 0] }), staff: pose({ ...ease, rh: [-0.85, -0.45, 0.35], dir: [-0.14, 1, 0.05], lh: [0.35, -0.6, 0.45] }), none: pose({ ...ease, rh: [-0.6, -0.7, 0.15], lh: [0.6, -0.7, 0.15] }),
+};
+/** waiting on the map: a clear little bounce; `keen` when it has been picked */
+export const wait = (style: string, t: number, keen: boolean): Pose => {
+  const S = POST[style]!, a = (t * (keen ? 1.9 : 1.05)) % 1, k = Math.max(0, Math.sin(a * Math.PI * 2)), d = keen ? 1.7 : 1;
+  return pose({ hip: [0, -0.022 * k * d, 0], bend: S.bend + 0.03 * k * d, rh: [S.rh[0], S.rh[1] - 0.07 * k + (keen ? 0.12 : 0), S.rh[2]], lh: [S.lh[0], S.lh[1] - 0.07 * k, S.lh[2]], head: [S.head[0], S.head[1] - 0.05 * k + (keen ? 0.04 : 0), S.head[2]] }, S);
+};
+/** walking on the map; `p` counts steps in pairs */
+export const march = (style: string, p: number): Pose => {
+  const S = POST[style]!, a = p * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), b = Math.abs(Math.sin(a));
+  return pose({ hip: [0, -0.01 + b * 0.03, 0.01], lean: 0.17, twist: s * 0.22, lf: [0, Math.max(0, c) * 0.085, s * 0.13, -s * 0.5, 0.1], rf: [0, Math.max(0, -c) * 0.085, -s * 0.13, s * 0.5, -0.1], rh: [S.rh[0], S.rh[1] + 0.03 * b, S.rh[2] + s * 0.12], lh: [S.lh[0], S.lh[1], S.lh[2] - s * 0.35], head: [0, -0.06, 0] }, S);
+};
 void REST;

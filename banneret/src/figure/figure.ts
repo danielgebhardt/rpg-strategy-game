@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Stage } from '../gfx/stage.ts';
 import { body, toolMesh, type Look } from './body.ts';
 import type { Tool, ToolLook } from './parts.ts';
+import { astride, BIG, joints, LITTLE, ride, type Gait } from './beast.ts';
 import { BONES, REST, Rig, type Chain, type Pose } from './rig.ts';
 
 type Shape = { geo: THREE.BufferGeometry; chains: Chain[]; build: Rig['b'] };
@@ -43,6 +44,9 @@ export class Figure {
     m.frustumCulled = false; m.userData.shadow = this.paint.shadow; this.root.add(m);
     return m;
   }
+  /** how the mount moves; `beat` counts strides and wing beats on */
+  gait: Gait = { phase: 0, run: 0, rear: 0, flap: 0, wings: 0, breath: 0 };
+  private joint: Record<number, [number, number, number]> | null = null;
   kind: Tool = 'none';
   hold(kind: Tool, L: ToolLook = {}) {
     if (this.tool) this.root.remove(this.tool);
@@ -56,8 +60,11 @@ export class Figure {
   /** takes up its pose; `dt` lets cape and hair swing */
   update(dt: number) {
     const u = this.paint.main.uniforms, rig = this.rig;
+    if (this.flash > 0 && dt > 0) { this.flash -= dt; u.kindBase!.value = this.flash > 0 ? 6 : 3; }
     const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -this.tip).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw));
-    rig.solve(this.pose);
+    const M = this.look.mount;
+    if (M) { this.joint ??= joints(M.kind, this.small ? LITTLE : BIG); ride(rig, M.kind, this.small ? LITTLE : BIG, this.joint, this.gait); }
+    rig.solve(M ? astride(this.pose, this.small) : this.pose);
     const move = Number.isNaN(this.was.x) ? new THREE.Vector3() : this.at.clone().sub(this.was).divideScalar(Math.max(dt, 1e-3) * this.size);
     this.was.copy(this.at);
     if (this.flip) move.x *= -1;
@@ -72,6 +79,12 @@ export class Figure {
   model = new THREE.Matrix4();
   /** where a point of the held weapon is in the world */
   tip3(y: number, z = 0) { const i = 26; return new THREE.Vector3(0, y, z).applyQuaternion(this.rig.rot[i]!).add(this.rig.pos[i]!).applyMatrix4(this.model); }
+  /** looks at a moment in between without letting time pass: `f` sees the figure posed as it is set now */
+  peek<T>(f: () => T): T { const w = this.was.clone(); this.update(0); const r = f(); this.was.copy(w); return r; }
+  /** goes white for so long: it has been hit */
+  flash = 0;
+  /** has done its deed this turn: grey until the next */
+  set tired(v: boolean) { this.paint.main.uniforms.kindBase!.value = v ? 5 : 3; }
   set visible(v: boolean) { this.root.visible = v; }
   remove() { this.root.removeFromParent(); this.paint.main.dispose(); this.paint.shadow.dispose(); }
 }

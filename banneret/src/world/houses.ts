@@ -6,7 +6,7 @@ import type { Ramp } from '../gfx/palette.ts';
 import type { Grid, Land } from './land.ts';
 
 /** a roof with two slopes: ridge along x, eaves in front and behind */
-function gable(m: Mesh, x: number, y: number, z: number, w: number, d: number, rise: number, ramp: Ramp, id: number, o: { over?: number; thick?: number; pat?: 'tiles' | 'thatch' } = {}) {
+export function gable(m: Mesh, x: number, y: number, z: number, w: number, d: number, rise: number, ramp: Ramp, id: number, o: { over?: number; thick?: number; pat?: 'tiles' | 'thatch' } = {}) {
   const ov = o.over ?? 0.09, t = o.thick ?? 0.05, a = w / 2 + ov, b = d / 2 + ov, dy = (rise * ov) / (d / 2), pa = { ramp, pat: o.pat ?? 'tiles', id } as const, edge = { ramp, tone: -0.8, id };
   const L = Math.hypot(b, rise + dy);
   for (const s of [1, -1] as const) {
@@ -20,7 +20,7 @@ function gable(m: Mesh, x: number, y: number, z: number, w: number, d: number, r
   m.box(x, y + rise + t * 0.5, z, 2 * a, t * 1.1, 0.07, { ramp, tone: 0.5, id });
 }
 
-export function house(m: Mesh, rnd: Rnd, x: number, y: number, z: number, smoke: [number, number, number][], roof: Ramp = rnd() > 0.5 ? 'roofred' : 'roofblue') {
+export function house(m: Mesh, rnd: Rnd, x: number, y: number, z: number, smoke: [number, number, number][], roof: Ramp = rnd() > 0.5 ? 'roofred' : 'roofblue', _snow = false) {
   const id = newId(), w = 0.8, d = 0.56, h = 0.56;
   m.box(x, y - 0.05, z, w + 0.06, 0.13, d + 0.06, { ramp: 'stone', pat: 'masonry', id });
   m.box(x, y + 0.08, z, w, h, d, { ramp: 'plaster', id }, { noTop: true });
@@ -66,17 +66,16 @@ function peak(m: Mesh, rnd: Rnd, x: number, y: number, z: number, R: number, H: 
     if (k === 2) m.face([b, a, d], pa); else if (i % 2) { m.face([b, a, d], pa); m.face([b, d, c], pa); } else { m.face([b, a, c], pa); m.face([a, d, c], pa); }
   }
 }
-/** mountains: a peak or two on every such tile, higher in the middle of a range, with boulders at the foot */
-export function mountains(m: Mesh, g: Grid, land: Land, M: number, ramp: Ramp = 'rockwarm', snow = false) {
-  const is = (x: number, y: number) => g.at(x, y) === '^';
-  const id = newId();
-  for (let y = -M; y < g.h + M; y++) for (let x = -M; x < g.w + M; x++) if (is(x, y)) {
-    const rnd = rng(x * 131 + y * 7919 + 17), deep = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([i, j]) => is(x + i!, y + j!)).length;
+/** mountains: a few big peaks to a range, lower ones towards its edge, and boulders at the foot */
+export function mountains(m: Mesh, g: Grid, land: Land, [M, L]: [number, number], ramp: Ramp = 'rockwarm', snow = false) {
+  const is = (x: number, y: number) => g.at(x, y) === '^', id = newId();
+  const deep = (x: number, y: number) => { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (is(x + i, y + j)) n++; return n / 9; };
+  for (let y = -L; y < g.h + L; y++) for (let x = -M; x < g.w + M; x++) if (is(x, y)) {
+    const rnd = rng(x * 131 + y * 7919 + 17), d = deep(x, y), big = (x + (y & 1)) % 2 === 0;
     const put = (dx: number, dy: number, R: number, H: number) => peak(m, rnd, x + dx, land.height(x + dx, y + dy) - 0.06, (y + dy) * DZ, R, H, id, ramp, snow);
-    put(0.44 + rnd() * 0.14, 0.42 + rnd() * 0.1, 0.6 + deep * 0.03, 0.95 + deep * 0.11 + rnd() * 0.25);
-    put(0.12 + rnd() * 0.12, 0.74 + rnd() * 0.12, 0.3 + rnd() * 0.08, 0.36 + rnd() * 0.25);
-    put(0.78 + rnd() * 0.14, 0.7 + rnd() * 0.14, 0.34 + rnd() * 0.08, 0.42 + rnd() * 0.3);
-    for (let i = 0; i < 3; i++) put(rnd(), 0.84 + rnd() * 0.2, 0.09 + rnd() * 0.07, 0.1 + rnd() * 0.08);
+    if (big) put(0.5 + (rnd() - 0.5) * 0.3, 0.42 + rnd() * 0.12, 0.62 + d * 0.42, 0.8 + d * 0.85 + rnd() * 0.3);
+    else put(0.5 + (rnd() - 0.5) * 0.24, 0.6 + rnd() * 0.12, 0.42 + d * 0.16, 0.42 + d * 0.3 + rnd() * 0.15);
+    if (!is(x, y + 1)) for (let i = 0; i < 3; i++) put(rnd(), 0.86 + rnd() * 0.18, 0.09 + rnd() * 0.08, 0.1 + rnd() * 0.09);
   }
 }
 

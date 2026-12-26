@@ -211,19 +211,45 @@ void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.
 export const LIGHT_FRAG = /* glsl */ `
 ${COMMON}
 in vec2 vUv; out vec4 o;
-uniform sampler2D g0, g1, gd, ramps, shadow, marks, splat;
-uniform vec2 res, mapSize; uniform float DZ, rampRows, near, far, time;
+uniform sampler2D g0, g1, gd, ramps, shadow, shadow2, marks, splat;
+uniform vec2 res, mapSize; uniform float DZ, rampRows, near, far, time, ppt;
 uniform vec3 camPos, camRight, camUp, camFwd, sun, sunTint, shadeTint, haze; uniform vec2 halfSize;
-uniform mat4 sunVP; uniform float shadowTexel, clouds, marksOn, gridOn, marksPulse;
+uniform mat4 sunVP, sunVP2; uniform float shadowTexel, clouds, marksOn, gridOn, marksPulse;
+uniform float skyOn, skyClouds, stars; uniform vec3 skyTop, skyMid, skyLow, skyCloud, hillA, hillB; uniform float hillsOn, horizon;
 uniform vec4 lightPos[12]; uniform vec3 lightCol[12]; uniform int lightN;
 vec3 where(vec2 uv, float d){ return camPos + camRight * (uv.x * 2. - 1.) * halfSize.x + camUp * (uv.y * 2. - 1.) * halfSize.y + camFwd * mix(near, far, d); }
 vec3 pick(float r, float t){ return texelFetch(ramps, ivec2(int(clamp(floor(t + .5), 0., 5.)), int(r)), 0).rgb; }
+/** the sky in flat bands that meet in a scatter of texels, with clouds of three tones */
+vec3 heaven(vec3 p){
+  float y0 = p.y - horizon; vec2 q = floor(vec2(p.x, y0) * ppt + .01); float h = clamp(y0 / 5.6, 0., 1.);
+  float b = h * 11. + (h21(q) - .5) * .55; b = floor(b) / 11.;
+  vec3 s = b < .42 ? mix(skyLow, skyMid, b / .42) : mix(skyMid, skyTop, (b - .42) / .58);
+  if (stars > 0.) { vec2 g = floor(q / 13.); vec2 w = floor(h22(g + 4.) * 13.); if (h21(g) < .2 * stars * smoothstep(.15, .6, h) && q == g * 13. + w) s = mix(s, vec3(1.), .5 + .5 * sin(time * 2. + h21(g + 9.) * 40.)); }
+  if (skyClouds > 0.) {
+    // heaps of cloud: flat below, round above, lit from the upper left
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i), w = 5.2 - fi * 1.3, base = 1.05 + fi * 1.25; float x = p.x * (1.) + time * (.05 - fi * .012) + fi * 7.3; float cell = floor(x / w); float r = h11(cell * 3.7 + fi * 19.); if (r > .35 + skyClouds * .45) continue;
+      vec2 c = vec2((cell + .5) * w + (r - .2) * w * .5, base + (h11(cell + 40. + fi) - .5) * .7); vec2 d = floor((vec2(x, y0) - c) * ppt) / ppt; float big = (.62 + h11(cell + 9.) * .5) * (1. - fi * .16);
+      float hit = 0., lit = 0.; for (int k = 0; k < 6; k++) { float fk = float(k); vec2 o = vec2((fk - 2.5) * .34, .16 + .26 * sin(fk * 1.25 + r * 9.) * step(.5, fk) * step(fk, 4.5)) * big; float rad = (.24 + .17 * h11(cell * 5. + fk)) * big * (fk < .5 || fk > 4.5 ? .7 : 1.); vec2 e = d - o; e.x *= .8; float l = length(e) + (vn(d * 11. + fi) - .5) * .05; if (l < rad && d.y > -.02 + (vn(vec2(x * 6., 3.)) - .5) * .06) { hit = 1.; lit = max(lit, dot(normalize(e + .0001), vec2(-.55, .83)) * l / rad); } }
+      if (hit > 0.) s = lit > .5 ? mix(skyCloud, vec3(1.), .35) : lit > .12 ? skyCloud : d.y < .14 * big ? mix(skyCloud, skyMid, .5) : mix(skyCloud, skyMid, .26);
+    }
+  }
+  if (hillsOn > 0.) {
+    float x = floor(p.x * ppt) / ppt; float a = .62 + fbm(vec2(x * .33 + 3., 1.)) * 1.15 - abs(fract(x * .21 + .3) - .5) * .5, n = .16 + fbm(vec2(x * .62 + 11., 7.)) * .74;
+    // two ranges of hills in haze, lighter towards their feet, and a line of far woods in front
+    if (y0 < a) { float k = clamp((a - y0) / .9, 0., 1.); s = mix(hillB, skyLow, floor(k * 3.99 + (h21(q) - .5) * .3) * .09); }
+    if (y0 < n) { float k = clamp((n - y0) / .6, 0., 1.); s = mix(hillA, hillB, .3 + floor(k * 2.99 + (h21(q + 5.) - .5) * .3) * .14); }
+    float w = .2 + fbm(vec2(x * .8 + 31., 2.)) * .2 + (1. - abs(fract(x * 4.3 + vn(vec2(x * 2., 8.)) * .6) - .5) * 2.) * .11 * (.5 + h11(floor(x * 4.3)));
+    if (y0 < w) s = mix(hillA, vec3(.02, .06, .1), .12);
+  }
+  return s;
+}
 void main(){
   ivec2 c = ivec2(gl_FragCoord.xy);
   vec4 a = texelFetch(g0, c, 0); float d = texelFetch(gd, c, 0).r;
-  if (a.a < .5) { o = vec4(haze, 0.); return; }
+  if (a.a < .5) { if (skyOn > .5) { vec3 e = where(vUv, .5); float k = (-5. * DZ - e.z) / camFwd.z; o = vec4(heaven(e + camFwd * k), 0.); return; } o = vec4(haze, 0.); return; }
   vec4 b = texelFetch(g1, c, 0);
-  float r = floor(a.r * 255. + .5), tone = a.g * 8. - 4., kind = floor(a.b * 16.); vec3 n = normalize(b.xyz * 2. - 1.); float id = floor(b.a * 255. + .5);
+  float r = floor(a.r * 255. + .5), tone = a.g * 8. - 4., kind = floor(a.b * 16.); bool tired = kind == 5., white = kind == 6.; if (tired || white) kind = 3.; vec3 n = normalize(b.xyz * 2. - 1.); float id = floor(b.a * 255. + .5);
   tone = floor(tone * 32. + .5) / 32.;
   vec3 p = where(vUv, d);
   float span = (far - near);
@@ -232,7 +258,7 @@ void main(){
   ivec2 off[4]; off[0] = ivec2(1, 0); off[1] = ivec2(-1, 0); off[2] = ivec2(0, 1); off[3] = ivec2(0, -1);
   for (int i = 0; i < 4; i++) {
     ivec2 q = clamp(c + off[i], ivec2(0), ivec2(res) - 1);
-    vec4 qa = texelFetch(g0, q, 0); float qd = texelFetch(gd, q, 0).r; float qk = floor(qa.b * 16.), qid = floor(texelFetch(g1, q, 0).a * 255. + .5);
+    vec4 qa = texelFetch(g0, q, 0); float qd = texelFetch(gd, q, 0).r; float qk = floor(qa.b * 16.); if (qk >= 5.) qk = 3.; float qid = floor(texelFetch(g1, q, 0).a * 255. + .5);
     float gap = (qd - mine) * span;
     if (qk == 3. && gap < -.02 && (kind != 3. || qid != id)) { vec3 k = pick(floor(qa.r * 255. + .5), 0.); o = vec4(k * mix(vec3(1.), sunTint, .5), 1.); return; }
     if (kind == 2. && gap > .22) dark = max(dark, i == 2 ? 0. : (i == 3 ? 1. : .7));
@@ -244,8 +270,9 @@ void main(){
   float ndl = dot(n, sun);
   float lit = ndl > 0. ? 1. : 0.;
   if (lit > 0.) {
-    vec4 s = sunVP * vec4(p + n * .035 + sun * .03, 1.); vec3 u = s.xyz * .5 + .5;
+    vec4 at = vec4(p + n * .035 + sun * .03, 1.); vec3 u = (sunVP * at).xyz * .5 + .5, v = (sunVP2 * at).xyz * .5 + .5;
     if (all(greaterThan(u.xy, vec2(0.))) && all(lessThan(u.xy, vec2(1.)))) { float sd = textureLod(shadow, u.xy, 0.).r; if (sd < u.z - .0012) lit = 0.; }
+    if (all(greaterThan(v.xy, vec2(0.))) && all(lessThan(v.xy, vec2(1.)))) { float sd = textureLod(shadow2, v.xy, 0.).r; if (sd < v.z - (kind == 3. ? .0022 : .0012)) lit = 0.; }
   }
   float t = lit > 0. ? 1.9 + 1.9 * ndl : 1.45 + .65 * (n.y * .5 + .5) + .25 * n.z;
   float occ = texture(splat, vec2(p.x, p.z / DZ) / mapSize).a;
@@ -260,11 +287,13 @@ void main(){
   vec3 col = pick(r, t);
   if (lit > 0.) col *= sunTint; else col *= shadeTint;
   if (kind == 4.) col = pick(r, t);
+  if (tired) col = mix(vec3(dot(col, vec3(.3, .55, .15))), col, .28) * .78;
+  if (white) col = mix(col, vec3(1., .96, .9), .82);
   if (clouds > 0. && kind != 4.) {
     vec2 w = floor(vec2(p.x, p.z / DZ - p.y) * 16.) / 16.; float k = fbm(w * .16 + vec2(time * .035, time * .012));
     float s = smoothstep(.52, .6, k); s = floor(s * 3. + .5) / 3.; col *= mix(vec3(1.), vec3(.80, .86, .97), s * clouds);
   }
-  col += col * glow * 1.6 + glow * .10;
+  col += col * min(glow, vec3(1.1)) * .85 + glow * .035 * step(.12, max(col.r, max(col.g, col.b)));
   // where units can go, drawn into the ground itself
   if (marksOn > 0. && kind <= 1.) {
     vec2 q = vec2(p.x, p.z / DZ); vec2 tile = floor(q); vec4 m = texelFetch(marks, ivec2(tile), 0);
@@ -289,7 +318,7 @@ vec3 where(vec2 uv, float d){ return camPos + camRight * (uv.x * 2. - 1.) * half
 void main(){
   ivec2 c = ivec2(gl_FragCoord.xy); vec4 col = texelFetch(lit, c, 0); float d = texelFetch(gd, c, 0).r;
   vec3 p = where(vUv, d);
-  if (waterOn < .5 || p.y >= waterY) { o = vec4(col.rgb, 1.); return; }
+  if (waterOn < .5 || p.y >= waterY || texelFetch(g0, c, 0).a < .5) { o = vec4(col.rgb, 1.); return; }
   float back = (waterY - p.y) / camFwd.y; vec3 s = p + camFwd * back;     // where the eye meets the surface
   float deep = waterY - p.y;
   vec2 q = vec2(s.x, s.z / DZ); vec2 px = floor(q * 32. + .01);
@@ -349,3 +378,8 @@ void main(){
   vec2 v = vUv - .5; c *= 1. - vignette * smoothstep(.28, .85, dot(v, v) * 2.);
   o = vec4(mix(c, fadeTo, fade), 1.);
 }`;
+
+/** the part of the picture that stands still, put back with its depth, so that only people have to be painted again */
+export const MERGE_FRAG = /* glsl */ `
+precision highp float; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; uniform sampler2D w0, w1, wd;
+void main(){ ivec2 c = ivec2(gl_FragCoord.xy); o0 = texelFetch(w0, c, 0); o1 = texelFetch(w1, c, 0); gl_FragDepth = texelFetch(wd, c, 0).r; }`;

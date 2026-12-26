@@ -11,7 +11,12 @@
     "build": "tsc --noEmit -p . && vite build",
     "test": "vitest run"
   },
-  "dependencies": { "three": "0.188.0" },
+  "dependencies": {
+    "@fontsource/alegreya": "6.0.0",
+    "@fontsource/alegreya-sans": "6.0.0",
+    "@fontsource/grenze-gotisch": "6.0.0",
+    "three": "0.188.0"
+  },
   "devDependencies": {
     "@types/node": "26.6.12",
     "@types/three": "0.188.0",

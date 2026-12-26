@@ -1,0 +1,158 @@
+/** What stands on special tiles: villages, castles, walls, doors, chests, thrones, fences, a mill. */
+import type { Rnd } from '../gfx/noise.ts';
+import { DZ, type Lamp } from '../gfx/stage.ts';
+import { Mesh, newId, type Paint, type V3 } from '../gfx/mesh.ts';
+import type { Ramp } from '../gfx/palette.ts';
+import type { Grid } from './land.ts';
+import { gable } from './houses.ts';
+
+type Smoke = [number, number, number][];
+const D = DZ; // how deep a tile is
+/** little teeth along the top of a wall */
+const teeth = (m: Mesh, x0: number, x1: number, y: number, z: number, ramp: Ramp, id: number, n: number) => { const w = (x1 - x0) / n; for (let i = 0; i < n; i++) m.box(x0 + (i + 0.5) * w, y, z, w * 0.6, 0.1, 0.09, { ramp, tone: 0.35, id }); };
+const cone = (m: Mesh, x: number, y: number, z: number, r: number, h: number, ramp: Ramp, id: number) => m.lathe(x, y, z, [[r * 1.18, -0.03], [r * 1.18, 0], [0.01, h]], { ramp, pat: 'tiles', id }, { seg: 12, cap: false });
+const flag = (m: Mesh, x: number, y: number, z: number, ramp: Ramp, id: number, k = 1) => { m.tube([[x, y, z], [x, y + 0.42 * k, z]], [0.014, 0.01], { ramp: 'wood', id }, { seg: 5 }); m.face([[x, y + 0.4 * k, z], [x, y + 0.2 * k, z], [x + 0.14 * k, y + 0.23 * k, z], [x + 0.28 * k, y + 0.21 * k, z], [x + 0.22 * k, y + 0.3 * k, z], [x + 0.28 * k, y + 0.39 * k, z], [x + 0.14 * k, y + 0.37 * k, z]], { ramp, id, sway: 0.5 }, undefined, [-0.3, 0.5, 0.8]); };
+
+/** a cottage of any size, front to the viewer */
+function cottage(m: Mesh, x: number, y: number, z: number, w: number, d: number, h: number, roof: Ramp, o: { door?: boolean; thatch?: boolean; lit?: boolean; id?: number } = {}) {
+  const id = o.id ?? newId(), rise = d * 0.62;
+  m.box(x, y - 0.05, z, w + 0.04, 0.1, d + 0.04, { ramp: 'stone', pat: 'masonry', id }); m.box(x, y + 0.05, z, w, h, d, { ramp: 'plaster', id }, { noTop: true });
+  for (const s of [1, -1] as const) m.face(s > 0 ? [[x + w / 2, y + 0.05 + h, z + d / 2], [x + w / 2, y + 0.05 + h, z - d / 2], [x + w / 2, y + 0.05 + h + rise, z]] : [[x - w / 2, y + 0.05 + h, z - d / 2], [x - w / 2, y + 0.05 + h, z + d / 2], [x - w / 2, y + 0.05 + h + rise, z]], { ramp: 'plaster', id });
+  const beam = (bx: number, by: number, bw: number, bh: number) => m.box(bx, by, z + d / 2, bw, bh, 0.03, { ramp: 'timber', id });
+  beam(x - w / 2 + 0.02, y + 0.05, 0.04, h); beam(x + w / 2 - 0.02, y + 0.05, 0.04, h); beam(x, y + h, w, 0.045);
+  if (o.door !== false) m.box(x - w * 0.18, y, z + d / 2 + 0.01, 0.13, 0.27, 0.03, { ramp: 'wood', tone: -0.7, id });
+  m.box(x + w * 0.2, y + 0.18, z + d / 2 + 0.005, 0.1, 0.1, 0.03, { ramp: 'glow', pat: 'glow', tone: -0.9, id });
+  gable(m, x, y + 0.05 + h, z, w, d, rise, roof, id, { over: 0.07, thick: 0.045, pat: o.thatch ? 'thatch' : 'tiles' });
+}
+
+/** a village: two tiles wide and two deep, with a gate at the lower right tile (`V`); `x`, `z` = its upper left corner */
+export function village(m: Mesh, _rnd: Rnd, x: number, y: number, z: number, smoke: Smoke, burnt = false) {
+  const id = newId(), W: Paint = { ramp: 'stonewarm', pat: 'masonry', id }, zf = z + 2 * D - 0.2, h = 0.3, r = (a: Ramp): Ramp => (burnt ? 'black' : a);
+  // houses, back to front
+  cottage(m, x + 0.55, y, z + 0.52, 0.62, 0.5, 0.36, r('roofblue')); cottage(m, x + 1.4, y, z + 0.44, 0.7, 0.52, 0.42, r('roofred')); cottage(m, x + 0.42, y, z + 1.3, 0.56, 0.46, 0.32, r('roofred')); cottage(m, x + 1.02, y, z + 1.12, 0.46, 0.42, 0.3, r('thatch'), { thatch: true }); cottage(m, x + 1.62, y, z + 1.24, 0.5, 0.44, 0.34, r('roofblue'));
+  // a chapel tower in the middle
+  const tid = newId(); m.box(x + 0.98, y, z + 0.62, 0.24, 0.98, 0.24, { ramp: r('stonewarm'), pat: 'masonry', id: tid }); m.box(x + 0.98, y + 0.72, z + 0.75, 0.1, 0.14, 0.02, { ramp: 'black', id: tid }); m.lathe(x + 0.98, y + 0.98, z + 0.62, [[0.2, 0], [0.01, 0.42]], { ramp: r('slate'), pat: 'tiles', id: tid }, { seg: 4, flat: true, cap: false });
+  if (!burnt) smoke.push([x + 1.55, y + 1, z + 0.4], [x + 0.4, y + 0.9, z + 1.2]);
+  // the wall around, low enough to look over
+  const wall = (x0: number, x1: number, zz: number) => { m.box((x0 + x1) / 2, y - 0.05, zz, x1 - x0, h + 0.05, 0.14, W, { top: { ramp: 'stonewarm', tone: 0.6, id } }); teeth(m, x0, x1, y + h, zz + 0.04, 'stonewarm', id, Math.round((x1 - x0) / 0.15)); };
+  wall(x + 0.08, x + 1.92, z + 0.12); for (const s of [0.1, 1.9]) m.box(x + s, y - 0.05, z + D, 0.13, h + 0.05, 2 * D - 0.3, W, { top: { ramp: 'stonewarm', tone: 0.6, id } });
+  wall(x + 0.08, x + 1.22, zf); wall(x + 1.78, x + 1.92, zf);
+  for (const [cx, cz] of [[0.1, 0.12], [1.9, 0.12], [0.1, 2 * D - 0.2]] as const) { m.lathe(x + cx, y - 0.05, z + cz, [[0.13, 0], [0.12, h + 0.2]], W, { seg: 10 }); cone(m, x + cx, y + h + 0.16, z + cz, 0.13, 0.24, r('roofred'), id); }
+  // the gate
+  for (const s of [-1, 1]) { m.box(x + 1.5 + s * 0.25, y - 0.05, zf, 0.16, 0.68, 0.24, W); cone(m, x + 1.5 + s * 0.25, y + 0.63, zf, 0.12, 0.24, r('roofred'), id); }
+  m.box(x + 1.5, y + 0.4, zf, 0.36, 0.2, 0.2, W); m.box(x + 1.5, y - 0.04, zf + 0.02, 0.32, burnt ? 0.1 : 0.42, 0.06, { ramp: 'wood', pat: 'planks', tone: -0.7, id }); m.box(x + 1.5, y + 0.2, zf + 0.06, 0.32, 0.03, 0.02, { ramp: 'iron', id }); m.box(x + 1.5, y + 0.4, zf + 0.115, 0.34, 0.035, 0.03, { ramp: 'gold', id });
+}
+
+export function shop(m: Mesh, x: number, y: number, z: number, kind: 'a' | 'o', smoke: Smoke) {
+  const id = newId(); cottage(m, x, y, z - 0.06, 0.82, 0.56, 0.48, kind === 'a' ? 'slate' : 'roofgreen', { id });
+  // an awning and a sign
+  for (let i = 0; i < 6; i++) m.face([[x - 0.42 + i * 0.14, y + 0.42, z + 0.24], [x - 0.42 + i * 0.14, y + 0.3, z + 0.46], [x - 0.28 + i * 0.14, y + 0.3, z + 0.46], [x - 0.28 + i * 0.14, y + 0.42, z + 0.24]], { ramp: i % 2 ? 'white' : kind === 'a' ? 'crimson' : 'teal', id }, undefined, [0, 0.8, 0.6]);
+  for (const s of [-0.4, 0.4]) m.tube([[x + s, y, z + 0.45], [x + s, y + 0.31, z + 0.45]], [0.013, 0.013], { ramp: 'timber', id }, { seg: 4 });
+  m.box(x + 0.36, y + 0.62, z + 0.3, 0.03, 0.03, 0.2, { ramp: 'iron', id }); m.box(x + 0.36, y + 0.4, z + 0.38, 0.17, 0.2, 0.03, { ramp: 'wood', tone: 0.4, id });
+  if (kind === 'a') { m.box(x + 0.36, y + 0.42, z + 0.4, 0.03, 0.16, 0.02, { ramp: 'steel', tone: 1, id }); m.box(x + 0.36, y + 0.46, z + 0.4, 0.09, 0.025, 0.02, { ramp: 'gold', id }); } else m.ball(x + 0.36, y + 0.49, z + 0.4, 0.045, 0.055, 0.02, { ramp: 'red', tone: 0.6, id }, 7, 5);
+  // barrels and crates by the door
+  for (const [bx, bz] of [[-0.33, 0.36], [-0.2, 0.4]] as const) m.lathe(x + bx, y, z + bz, [[0.05, 0], [0.064, 0.06], [0.05, 0.13]], { ramp: 'wood', id }, { seg: 8 });
+  smoke.push([x - 0.25, y + 0.95, z - 0.2]);
+}
+
+const WALL = '#cCD';
+export type Style = { wall: Ramp; top: Ramp; floor: Ramp; inside: boolean; cave: boolean; banner: Ramp };
+/** a stretch of wall on one tile */
+export function wall(m: Mesh, g: Grid, tx: number, ty: number, y: number, s: Style, rnd: Rnd) {
+  const z = (ty + 0.5) * D, x = tx + 0.5, id = 240, is = (i: number, j: number) => WALL.includes(g.at(tx + i, ty + j)), out = (i: number, j: number) => tx + i < 0 || ty + j < 0 || tx + i >= g.w || ty + j >= g.h;
+  const h = s.cave ? 0.86 + rnd() * 0.1 : s.inside ? 0.86 : 0.8, pa: Paint = { ramp: s.wall, pat: s.cave ? 'rock' : 'masonry', id };
+  if (s.inside || s.cave) {
+    m.box(x, y - 0.4, z, 1.004, h + 0.4, D + 0.004, pa, { top: { ramp: s.top, tone: -1.6, id } });
+    const face = !is(0, 1) && !out(0, 1);
+    if (s.cave) { if (face) for (let i = 0; i < 4; i++) m.ball(tx + (i + 0.5) / 4, y + rnd() * 0.5, z + D / 2 - 0.03, 0.17, 0.2 + rnd() * 0.18, 0.13, { ramp: s.wall, pat: 'rock', id, tone: rnd() * 0.5 - 0.2 }, 7, 5); return; }
+    // a ledge along every edge that can be seen
+    const L: Paint = { ramp: s.wall, tone: 0.9, id };
+    if (face) { m.box(x, y + h - 0.02, z + D / 2 - 0.04, 1, 0.06, 0.12, L); m.box(x, y, z + D / 2 + 0.02, 1, 0.09, 0.05, { ramp: s.wall, tone: -0.4, id }); }
+    if (!is(0, -1) && !out(0, -1)) m.box(x, y + h - 0.02, z - D / 2 + 0.04, 1, 0.05, 0.1, L);
+    if (!is(-1, 0) && !out(-1, 0)) m.box(tx + 0.05, y + h - 0.02, z, 0.1, 0.05, D, L);
+    if (!is(1, 0) && !out(1, 0)) m.box(tx + 0.95, y + h - 0.02, z, 0.1, 0.05, D, L);
+    return;
+  }
+  m.box(x, y - 0.4, z, 1, h + 0.4, D * 0.86, pa, { top: { ramp: s.top, pat: 'floor', tone: 0.2, id } });
+  const top = y + h;
+  if (!is(0, 1)) teeth(m, tx, tx + 1, top, z + D * 0.43 - 0.05, s.wall, id, 5);
+  if (!is(0, -1)) teeth(m, tx, tx + 1, top, z - D * 0.43 + 0.05, s.wall, id, 5);
+  // a tower where a wall ends or turns
+  const lr = [is(-1, 0), is(1, 0)].filter(Boolean).length, ud = [is(0, -1), is(0, 1)].filter(Boolean).length;
+  if (lr === 1 || (lr === 0 && ud < 2)) { m.lathe(x, y - 0.4, z + 0.04, [[0.5, 0], [0.47, 1.3]], pa, { seg: 14 }); m.lathe(x, y + 0.86, z + 0.04, [[0.47, 0], [0.53, 0.05], [0.53, 0.12]], { ramp: s.wall, tone: 0.5, id }, { seg: 14 }); for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; m.box(x + Math.sin(a) * 0.47, y + 0.98, z + 0.04 + Math.cos(a) * 0.47, 0.15, 0.1, 0.1, { ramp: s.wall, tone: 0.4, id }); } }
+  if (!is(0, 1) && lr === 2 && rnd() > 0.72) banner(m, x, y + 0.62, z + D * 0.43 + 0.02, s.banner, id);
+}
+export function banner(m: Mesh, x: number, y: number, z: number, ramp: Ramp, id: number) {
+  m.box(x, y + 0.1, z + 0.02, 0.3, 0.025, 0.04, { ramp: 'gold', id }); m.face([[x - 0.12, y + 0.1, z + 0.03], [x - 0.12, y - 0.4, z + 0.03], [x, y - 0.31, z + 0.03], [x + 0.12, y - 0.4, z + 0.03], [x + 0.12, y + 0.1, z + 0.03]], { ramp, id }, undefined, [0, 0.3, 1]);
+  m.face([[x - 0.035, y, z + 0.035], [x, y - 0.07, z + 0.035], [x + 0.035, y, z + 0.035], [x, y + 0.05, z + 0.035]], { ramp: 'gold', id, tone: 0.5 }, undefined, [0, 0.3, 1]);
+}
+export function floor(m: Mesh, tx: number, ty: number, y: number, s: Style) { const a = tx, b = tx + 1, c = ty * D, d = (ty + 1) * D; m.face([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], { ramp: s.floor, pat: 'floor', id: 0 }, undefined, [0, 1, 0]); }
+export function carpet(m: Mesh, tx: number, ty: number, y: number) { const a = tx + 0.08, b = tx + 0.92, c = ty * D, d = (ty + 1) * D; m.face([[a, y, d], [b, y, d], [b, y, c], [a, y, c]], { ramp: 'carpet', pat: 'carpet', id: 0 }, [[-0.42, 0], [0.42, 0], [0.42, D], [-0.42, D]], [0, 1, 0]); }
+export function torch(m: Mesh, x: number, y: number, z: number, lamps: Lamp[], warm = '#ff9a4a') {
+  const id = newId(); m.box(x, y, z + 0.03, 0.05, 0.14, 0.05, { ramp: 'iron', id }); m.lathe(x, y + 0.12, z + 0.06, [[0.02, 0], [0.05, 0.06]], { ramp: 'iron', tone: 0.4, id }, { seg: 7 });
+  for (const [k, r, t] of [[0.0, 0.075, 0], [0.035, 0.05, 1], [0.06, 0.03, 1.6]] as const) m.card([x, y + 0.24 + k, z + 0.08 + k * 0.4], [0, 0, 1], r * 2, r * 2.7, { ramp: 'fire', pat: 'glow', tone: t - 1.2, id, sway: 0.5 });
+  lamps.push({ x, y: y + 0.3, z: z + 0.35, r: 3.4, color: warm, flicker: 0.05 });
+}
+export function pillar(m: Mesh, x: number, y: number, z: number, s: Style) {
+  const id = newId(), p: Paint = { ramp: s.cave ? s.wall : 'marble', pat: s.cave ? 'rock' : 'none', id };
+  if (s.cave) { m.lathe(x, y - 0.1, z, [[0.36, 0], [0.24, 0.35], [0.16, 0.7], [0.03, 1.15]], p, { seg: 7, flat: true }); m.lathe(x + 0.24, y - 0.1, z + 0.22, [[0.16, 0], [0.09, 0.25], [0.01, 0.5]], p, { seg: 6, flat: true }); return; }
+  m.box(x, y, z, 0.5, 0.1, 0.5, { ...p, tone: -0.2 }); m.box(x, y + 0.1, z, 0.42, 0.06, 0.42, p); m.lathe(x, y + 0.16, z, [[0.18, 0], [0.165, 0.5], [0.155, 1.0]], p, { seg: 12 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3; m.tube([[x + Math.sin(a) * 0.17, y + 0.2, z + Math.cos(a) * 0.17], [x + Math.sin(a) * 0.15, y + 1.12, z + Math.cos(a) * 0.15]], [0.016, 0.016], { ...p, tone: -0.7 }, { seg: 4 }); }
+  m.lathe(x, y + 1.14, z, [[0.16, 0], [0.24, 0.08], [0.24, 0.12]], { ...p, tone: 0.5 }, { seg: 12 }); m.box(x, y + 1.26, z, 0.5, 0.08, 0.5, { ...p, tone: 0.4 });
+}
+export function door(m: Mesh, x: number, y: number, z: number, side: boolean, s: Style) {
+  const id = newId(), w = side ? 0.22 : 0.98, d = side ? D * 0.98 : 0.22;
+  m.box(x, y, z, w, 0.72, d, { ramp: 'wood', pat: 'planks', tone: -0.3, id }, { top: { ramp: 'timber', id } }); m.box(x, y + 0.72, z, side ? 0.34 : 1, 0.14, side ? D : 0.34, { ramp: s.wall, tone: 0.4, id });
+  if (!side) { for (const h of [0.14, 0.52]) m.box(x, y + h, z + 0.12, 0.96, 0.06, 0.03, { ramp: 'iron', tone: 0.3, id }); m.box(x, y, z + 0.115, 0.03, 0.72, 0.03, { ramp: 'black', id }); for (const q of [-0.09, 0.09]) m.ball(x + q, y + 0.36, z + 0.14, 0.03, 0.03, 0.02, { ramp: 'gold', tone: 0.6, id }, 6, 4); }
+}
+export function chest(m: Mesh, x: number, y: number, z: number, open: boolean) {
+  const id = newId(), wd: Paint = { ramp: 'wood', id, tone: 0.1 }, gd: Paint = { ramp: 'gold', id, tone: 0.4 };
+  m.box(x, y, z, 0.52, 0.22, 0.34, wd, { top: { ramp: 'black', id } }); for (const q of [-0.2, 0.2]) m.box(x + q, y, z + 0.005, 0.06, 0.225, 0.35, gd); m.box(x, y + 0.19, z + 0.005, 0.53, 0.035, 0.35, gd, { noTop: true });
+  if (open) { m.box(x, y + 0.22, z - 0.2, 0.52, 0.26, 0.09, wd); for (const q of [-0.2, 0.2]) m.box(x + q, y + 0.22, z - 0.195, 0.06, 0.265, 0.1, gd); return; }
+  const n = 6; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI, b = ((i + 1) / n) * Math.PI, f = (t: number): [number, number] => [y + 0.225 + Math.sin(t) * 0.15, z + Math.cos(t) * 0.17], [ya, za] = f(a), [yb, zb] = f(b); for (const [x0, x1, p] of [[-0.26, -0.23, wd], [-0.23, -0.17, gd], [-0.17, 0.17, wd], [0.17, 0.23, gd], [0.23, 0.26, wd]] as const) m.face([[x + x0, ya, za], [x + x1, ya, za], [x + x1, yb, zb], [x + x0, yb, zb]], p); }
+  m.box(x, y + 0.16, z + 0.18, 0.08, 0.1, 0.03, { ...gd, tone: 1 });
+}
+export function throne(m: Mesh, x: number, y: number, z: number, s: Style) {
+  const id = newId(), g: Paint = { ramp: 'gold', id }, r: Paint = { ramp: 'carpet', id };
+  m.box(x, y, z + 0.05, 1.5, 0.08, 1.15, { ramp: s.wall, tone: 0.5, id }); m.box(x, y + 0.08, z - 0.05, 1.1, 0.08, 0.8, { ramp: s.wall, tone: 0.7, id });
+  m.box(x, y + 0.16, z - 0.2, 0.44, 0.26, 0.4, g); m.box(x, y + 0.42, z - 0.18, 0.36, 0.04, 0.34, r); m.box(x, y + 0.16, z - 0.42, 0.46, 0.95, 0.09, g); m.box(x, y + 0.46, z - 0.37, 0.34, 0.54, 0.03, r);
+  for (const q of [-0.23, 0.23]) { m.box(x + q, y + 0.42, z - 0.2, 0.06, 0.14, 0.38, g); m.ball(x + q, y + 0.6, z - 0.02, 0.045, 0.045, 0.045, { ...g, tone: 0.8 }, 7, 5); m.ball(x + q, y + 1.15, z - 0.42, 0.05, 0.06, 0.05, { ...g, tone: 0.8 }, 7, 5); }
+  m.lathe(x, y + 1.08, z - 0.42, [[0.12, 0], [0.02, 0.2]], g, { seg: 4 });
+}
+export function stairs(m: Mesh, x: number, y: number, z: number, s: Style) { for (let i = 0; i < 5; i++) m.box(x, y - 0.02, z - D / 2 + (i + 0.5) * (D / 5), 0.9, 0.05 + (4 - i) * 0, D / 5 - 0.03, { ramp: s.wall, tone: 0.6 - i * 0.45, id: 230 }); }
+export function castle(m: Mesh, g: Grid, tx: number, ty: number, y: number, s: Style, gate: boolean) {
+  const id = 236, x = tx + 0.5, z = (ty + 0.5) * D, is = (i: number, j: number) => 'cC'.includes(g.at(tx + i, ty + j)), H = 1.25, pa: Paint = { ramp: s.wall, pat: 'masonry', id };
+  m.box(x, y - 0.4, z, 1, H + 0.4, D, pa, { top: { ramp: s.top, pat: 'floor', id } });
+  if (!is(0, 1)) teeth(m, tx, tx + 1, y + H, z + D / 2 - 0.05, s.wall, id, 5);
+  if (!is(0, -1)) teeth(m, tx, tx + 1, y + H, z - D / 2 + 0.05, s.wall, id, 5);
+  if (!is(-1, 0) || !is(1, 0)) { const r = 0.42; m.lathe(x, y - 0.4, z, [[r, 0], [r * 0.95, H + 1.05]], pa, { seg: 14 }); cone(m, x, y + H + 0.62, z, r, 0.85, 'roofblue', id); m.box(x, y + H + 0.3, z + r * 0.95, 0.1, 0.18, 0.03, { ramp: 'glow', pat: 'glow', tone: -1, id }); flag(m, x, y + H + 1.42, z, s.banner, id); }
+  else if (is(0, 1) && (tx + ty * 3) % 4 === 0) { m.box(x, y + H, z, 0.7, 0.5, 0.7, pa); gable(m, x, y + H + 0.5, z, 0.7, 0.7, 0.42, 'roofblue', id); m.box(x, y + H + 0.16, z + 0.36, 0.1, 0.18, 0.03, { ramp: 'glow', pat: 'glow', tone: -1, id }); }
+  if (!is(0, 1) && !gate && (tx % 2 === 0)) m.box(x, y + 0.55, z + D / 2 + 0.005, 0.11, 0.24, 0.03, { ramp: 'glow', pat: 'glow', tone: -1.1, id });
+  if (gate) { const zf = z + D / 2; for (const q of [-1, 1]) { m.box(x + q * 0.42, y - 0.1, zf + 0.06, 0.2, 1.5, 0.24, pa); m.lathe(x + q * 0.42, y + 1.4, zf + 0.06, [[0.17, 0], [0.01, 0.4]], { ramp: 'roofblue', pat: 'tiles', id }, { seg: 4, flat: true, cap: false }); } m.box(x, y, zf + 0.03, 0.66, 0.86, 0.05, { ramp: 'wood', pat: 'planks', tone: -0.5, id }); m.box(x, y + 0.84, zf + 0.06, 0.7, 0.1, 0.12, { ramp: 'gold', id }); for (const h of [0.2, 0.55]) m.box(x, y + h, zf + 0.07, 0.66, 0.05, 0.02, { ramp: 'iron', tone: 0.4, id }); banner(m, x, y + 1.18, zf + 0.02, s.banner, id); }
+}
+/** a gate in the mountains, or a gate house on its own */
+export function gatehouse(m: Mesh, x: number, y: number, z: number, ramp: Ramp, roof: Ramp, ban: Ramp) {
+  const id = newId(), pa: Paint = { ramp, pat: 'masonry', id };
+  for (const q of [-1, 1]) { m.box(x + q * 0.38, y - 0.2, z, 0.3, 1.25, 0.6, pa); teeth(m, x + q * 0.38 - 0.16, x + q * 0.38 + 0.16, y + 1.05, z + 0.26, ramp, id, 2); m.lathe(x + q * 0.38, y + 1.05, z, [[0.2, 0], [0.01, 0.5]], { ramp: roof, pat: 'tiles', id }, { seg: 4, flat: true, cap: false }); }
+  m.box(x, y + 0.6, z, 0.5, 0.34, 0.5, pa); teeth(m, x - 0.24, x + 0.24, y + 0.94, z + 0.22, ramp, id, 3); m.box(x, y - 0.05, z + 0.05, 0.46, 0.65, 0.06, { ramp: 'wood', pat: 'planks', tone: -0.6, id }); banner(m, x, y + 0.86, z + 0.26, ban, id);
+}
+export function fence(m: Mesh, g: Grid, tx: number, ty: number, y: number) {
+  const id = 233, x = tx + 0.5, z = (ty + 0.5) * D, is = (i: number, j: number) => g.at(tx + i, ty + j) === 'e', w: Paint = { ramp: 'wood', id }, post = (px: number, pz: number) => m.box(px, y - 0.05, pz, 0.08, 0.42, 0.08, { ramp: 'wood', id, tone: 0.3 });
+  post(x, z);
+  if (is(1, 0)) { post(x + 0.5, z); for (const h of [0.13, 0.27]) m.box(x + 0.5, y + h, z, 1, 0.05, 0.035, w); }
+  if (is(0, 1)) { post(x, z + D / 2); for (const h of [0.13, 0.27]) m.box(x, y + h, z + D / 2, 0.035, 0.05, D, w); }
+}
+export function mill(m: Mesh, x: number, y: number, z: number, smoke: Smoke) {
+  void smoke; const id = newId();
+  m.lathe(x, y - 0.05, z, [[0.48, 0], [0.46, 0.16]], { ramp: 'stone', pat: 'masonry', id }, { seg: 10 }); m.lathe(x, y + 0.1, z, [[0.43, 0], [0.31, 1.12]], { ramp: 'plaster', id }, { seg: 10, flat: true }); m.lathe(x, y + 1.2, z, [[0.4, 0], [0.4, 0.04], [0.22, 0.26], [0.02, 0.42]], { ramp: 'thatch', pat: 'thatch', id }, { seg: 10 });
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283; m.tube([[x + Math.sin(a) * 0.43, y + 0.12, z + Math.cos(a) * 0.43], [x + Math.sin(a) * 0.32, y + 1.2, z + Math.cos(a) * 0.32]], [0.022, 0.02], { ramp: 'timber', id }, { seg: 4 }); }
+  m.box(x, y, z + 0.42, 0.2, 0.36, 0.06, { ramp: 'wood', tone: -0.6, id }); m.box(x, y + 0.72, z + 0.36, 0.12, 0.14, 0.03, { ramp: 'glow', pat: 'glow', tone: -0.9, id }); m.tube([[x, y + 1.18, z + 0.2], [x, y + 1.14, z + 0.52]], [0.035, 0.035], { ramp: 'timber', id }, { seg: 6 });
+}
+/** the sails turn, so they are a mesh of their own: made around the origin */
+export function sails(m: Mesh) { for (let k = 0; k < 4; k++) { const a = (k / 4) * 6.283 + 0.3, c = Math.cos(a), s = Math.sin(a), P = (u: number, v: number, w = 0): V3 => [c * u - s * v, s * u + c * v, w]; m.tube([P(0, 0), P(0.86, 0)], [0.022, 0.014], { ramp: 'timber', id: 232 }, { seg: 4 }); m.face([P(0.16, 0.01, 0.01), P(0.84, 0.01, 0.01), P(0.84, 0.2, 0.03), P(0.16, 0.2, 0.03)], { ramp: 'cloth', id: 232, tone: 0.2 }, undefined, [-0.3, 0.6, 0.7]); for (let i = 0; i < 6; i++) m.tube([P(0.18 + i * 0.13, 0, 0.03), P(0.18 + i * 0.13, 0.2, 0.05)], [0.009, 0.009], { ramp: 'timber', id: 232 }, { seg: 3 }); m.tube([P(0.16, 0.2, 0.04), P(0.84, 0.2, 0.04)], [0.009, 0.009], { ramp: 'timber', id: 232 }, { seg: 3 }); } m.ball(0, 0, 0.02, 0.05, 0.05, 0.05, { ramp: 'iron', id: 232 }, 7, 5); }
+export function crops(m: Mesh, rnd: Rnd, up: (x: number, y: number) => number, tx: number, ty: number) { for (let r = 0; r < 5; r++) for (let i = 0; i < 8; i++) { const x = tx + (i + 0.5) / 8 + (rnd() - 0.5) * 0.05, y = ty + (r + 0.5) / 5; m.card([x, up(x, y) + 0.16, y * D], [-0.3, 0.8, 0.4], 0.2, 0.34 + rnd() * 0.05, { ramp: 'yellow', pat: 'reed', id: 0, sway: 0.9, tone: -0.4 }); } }
+export function graves(m: Mesh, rnd: Rnd, x: number, y: number, z: number) { for (const [dx, dz] of [[-0.25, -0.3], [0.2, -0.25], [-0.05, 0.25], [0.32, 0.3]] as const) { const id = newId(), a = (rnd() - 0.5) * 0.3; m.at(x + dx, y - 0.03, z + dz, a, 1, () => { m.box(0, 0, 0, 0.19, 0.24, 0.07, { ramp: 'stone', id }); m.lathe(0, 0.24, 0, [[0.095, 0], [0.06, 0.07], [0.0, 0.09]], { ramp: 'stone', id, tone: 0.3 }, { seg: 8, sz: 0.4 }); }); } }
+export function tent(m: Mesh, x: number, y: number, z: number, ramp: Ramp, k = 1) {
+  const id = newId(), n = 10, r = 0.5 * k, h = 0.34 * k, H = 0.98 * k, at = (i: number, q: number, yy: number): V3 => { const a = (i / n) * 6.283; return [x + Math.sin(a) * r * q, y + yy, z + Math.cos(a) * r * q]; };
+  for (let i = 0; i < n; i++) { const p: Paint = { ramp: i % 2 ? ramp : 'white', id }; if (i !== 0 && i !== n - 1) m.face([at(i, 0.94, 0), at(i + 1, 0.94, 0), at(i + 1, 1, h), at(i, 1, h)], p); m.face([at(i, 1.1, h - 0.02), at(i + 1, 1.1, h - 0.02), at(i + 1, 0.5, h + (H - h) * 0.42), at(i, 0.5, h + (H - h) * 0.42)], p); m.face([at(i, 0.5, h + (H - h) * 0.42), at(i + 1, 0.5, h + (H - h) * 0.42), [x, y + H, z]], p); }
+  m.lathe(x, y, z, [[r * 0.8, 0.01], [r * 0.8, 0.02]], { ramp: 'black', id }, { seg: n }); flag(m, x, y + H, z, ramp, id, 0.8);
+}

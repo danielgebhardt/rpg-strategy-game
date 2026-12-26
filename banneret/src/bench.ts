@@ -21,15 +21,21 @@ export const people: P[] = [
   { L: { ...base, hair: 'hairsilver', style: 'long', beard: 'long', main: 'mage', second: 'violet', trim: 'gold', skirt: 'robe', cape: 'violet', hat: 'hood', hatRamp: 'mage' }, t: 'tome', p: { rh: [-0.2, -0.35, 0.75], dir: [0, 1, 0], edge: [0, 0, 1], lh: [0.45, -0.3, 0.7] } },
   { L: { ...base, skin: 'skindark', hair: 'hairblack', style: 'topknot', main: 'violet', second: 'cloth', trim: 'yellow', skirt: 'coat', sash: 'yellow', scarf: 'red' }, t: 'rapier', p: { rh: [-0.45, -0.7, 0.4], dir: [0.1, -0.5, 1], lf: [0.03, 0, 0.1, 0, 0.3], rf: [-0.03, 0, -0.06, 0, -0.5] } },
 ];
+const H = (kind: 'horse' | 'gryphon' | 'wyvern', coat: string, cloth: string, mane?: string, barding?: string) => ({ kind, coat, cloth, trim: 'gold', mane, barding }) as never;
+if (q.has('mounts')) people.splice(0, 9,
+  { L: { ...base, hair: 'hairred', style: 'messy', main: 'red', second: 'linen', trim: 'gold', metal: 'steel', armor: 2, skirt: 'tabard', mount: H('horse', 'horsebay', 'red') }, t: 'lance', p: { rh: [-0.55, -0.6, 0.35], dir: [0, 1, 0.3], lh: [0.2, -0.6, 0.7] } },
+  { L: { ...base, hair: 'hairsilver', style: 'crop', beard: 'full', main: 'navy', second: 'black', trim: 'gold', metal: 'iron', armor: 3, skirt: 'tabard', cape: 'navy', mount: H('horse', 'horsewhite', 'navy', 'hairsilver', 'iron') }, t: 'lance', p: { rh: [-0.55, -0.6, 0.35], dir: [0, 1, 0.3], lh: [0.2, -0.6, 0.7] } },
+  { L: { ...base, female: true, hair: 'hairsilver', style: 'short', main: 'ice', second: 'navy', trim: 'gold', metal: 'steel', armor: 1, skirt: 'tunic', scarf: 'blue', mount: H('gryphon', 'horsebay', 'blue', 'white') }, t: 'lance', p: { rh: [-0.55, -0.6, 0.35], dir: [0, 1, 0.3], lh: [0.2, -0.6, 0.7] } },
+  { L: { ...base, hair: 'hairblack', style: 'short', main: 'black', second: 'crimson', trim: 'gold', metal: 'iron', armor: 3, hat: 'full', skirt: 'tassets', mount: H('wyvern', 'scalegreen', 'crimson') }, t: 'lance', p: { rh: [-0.55, -0.6, 0.35], dir: [0, 1, 0.3], lh: [0.2, -0.6, 0.7] } });
 s.ppt = Number(q.get('ppt') ?? (small ? 32 : 64)); s.pitch = small ? Math.PI / 4 : 0.32;
 const yaw = Number(q.get('yaw') ?? (small ? 0 : -0.85));
-const figs = people.map((x, i) => { const f = new Figure(s, x.L, small, small ? 1.28 : 1.62); f.hold(x.t, x.tl); f.pose = pose(x.p); const cols = small ? 7 : 4, w = small ? 1.4 : 1.35; f.at.set(3.2 + (i % cols) * w, 0, (3.4 + Math.floor(i / cols) * (small ? 1.7 : 2.1)) * 1.4142); f.yaw = yaw; f.tip = small ? 0.42 : 0; return f; });
+const figs = people.map((x, i) => { const f = new Figure(s, x.L, small, small ? 1.28 : 1.62); f.hold(x.t, x.tl); f.pose = pose(x.p); const cols = small ? 7 : q.has('mounts') ? 2 : 4, w = small ? 1.4 : q.has('mounts') ? 2.4 : 1.35; if (x.L.mount && x.L.mount.kind !== 'horse') f.gait.wings = 1; f.at.set(3.2 + (i % cols) * w, 0, (3.4 + Math.floor(i / cols) * (small ? 1.7 : 2.1)) * 1.4142); f.yaw = yaw; f.tip = small ? 0.42 : 0; return f; });
 if (small) { s.cx = 7.4; s.cy = 4; } else { s.cx = 5.3; s.cy = 0; }
 const mid = () => { if (!small) { s.cy = figs[3]!.at.z * Math.sin(s.pitch) + 0.1; s.height = 0; } };
 mid();
 (window as any).__s = s; (window as any).__f = figs; (window as any).__pose = pose;
 let t = performance.now();
-const loop = (n: number) => { if (q.has("strip")) return; const dt = Math.min(0.1, (n - t) / 1000); t = n; s.time += dt; for (const f of figs) { f.wind.set(2.5, 0, 0); f.update(dt); } s.render(); requestAnimationFrame(loop); };
+const loop = (n: number) => { if (q.has("strip")) return; const dt = Math.min(0.1, (n - t) / 1000); t = n; s.time += dt; for (const f of figs) { f.gait.flap += dt * 1.6; f.gait.phase += dt * 1.6; f.gait.run = q.has('run') ? 1 : 0; f.wind.set(2.5, 0, 0); f.update(dt); } s.render(); requestAnimationFrame(loop); };
 requestAnimationFrame(loop);
 
 // ---- a motion as a strip of frames: ?strip=0&crit=1&far=1&n=24&step=0.05

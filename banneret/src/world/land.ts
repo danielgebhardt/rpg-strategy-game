@@ -17,6 +17,7 @@ export const grid = (rows: string[], levels?: string[]): Grid => {
   return { w, h, at: (x, y) => rows[c(y, h)]![c(x, w)]!, level: (x, y) => (levels ? Number(levels[c(y, h)]![c(x, w)]) || 0 : 0) };
 };
 
+/** a bank is no more than a rim where water runs under a roof */
 const WATER = '~w=|';
 const ROAD = ':';
 const SAND = 's';
@@ -58,8 +59,8 @@ function blur(a: Float32Array, w: number, h: number, r: number, across: boolean)
 export class Land {
   water: Field; road: Field; sand: Field; shade: Field; hasWater: boolean;
   private lift: Field; private lifted: boolean; private hill: Field; private hilly = false;
-  constructor(public g: Grid, public margin = 6) {
-    const pad = margin + 1;
+  constructor(public g: Grid, public margin: [number, number] = [6, 6]) {
+    const pad = Math.max(...margin) + 1;
     const is = (s: string) => (x: number, y: number) => (s.includes(g.at(x, y)) ? 1 : 0);
     this.water = new Field(g, is(WATER), 0.42, pad);
     this.road = new Field(g, (x, y) => {
@@ -97,13 +98,13 @@ export class Land {
     return h;
   }
   ground(m: Mesh) {
-    const g = this.g, M = this.margin, nx = (g.w + 2 * M) * CELL, ny = (g.h + 2 * M) * CELL, base = m.count;
+    const g = this.g, [M, L] = this.margin, nx = (g.w + 2 * M) * CELL, ny = (g.h + 2 * L) * CELL, base = m.count;
     const hs = new Float32Array((nx + 3) * (ny + 3));
     const H = (i: number, j: number) => hs[(j + 1) * (nx + 3) + i + 1]!;
-    for (let j = -1; j <= ny + 1; j++) for (let i = -1; i <= nx + 1; i++) hs[(j + 1) * (nx + 3) + i + 1] = this.height(i / CELL - M, j / CELL - M);
+    for (let j = -1; j <= ny + 1; j++) for (let i = -1; i <= nx + 1; i++) hs[(j + 1) * (nx + 3) + i + 1] = this.height(i / CELL - M, j / CELL - L);
     for (let j = 0; j <= ny; j++)
       for (let i = 0; i <= nx; i++) {
-        const x = i / CELL - M, y = j / CELL - M;
+        const x = i / CELL - M, y = j / CELL - L;
         const n: V3 = [(H(i - 1, j) - H(i + 1, j)) * CELL * 0.5, 1, ((H(i, j - 1) - H(i, j + 1)) * CELL * 0.5) / DZ];
         m.vert([x, H(i, j), y * DZ], n, [x, y], { ramp: 'grass', pat: 'ground', id: 0 });
       }

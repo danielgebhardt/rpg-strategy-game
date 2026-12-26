@@ -40,21 +40,23 @@ export function tree(m: Mesh, rnd: Rnd, x: number, y: number, z: number, size: n
   crown(m, rnd, clumps, ramp, id, 0.26, 330, mid);
 }
 
-export function pine(m: Mesh, rnd: Rnd, x: number, y: number, z: number, size: number, ramp: Ramp = 'pine') {
-  const id = newId(), H = size * (1.45 + rnd() * 0.3), layers = 5;
+export function pine(m: Mesh, rnd: Rnd, x: number, y: number, z: number, size: number, ramp: Ramp = 'pine', snow = false) {
+  // boughs hang in skirts that overlap, each narrower than the one below, so that it is a ragged cone from the side as well as from above
+  const id = newId(), H = size * (1.6 + rnd() * 0.35), layers = 7, lean = (rnd() - 0.5) * 0.06 * size;
   m.tube([[x, y - 0.05, z], [x, y + H * 0.3, z]], [size * 0.075, size * 0.05], { ramp: 'bark', pat: 'bark', id }, { seg: 6 });
-  m.lathe(x, y + H * 0.16, z, [[size * 0.3, 0], [0.01, H * 0.8]], { ramp, tone: -1.3, id }, { seg: 8 });
+  m.lathe(x, y + H * 0.14, z, [[size * 0.3, 0], [0.01, H * 0.82]], { ramp, tone: -1.3, id }, { seg: 8 });
   for (let l = 0; l < layers; l++) {
-    const t = l / (layers - 1), r = size * (0.42 * (1 - t) + 0.07), h = y + H * (0.22 + t * 0.7), n = Math.max(5, Math.round(15 * (1 - t) + 4));
+    const t = l / (layers - 1), r = size * (0.43 * (1 - t) ** 0.9 + 0.045), h = y + H * (0.17 + t * 0.7), n = Math.max(4, Math.round(13 * (1 - t) + 4)), up = (H * 0.7) / layers;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.28 + l * 0.6 + rnd() * 0.25;
-      for (const [k, dy] of [[1, 0], [0.6, 0.055]] as const) {
-        const d: V3 = [Math.cos(a), 0.42 + (1 - k) * 0.5, Math.sin(a)];
-        m.card([x + Math.cos(a) * r * k, h - r * 0.32 * k + dy * size, z + Math.sin(a) * r * k], norm(d), 0.3, 0.22, { ramp, pat: 'needle', id, sway: 0.25 + t * 0.6, tone: (1 - k) * 0.5 });
+      const a = (i / n) * 6.28 + l * 0.7 + rnd() * 0.35, long = 0.82 + rnd() * 0.32;
+      for (const [k, dy] of [[1, -0.12], [0.66, 0.42], [0.36, 0.95]] as const) {
+        if (k < 0.5 && i % 2) continue;
+        const d: V3 = [Math.cos(a), 0.36 + (1 - k) * 0.5, Math.sin(a)], q = r * k * long, w = 0.17 + 0.13 * (1 - t);
+        m.card([x + lean * t + Math.cos(a) * q, h + up * dy - (long - 0.98) * 0.1 * size, z + Math.sin(a) * q], norm(d), w, w * 0.82, { ramp: snow && (k < 1 || i % 3 === 0) ? 'snow' : ramp, pat: 'needle', id, sway: 0.25 + t * 0.6, tone: (1 - k) * 0.55 - (k === 1 ? 0.15 : 0) });
       }
     }
   }
-  m.card([x, y + H * 0.99, z], [-0.3, 0.8, 0.4], 0.14, 0.2, { ramp, pat: 'needle', id, sway: 0.8, tone: 0.5 });
+  m.card([x + lean, y + H * 0.99, z], [-0.3, 0.8, 0.4], 0.1, 0.22, { ramp: snow ? 'snow' : ramp, pat: 'needle', id, sway: 0.8, tone: 0.5 });
 }
 
 export function bush(m: Mesh, rnd: Rnd, x: number, y: number, z: number, size: number, ramp: Ramp = 'leaf', flowers?: Ramp) {

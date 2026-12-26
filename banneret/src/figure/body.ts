@@ -4,6 +4,7 @@ import type { Ramp } from '../gfx/palette.ts';
 import { BONE, SMALL, TALL, type Bone, type Build, type Chain } from './rig.ts';
 import { limb, loft, shield, tool, type Ring, type Shield, type Tool, type ToolLook } from './parts.ts';
 import { head, type HeadLook } from './hair.ts';
+import { beast, BIG, LITTLE, type Mount } from './beast.ts';
 
 export type Skirt = 'none' | 'tunic' | 'tabard' | 'robe' | 'coat' | 'tassets';
 export type Look = HeadLook & {
@@ -12,7 +13,7 @@ export type Look = HeadLook & {
   main: Ramp; second: Ramp; trim: Ramp; legs?: Ramp; boots?: Ramp; gloves?: Ramp;
   armor?: 0 | 1 | 2 | 3; metal?: Ramp; bare?: boolean; sleeves?: Ramp;
   skirt?: Skirt; cape?: Ramp; capeLen?: number; scarf?: Ramp; collar?: Ramp; fur?: Ramp;
-  shield?: Shield; shieldRamp?: Ramp; quiver?: boolean; sash?: Ramp;
+  shield?: Shield; shieldRamp?: Ramp; quiver?: boolean; sash?: Ramp; mount?: Mount;
 };
 
 export type Made = { mesh: Mesh; chains: Chain[]; build: Build };
@@ -133,6 +134,7 @@ export function body(L: Look, small: boolean): Made {
   if (L.shield) shield(m, L.shield, b, small ? 1.45 : 1, L.shieldRamp ?? L.main, L.trim, L.trim);
   if (L.quiver) { m.tube([[0.075 * W, Y(1.05), -0.075 * W], [-0.03 * W, Y(0.3), -0.075 * W]], [0.023 * K ** 0.7, 0.019 * K ** 0.7], { ramp: 'leather', bone: BONE.chest }, { seg: 7 }); for (let i = 0; i < 4; i++) m.tube([[0.076 * W + (i - 1.5) * 0.009, Y(1.05), -0.078 * W], [0.09 * W + (i - 1.5) * 0.013, Y(1.05) + 0.045, -0.08 * W]], [0.005 * K ** 0.7, 0.008 * K ** 0.7], { ramp: 'white', bone: BONE.chest }, { seg: 4 }); }
   head(m, b, L, small);
+  if (L.mount) beast(m, L.mount, small ? LITTLE : BIG);
   return { mesh: m, chains, build: b };
 }
 
