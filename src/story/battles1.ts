@@ -304,7 +304,7 @@ export const BATTLES1: BattleDef[] = [
     gold: 260,
   },
   {
-    id: 'bells', name: 'The Night of Nine Bells', chapter: 1, level: 6, mood: 'siege', music: 'siege', max: 6, must: ['joss', 'dunstan'], dir: 3,
+    id: 'bells', name: 'The Night of Nine Bells', chapter: 1, level: 6, ease: 0.94, mood: 'siege', music: 'siege', max: 6, must: ['joss', 'dunstan'], dir: 3,
     map: {
       base: 3,
       t: [

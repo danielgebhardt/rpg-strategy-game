@@ -36,7 +36,7 @@
 - Saves: never rename a shipped flag, battle id, hero id or item id. `step` in a save is an index into `ROUTE`: never put a new step before a shipped one. The next chapter's steps take the place of the last one (the camp to `next`).
 - A battle is fought at its own level plus half of the levels the company is ahead (`levelFor`), so training pays a little and side battles don't make the story too easy. Whoever stays behind keeps within two levels of the others (`BEHIND`, `settle`), and somebody who has to fight alone (`alone`) is lifted to their level first (`fair` in `story.ts`). Its deeds and what it gives count once.
 
-- Fair fights (`tests/fair.test.ts`): a foe's blow that isn't announced (`wait`) takes at most three quarters of somebody's full health (`SUDDEN` in `calc`), foes look for somebody else once two of them have hit the same person (`PILED` in `ai.ts`, `Unit.piled`),
+- Fair fights (`tests/fair.test.ts`): a foe's blow that isn't announced (`wait`) takes at most three quarters of somebody's full health (`SUDDEN` in `calc`), foes look for somebody else once blows have taken a good part of a person's health since that person's last turn (`spared` in `ai.ts`, `Unit.piled`; by health and not by hits, so that a shield still draws the blows),
   one of the company who joins in the middle acts next, and one who must not be lost can be brought back for two rounds (`grace` of a `Loss`; guests have none). Any other cap or bonus on damage goes into `calc` too, or the previews are wrong.
 
 ## Checks

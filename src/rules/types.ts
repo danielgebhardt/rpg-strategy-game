@@ -78,7 +78,7 @@ export interface Unit extends Stats {
   moved?: number;
   /** stays put until someone comes this near or it is hurt */
   asleep?: number;
-  /** how often foes have hit them since their last turn: foes look for somebody else then */
+  /** the share of their full health that foes' blows have taken since their last turn: foes look for somebody else then */
   piled?: number;
   /** the round they fell in */
   down?: number;

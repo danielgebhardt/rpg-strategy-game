@@ -873,7 +873,7 @@ function strike(b: Battle, u: Unit, s: Skill, t: Unit, ev: Ev[], share: number):
       continue;
     }
     hurt(b, t, c.amount, ev, u, { side: c.side === 'front' ? undefined : c.side });
-    if (u.side === 'foe' && k === 0) t.piled = (t.piled ?? 0) + 1;
+    if (u.side === 'foe' && !t.thing) t.piled = (t.piled ?? 0) + c.amount / t.mhp;
     if (c.side === 'back' && u.side === 'hero') bump(b, 'behind');
     xp = Math.max(xp, t.thing ? 4 : xpFor(u, t, !alive(t)));
     if (s.drain && alive(u)) heal(u, c.amount * s.drain, ev);

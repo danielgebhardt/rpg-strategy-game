@@ -52,22 +52,22 @@ describe('a fair fight', () => {
     const small = foeUnit('westsword', 'small', 1, 1, 0, 3);
     expect(calc(strip([joss, small]), joss, ATTACK, small).amount).toBeGreaterThan(small.mhp);
   });
-  it('sends foes to somebody else once two of them have hit the same person', () => {
+  it('sends foes to somebody else once a person has lost much of their health since their last turn', () => {
     const [a, c] = [heroUnit(newHero('joss', 10), 0, 0, 1), heroUnit({ ...newHero('joss', 10) }, 2, 0, 3)];
     c.id = 'other';
     const f = foeUnit('westsword', 'f', 10, 1, 0, 1);
     const b = strip([f, a, c]);
     b.round = 3;
     f.move = 0;
-    a.piled = 2;
+    a.piled = 0.6;
     const p = think(b);
     expect([p.act?.x, p.act?.y]).toEqual([2, 0]);
     a.piled = 0;
-    c.piled = 2;
+    c.piled = 0.6;
     const q = think(b);
     expect([q.act?.x, q.act?.y]).toEqual([0, 0]);
   });
-  it('counts those hits only until the next turn of whoever took them', () => {
+  it('counts that only until the next turn of whoever took them', () => {
     const f = foeUnit('westsword', 'f', 10, 1, 0, 3);
     const h = heroUnit(newHero('dunstan', 20), 0, 0, 1);
     const b = strip([f, h]);
