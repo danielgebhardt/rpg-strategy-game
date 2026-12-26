@@ -2,7 +2,7 @@
 import { battleOf } from '../src/story/battles';
 import { ROUTE, SIDES } from '../src/story/route';
 import { levelFor } from '../src/rules/setup';
-import { gain } from '../src/rules/party';
+import { BEHIND, catchUp, gain, meanLevel } from '../src/rules/party';
 import { many, sim } from '../tests/sim';
 import { outfit, ROSTER, TIER } from '../tests/roster';
 
@@ -24,6 +24,8 @@ const go = (id: string) => {
   const lvs = ids.map((i) => lv[i].level);
   console.log(id.padEnd(9), `made for ${made}, fought at ${d.level}, met at ${lvs.join(' ')}`.padEnd(52), `win ${r.win.toFixed(2)} low ${r.low.toFixed(2)} down ${r.down.toFixed(1)} rounds ${r.rounds.toFixed(1)} xp ${r.xp.toFixed(0)}  gold so far ${gold}  ${r.why}`);
   for (const [i, h] of Object.entries(lv)) gain(h as never, Math.round(ids.includes(i) ? r.xp + 15 : r.xp * 0.6 + 10));
+  const went = meanLevel(ids.map((i) => lv[i]) as never);
+  for (const [i, h] of Object.entries(lv)) if (!ids.includes(i)) catchUp(h as never, went - BEHIND);
 };
 for (const s of ROUTE) {
   if (s.k !== 'battle') continue;

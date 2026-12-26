@@ -234,7 +234,7 @@ export const BATTLES1: BattleDef[] = [
         say: [{ who: 'guard1', text: 'Our envoy is safely over the bridge. This was never our toll yard. Good luck, though, sincerely.' }, { who: 'petra', mood: 'angry', text: 'They’re leaving? They’re leaving!' }, { who: 'corvin', text: 'Pikes, through the gate! Quietly would have been better, but here we are.' }] },
       { id: 'two', when: { hp: 'corvin', below: 0.45 }, say: [{ who: 'corvin', mood: 'angry', text: 'Eleven years without a scratch, and it’s a toll clerk.' }, { who: 'joss', text: 'Sergeant.' }] },
     ],
-    gold: 260,
+    gold: 260, items: ['salts'],
   },
   {
     id: 'signal', name: 'Signal Hill', chapter: 1, level: 5, mood: 'dusk', music: 'skirmish', max: 5, must: ['joss'], dir: 0,
@@ -304,7 +304,7 @@ export const BATTLES1: BattleDef[] = [
     gold: 260,
   },
   {
-    id: 'bells', name: 'The Night of Nine Bells', chapter: 1, level: 6, mood: 'siege', music: 'siege', max: 6, must: ['joss', 'dunstan'], dir: 3,
+    id: 'bells', name: 'The Night of Nine Bells', chapter: 1, level: 6, ease: 0.94, mood: 'siege', music: 'siege', max: 6, must: ['joss', 'dunstan'], dir: 3,
     map: {
       base: 3,
       t: [
@@ -440,7 +440,7 @@ export const BATTLES1: BattleDef[] = [
     foes: [
       { foe: 'bettfoe', at: 'k', id: 'bettfoe', asleep: 4 }, { foe: 'poacher', at: 'p', lv: -2 }, { foe: 'poacher', at: 'p', lv: -2 }, { foe: 'poacher', at: 'p', lv: -1, asleep: 7 }, { foe: 'boar', at: 'b', lv: -1 },
     ],
-    goals: [{ kind: 'rout' }], goalText: 'Beat Bett Crake and her gang.', losses: [{ kind: 'dead', id: 'petra' }], lossText: 'Petra must not fall. This is her quarrel.',
+    goals: [{ kind: 'rout' }], goalText: 'Beat Bett Crake and her gang.', losses: [{ kind: 'dead', id: 'petra', grace: 2 }], lossText: 'This is Petra’s quarrel. If she falls, bring her back within two rounds.',
     deeds: [
       { id: 'debt', text: 'Petra strikes the last blow against Bett', ok: (b) => (b.tally['dead:bettfoe:petra'] ?? 0) > 0, item: 'snarewire' },
       { id: 'quick', text: 'Win by round 9', ok: (b) => b.round <= 9, gold: 120 },

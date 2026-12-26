@@ -43,7 +43,8 @@ for (let i = 0; i < 4000; i++) {
   } else if (q.over === 'lost' && q.win) {
     console.log(`    LOST ${q.id} in round ${q.round}`);
     await p.click('text=Start the battle again');
-  } else if (q.win.includes('results') || q.win.includes('ask') || q.win.includes('chend')) await p.click('.win .btn.main');
+  } else if (q.win.includes('ask') && (await p.isVisible('.win.ask >> text=Later'))) await p.click('.win.ask >> text=Later');
+  else if (q.win.includes('results') || q.win.includes('ask') || q.win.includes('chend')) await p.click('.win .btn.main');
   else if (q.win) throw new Error(`a window nobody expected: ${q.win} ${await p.textContent('.win')}`);
   else if (q.mode === 'deploy') {
     if (dir) await s.run(300), await s.shot(`${dir}/${q.id}-0.png`);

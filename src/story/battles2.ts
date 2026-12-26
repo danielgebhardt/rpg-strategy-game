@@ -3,7 +3,7 @@ import type { BattleDef } from '../rules/setup';
 
 export const BATTLES2: BattleDef[] = [
   {
-    id: 'wash', name: 'Washed Ashore', chapter: 2, level: 7, mood: 'night', music: 'sallow', max: 6, must: ['joss'], dir: 2,
+    id: 'wash', name: 'Washed Ashore', chapter: 2, level: 7, ease: 0.92, mood: 'night', music: 'sallow', max: 6, must: ['joss'], dir: 2,
     map: {
       t: [
         'PPP..T....PP...T.PPP',
@@ -233,7 +233,7 @@ export const BATTLES2: BattleDef[] = [
     gold: 300,
   },
   {
-    id: 'heron', name: 'The Heron’s Camp', chapter: 2, level: 10, mood: 'dawn', music: 'heron', max: 6, must: ['joss'], dir: 2,
+    id: 'heron', name: 'The Heron’s Camp', chapter: 2, level: 10, ease: 0.92, mood: 'dawn', music: 'heron', max: 6, must: ['joss'], dir: 2,
     map: {
       t: [
         'PPPT....==....PPPP',
@@ -372,7 +372,7 @@ export const BATTLES2: BattleDef[] = [
     foes: [
       { foe: 'marrow', at: 'm', id: 'marrow', lv: -1 }, { foe: 'boar', at: 'b' }, { foe: 'boar', at: 'b' }, { foe: 'alpha', at: [9, 6] }, { foe: 'eastwitch', at: 'a' }, { foe: 'eastwitch', at: 'a' },
     ],
-    goals: [{ kind: 'kill', id: 'marrow' }], goalText: 'Get through to Old Marrow, whatever it takes.', losses: [{ kind: 'dead', id: 'sorrel' }], lossText: 'Sorrel must not fall.',
+    goals: [{ kind: 'kill', id: 'marrow' }], goalText: 'Get through to Old Marrow, whatever it takes.', losses: [{ kind: 'dead', id: 'sorrel', grace: 2 }], lossText: 'If Sorrel falls, bring her back within two rounds.',
     deeds: [
       { id: 'home', text: 'Sorrel gets within two tiles of her teacher', ok: (b) => b.flags.includes('close'), item: 'witchapple' },
       { id: 'quick', text: 'Win by round 9', ok: (b) => b.round <= 9, gold: 200 },
@@ -386,7 +386,7 @@ export const BATTLES2: BattleDef[] = [
     gold: 260,
   },
   {
-    id: 'ferry', name: 'The Ferryman’s Debt', chapter: 2, level: 10, mood: 'dusk', music: 'sallow', max: 6, must: ['joss'], dir: 0,
+    id: 'ferry', name: 'The Ferryman’s Debt', chapter: 2, level: 10, ease: 0.88, mood: 'dusk', music: 'sallow', max: 6, must: ['joss'], dir: 0,
     map: {
       t: [
         'wwwwwwwwwwwwwwwwww',

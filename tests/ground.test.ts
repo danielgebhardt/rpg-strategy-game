@@ -85,7 +85,7 @@ describe('the maps', () => {
 });
 describe('a company that has lost people for good', () => {
   const party = (n: number, lost: number) => Array.from({ length: n }, (_, i) => ({ ...newHero('joss', 6), lost: i < lost }));
-  const d = battleOf('bells');
+  const d = { ...battleOf('bells'), ease: undefined };
   it('meets weaker foes only once it can’t fill its places', () => {
     expect(easeFor(d, party(6, 0))).toBe(1);
     expect(easeFor(d, party(8, 2))).toBe(1);
